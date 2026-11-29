@@ -24,7 +24,7 @@ This is the host composition adapter and durable queue/API integration. ServerAp
 
 ## Repository development and LLM response states
 
-The repository pipeline is a closed, host-owned four-state machine. It is not a continuously active LLM-response listener. Each repository has one durable current state and, only when a prompt has actually been sent, one durable expected-response identity.
+The repository pipeline must be a closed, host-owned four-state machine. It is not a continuously active LLM-response listener. This section defines the required orchestration contract; the complete per-repository State 0–3 controller and durable state projection are not yet implemented. The existing `JsonlHeadlessAiTurnJournal` already supplies an important part of State 2/3: it durably records a pending invocation before provider execution, binds it to task + idempotency key + invocation fingerprint, and stores the validated completed result. A duplicate completed invocation returns the stored result; a duplicate pending invocation is treated as indeterminate and is never sent again automatically after a crash.
 
 | State | Name | Meaning and permitted behavior |
 |---|---|---|
@@ -41,7 +41,7 @@ The repository pipeline is a closed, host-owned four-state machine. It is not a 
 - State 3 → State 1 occurs after the response has been validated, its permitted operations have been dispositioned, and the resulting repository state is ready for another development cycle. If the work is complete, the host may instead return to State 0.
 - A timeout, cancellation, malformed response, identity mismatch, or policy denial is a recorded disposition, not permission to accept another response under the old request. Retrying requires a new host-owned request identity.
 
-The expected-response record should bind at least the repository, task/correlation identity, candidate commit SHA, LLM provider/turn identity, request ID, response schema/version, creation/expiry window, and terminal disposition. It must be durable across process restart. State 2 must not be reconstructed from an arbitrary inbound payload.
+The full expected-response record should bind at least the repository, task/correlation identity, candidate commit SHA, provider/model identity when known, outbound request/idempotency identity, canonical request fingerprint, response schema/version, creation/expiry window, and terminal disposition. It must be durable across process restart. State 2 must not be reconstructed from an arbitrary inbound payload. The current turn journal stores the task, idempotency key, invocation fingerprint, and completed result; a separate repository-level state projection and explicit response-expiry/cancellation disposition are still required to represent the whole four-state lifecycle.
 
 ### Separation from CI evidence and human approval
 
