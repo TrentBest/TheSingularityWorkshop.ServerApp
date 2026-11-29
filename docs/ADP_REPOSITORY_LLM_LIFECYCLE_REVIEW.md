@@ -1,0 +1,125 @@
+# Repository LLM lifecycle — state-model validation
+
+**Status: architecture review; four-state model is a useful starting projection, not a proven complete state machine.**
+
+This review treats the proposed State 0–3 model as a hypothesis and compares it with the current ServerApp and FSM_Execution implementations. It does not assume the proposed state count is correct.
+
+## Finding
+
+The four states describe the repository's broad work/interaction mode:
+
+| Proposed state | Useful meaning | Validation |
+|---|---|---|
+| 0 — Dormant | No active repository LLM turn is expected | Valid as a repository-level scheduling mode. It does not, by itself, specify whether a shared authenticated transport endpoint exists. |
+| 1 — Developing | Repository work, evidence review, and prompt preparation | Valid as a broad work phase, but it contains several independently recoverable operations. |
+| 2 — Awaiting response | One exact outbound turn is outstanding | Incomplete unless delivery/dispatch status is represented separately. |
+| 3 — Processing response | A correlated response is being interpreted and dispositioned | Too broad to represent approval, execution, and reconciliation outcomes on its own. |
+
+**Do not simply add every discovered condition to the RepositoryLlmState enum.** The four values may remain useful as the repository scheduler's top-level mode while separate, durable state machines describe delivery, response admission, approval, and operation execution.
+
+## Confirmed gap: prepared is not the same as sent
+
+JsonlRepositoryLlmLifecycleJournal.PersistExpectedResponseBeforeSend durably records State 2 before its caller sends the prompt. This is the correct ordering for preventing a response from arriving before its expected identity exists.
+
+However, a process can fail after that journal write and before the provider call. On restart, the repository projection says AwaitingResponse even though no prompt may have left the host. A failure after the provider accepted the request but before the host recorded the outcome is different again: delivery is indeterminate.
+
+The existing JsonlHeadlessAiTurnJournal helps: it writes a Pending invocation before provider execution, returns a stored result for an exact completed duplicate, and refuses to invoke a duplicate Pending identity automatically because the provider outcome is indeterminate. This is an important safety boundary, but it does not make the repository-level journal's State 2 synonymous with confirmed delivery.
+
+Recommended delivery lifecycle (the exact statuses still need contract tests):
+
+1. **Prepared** — canonical prompt, provider/model route, request identity, candidate identity, and response contract are fixed and durably recorded.
+2. **Dispatching** — the provider invocation is about to occur, under its own idempotency identity.
+3. **Accepted / queued** — the provider positively confirms acceptance, where the provider offers a meaningful acknowledgement. This is not a completed response.
+4. **OutcomeUnknown** — timeout, connection loss, process crash, or ambiguous provider result means the host cannot safely infer whether the provider received the prompt.
+5. **ReconciliationRequired** — recover by querying provider state or escalating; never blindly resend an indeterminate invocation.
+6. **AwaitingResponse** — use only when the host has sufficient evidence that the prompt was accepted and a response is expected.
+
+If the provider contract cannot distinguish accepted from unknown, preserve that uncertainty explicitly rather than inventing a successful dispatch state. A durable substate on the turn/dispatch record may be better than a new repository enum value.
+
+## Other lifecycle dimensions the four states do not model
+
+### Response ingress and admission
+
+A transport event is not yet an accepted response. The host may need distinct durable dispositions for:
+
+- transport receipt;
+- authenticated sender/provider identity;
+- exact request/task/candidate/turn correlation;
+- supported response-schema validation;
+- accepted response identity;
+- rejected, duplicate, stale, expired, or malformed response.
+
+Unsolicited or mismatched signals must not create an expected-response record or trigger artifact retrieval or operation processing. Rejections should be auditable without allowing an unauthenticated sender to mutate the active request's lifecycle.
+
+State 0 also needs a precise transport interpretation: **no repository-scoped subscription, polling, dequeue, or response processing** is clear. Whether a shared ingress endpoint remains online for other repositories is a separate host/transport decision. The endpoint must not turn an inbound payload into repository activation.
+
+### Proposal and human approval
+
+A valid response can contain several proposed operations. Each proposal may be:
+
+- parsed and schema-valid;
+- denied by policy;
+- awaiting human approval;
+- approved or rejected by a human;
+- expired or superseded;
+- ready for execution.
+
+Approval is not execution authorization by itself. The host must revalidate the exact task, candidate, current policy, and narrow capability at the execution boundary. One response may contain multiple operations with different dispositions, so a single response-level State 3 cannot represent all of them without a separate operation ledger.
+
+### Operation execution and recovery
+
+Each approved operation may be queued, executing, succeeded, failed, cancelled, or outcome-unknown. A crash after an external side effect but before recording success requires reconciliation, not blind replay. These states belong to the operation/execution lifecycle and should correlate to the accepted response and exact candidate.
+
+### CI evidence and task lifecycle
+
+CI evidence is already correctly treated as a separate lifecycle. Trusted exact-candidate failure may move a task to RepairRequired; trusted success may make it ReviewReady. Neither a CI result nor an LLM response authorizes the other's actions. Keep evidence trust, task state, LLM turn state, approval state, and execution state as separately owned facts.
+
+## Implementation audit of the current journal
+
+The current implementation is a useful first durable projection, but it is not yet production-ready as a multi-process lifecycle authority.
+
+1. **Single-process serialization only.** JsonlRepositoryLlmLifecycleJournal uses an in-process lock and append-only writes. Two host processes can load the same snapshot and race transitions. In contrast, JsonlHeadlessAiTurnJournal uses an exclusive sidecar file lock and reloads under that lock. The repository lifecycle journal needs equivalent cross-process coordination or a transactional store before multi-process hosting.
+2. **Dispatch outcome is not part of the repository journal.** State 2 is written before send, but the journal has no Prepared/Dispatching/Accepted/OutcomeUnknown transition or provider acknowledgement identity.
+3. **Expected identity is incomplete.** Provider identity, model/deployment identity, canonical prompt fingerprint, and provider invocation/idempotency identity are not yet included in RepositoryLlmExpectedResponse. These are required to prevent accidental cross-provider or changed-prompt correlation.
+4. **Timeout can be recorded early.** TerminateExpectedResponse(..., "timeout", now) currently checks the request ID and state but does not require now >= ExpiresAt. The host could record timeout before expiry. Cancellation and policy denial have different timing rules and should not share an underspecified transition contract.
+5. **Terminal disposition authority needs tightening.** Malformed and policy-denied dispositions must only be recorded after the host has authenticated and correlated the relevant response. A random or unauthenticated message must not be able to terminate another active request.
+6. **Request identity scope is global in memory.** The journal's used-request-ID set is not scoped by repository. This is safe but stricter than the per-repository snapshot model; document global uniqueness or key the set by repository plus request ID.
+7. **Operation disposition is external.** State 3 completion says all proposed operations have been dispositioned, but this journal does not itself prove that each operation has a durable policy/approval/execution disposition. That proof must come from a correlated operation ledger.
+8. **Response rejection evidence is coarse.** Exact mismatches correctly do not advance state, but the host still needs a bounded, authenticated audit path for why a candidate response was rejected, without turning rejection logging into a state mutation or denial-of-service vector.
+
+## Required fault-injection matrix before calling this complete
+
+- Crash after expected identity persistence but before provider invocation.
+- Crash after provider invocation begins but before a provider acknowledgement is persisted.
+- Provider accepts the request, but the HTTP response is lost.
+- Crash after response receipt, after authentication, after correlation, and after durable admission.
+- Duplicate delivery concurrently to two host processes.
+- Two distinct requests racing to transition the same repository.
+- Expiry boundary, clock skew, timeout-before-expiry, and cancellation/response races.
+- Same response ID presented for different request identities.
+- Crash after each proposed operation is approved and after each external side effect but before its result is recorded.
+- Replay of a truncated, malformed, reordered, duplicated, or tampered journal record.
+
+Every recovery path must preserve uncertainty, avoid duplicate external effects, and require a new request identity for a genuine retry.
+
+## Recommended architecture
+
+Use a **repository work-cycle projection** (the proposed four states may be sufficient for this layer) plus separately durable, correlated ledgers for:
+
+- prompt construction and provider dispatch;
+- response receipt, authentication, correlation, and admission;
+- proposal policy and human approval;
+- per-operation execution and reconciliation;
+- CI evidence and task lifecycle.
+
+The records should share immutable correlation keys (repository, task, candidate SHA, request/turn ID, provider invocation ID, response ID, and operation ID as applicable) without allowing one subsystem to manufacture another subsystem's authority.
+
+## Current CI dependency mismatch discovered during this review
+
+ServerApp PR #24's CI at the previous exact head failed while building FSM_Execution because the workflow checked out CiAi commit bc2507efee90d9e46af53169ce0ce49ccd0a3c9c, which predates the CiWorkflowDispatchAuthorizationSubject, CiWorkflowDispatchAuthorization, and CiWorkflowDispatchHostObservation contracts consumed by the pinned FSM_Execution source.
+
+The workflow pin has now been advanced to CiAi development commit 1f47f5b2a3e806ba0ab70fcc2d5ca53e48bdabdf, where the required evaluator/contracts are present. The new ServerApp exact-head CI must pass before this dependency correction is considered validated.
+
+## Decision
+
+The four states are **accepted provisionally as the repository-level work-cycle projection**, not accepted as the complete ADP state machine. The confirmed dispatch ambiguity and the separate approval/execution lifecycles require explicit modeling. The final state count is intentionally undecided until the fault-injection and integration contracts establish which distinctions need durable states versus event dispositions or orthogonal state machines.
