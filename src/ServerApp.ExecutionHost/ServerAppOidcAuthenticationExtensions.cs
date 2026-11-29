@@ -38,7 +38,8 @@ public sealed record ServerAppOidcSettings(
     string RegisteredProducerIdentity,
     IReadOnlySet<ProfileId> AllowedApproverProfiles,
     IReadOnlySet<string> AllowedRepositories,
-    string ProfileIdentityBindingsDirectory)
+    string ProfileIdentityBindingsDirectory,
+    string HumanApprovalQueueJournalPath)
 {
     public static ServerAppOidcSettings FromConfiguration(IConfiguration configuration)
     {
@@ -54,6 +55,7 @@ public sealed record ServerAppOidcSettings(
         var producerScope = Required(configuration, "ServerApp:Authentication:CiAiProducer:RequiredScope");
         var senderIdentity = Required(configuration, "ServerApp:Authentication:CiAiProducer:RegisteredSenderIdentity");
         var identityDirectory = Path.GetFullPath(Required(configuration, "ServerApp:Storage:ProfileIdentityBindingsDirectory"));
+        var approvalJournalPath = Path.GetFullPath(Required(configuration, "ServerApp:Storage:HumanApprovalQueueJournalPath"));
 
         var profileValues = configuration.GetSection("ServerApp:Authentication:Human:AllowedApproverProfileIds")
             .Get<string[]>() ?? [];
@@ -99,7 +101,7 @@ public sealed record ServerAppOidcSettings(
         return new ServerAppOidcSettings(
             human, producer, humanReadScope, humanDecideScope,
             producerIssuer, producerSubject, producerRepository, producerRepositoryClaim,
-            producerScope, senderIdentity, profiles, repositories, identityDirectory);
+            producerScope, senderIdentity, profiles, repositories, identityDirectory, approvalJournalPath);
     }
 
     private static ServerAppOidcAuthority ReadAuthority(IConfiguration configuration, string path)
@@ -164,6 +166,7 @@ public static class ServerAppOidcAuthenticationExtensions
         services.AddHttpContextAccessor();
         services.AddSingleton<IProfileExternalIdentityBindingStore>(
             _ => new FileProfileExternalIdentityBindingStore(settings.ProfileIdentityBindingsDirectory));
+        services.AddSingleton(_ => new HumanApprovalQueueHost(settings.HumanApprovalQueueJournalPath));
         services.AddSingleton<ICiAiArtifactNoticeAuthenticator, ServerAppOidcCiAiArtifactNoticeAuthenticator>();
         services.AddSingleton<IHumanApprovalQueueAuthorizer, ServerAppOidcHumanApprovalQueueAuthorizer>();
 
