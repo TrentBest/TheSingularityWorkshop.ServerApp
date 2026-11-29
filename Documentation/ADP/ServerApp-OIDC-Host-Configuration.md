@@ -7,8 +7,7 @@ This is a provider-neutral OIDC boundary. The repository does not select an iden
 The listening application supplies its own Kestrel/listener and deployment configuration. In its service registration:
 
 ```csharp
-builder.Services.AddServerAppOidcAuthentication(builder.Configuration);
-builder.Services.AddServerAppCiAiEvidenceHost();
+builder.Services.AddServerAppAdpHost(builder.Configuration);
 ```
 
 The application pipeline must invoke authentication and authorization middleware before mapping ADP endpoints:
