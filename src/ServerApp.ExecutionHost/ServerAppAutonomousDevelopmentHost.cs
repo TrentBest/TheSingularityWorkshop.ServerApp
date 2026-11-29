@@ -68,6 +68,33 @@ public sealed class ServerAppAutonomousDevelopmentHost
     }
 
     /// <summary>
+    /// Applies accepted evidence using the task identity in the authenticated, persisted
+    /// dispatch mapping and the current lease owned by this host. Callers cannot select a
+    /// different task or replay an old lease while joining the producer and Execution paths.
+    /// </summary>
+    public WorkTaskSnapshot ApplyAuthoritativeWorkflowEvidence(
+        ServerAppAcceptedCiAiEvidence acceptedEvidence,
+        TimeSpan maximumRepairDuration,
+        DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(acceptedEvidence);
+        var mapping = acceptedEvidence.Request.Mapping.Validate();
+        var task = _tasks.GetSnapshot(mapping.TaskId);
+        var lease = task.Lease
+            ?? throw new UnauthorizedAccessException("The mapped Execution task has no active host-owned lease.");
+        if (lease.ExpiresAt <= now)
+            throw new UnauthorizedAccessException("The mapped Execution task lease has expired.");
+
+        return _evidenceLifecycle.ApplyAuthoritativeEvidence(
+            mapping.TaskId,
+            lease.LeaseId,
+            acceptedEvidence.Request,
+            acceptedEvidence.WorkflowEvidence,
+            maximumRepairDuration,
+            now);
+    }
+
+    /// <summary>
     /// Consumes a retrieved and byte-verified ciai.test-results.v1 artifact through the
     /// persistent Execution coordinator, then starts a repair turn only if that report
     /// matches the exact authoritative V1 failure that already placed the task in RepairRequired.
