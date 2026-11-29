@@ -55,7 +55,7 @@ internal static class ServerAppOidcAuthenticationContractChecks
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddServerAppOidcAuthentication(CreateConfiguration(ProfileId.New()));
+        services.AddServerAppAdpHost(CreateConfiguration(ProfileId.New()));
         using var provider = services.BuildServiceProvider();
         var schemes = provider.GetRequiredService<IAuthenticationSchemeProvider>();
         var options = provider.GetRequiredService<IOptionsMonitor<JwtBearerOptions>>();
@@ -79,6 +79,10 @@ internal static class ServerAppOidcAuthenticationContractChecks
         }
         Assert(provider.GetRequiredService<IProfileExternalIdentityBindingStore>() is FileProfileExternalIdentityBindingStore,
             "OIDC registration did not register the durable Profiles binding store.");
+        Assert(provider.GetRequiredService<HumanApprovalQueueHost>() is not null,
+            "ADP host registration did not create the durable human approval queue.");
+        Assert(services.Any(descriptor => descriptor.ServiceType == typeof(ServerAppCiAiEvidenceHost)),
+            "ADP host registration did not register the evidence consumer composition root.");
     }
 
     private static async Task CiAiAuthenticatorAcceptsOnlyRegisteredProducerIdentity()
