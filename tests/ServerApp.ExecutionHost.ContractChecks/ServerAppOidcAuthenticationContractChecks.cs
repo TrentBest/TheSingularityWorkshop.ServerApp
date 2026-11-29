@@ -36,7 +36,8 @@ internal static class ServerAppOidcAuthenticationContractChecks
             ["ServerApp:Authentication:CiAiProducer:Repository"] = "owner/ci",
             ["ServerApp:Authentication:CiAiProducer:RequiredScope"] = "artifacts:write",
             ["ServerApp:Authentication:CiAiProducer:RegisteredSenderIdentity"] = "ciai-production",
-            ["ServerApp:Storage:ProfileIdentityBindingsDirectory"] = Path.GetTempPath()
+            ["ServerApp:Storage:ProfileIdentityBindingsDirectory"] = Path.GetTempPath(),
+            ["ServerApp:Storage:HumanApprovalQueueJournalPath"] = Path.Combine(Path.GetTempPath(), "serverapp-approvals.jsonl")
         }).Build();
 
         AssertThrows<InvalidOperationException>(
@@ -243,7 +244,8 @@ internal static class ServerAppOidcAuthenticationContractChecks
             ["ServerApp:Authentication:CiAiProducer:Repository"] = "owner/ci",
             ["ServerApp:Authentication:CiAiProducer:RequiredScope"] = "artifacts:write",
             ["ServerApp:Authentication:CiAiProducer:RegisteredSenderIdentity"] = "ciai-production",
-            ["ServerApp:Storage:ProfileIdentityBindingsDirectory"] = directory ?? Path.Combine(Path.GetTempPath(), "serverapp-identity-" + Guid.NewGuid().ToString("N"))
+            ["ServerApp:Storage:ProfileIdentityBindingsDirectory"] = directory ?? Path.Combine(Path.GetTempPath(), "serverapp-identity-" + Guid.NewGuid().ToString("N")),
+            ["ServerApp:Storage:HumanApprovalQueueJournalPath"] = Path.Combine(directory ?? Path.GetTempPath(), "approvals.jsonl")
         }).Build();
 
     private static ClaimsPrincipal Principal(string issuer, string subject, string? repository, string scope)
