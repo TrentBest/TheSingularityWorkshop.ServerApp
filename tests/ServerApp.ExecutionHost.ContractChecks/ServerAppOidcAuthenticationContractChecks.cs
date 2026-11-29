@@ -249,7 +249,9 @@ internal static class ServerAppOidcAuthenticationContractChecks
             ["ServerApp:Authentication:CiAiProducer:RequiredScope"] = "artifacts:write",
             ["ServerApp:Authentication:CiAiProducer:RegisteredSenderIdentity"] = "ciai-production",
             ["ServerApp:Storage:ProfileIdentityBindingsDirectory"] = directory ?? Path.Combine(Path.GetTempPath(), "serverapp-identity-" + Guid.NewGuid().ToString("N")),
-            ["ServerApp:Storage:HumanApprovalQueueJournalPath"] = Path.Combine(directory ?? Path.GetTempPath(), "approvals.jsonl")
+            ["ServerApp:Storage:HumanApprovalQueueJournalPath"] = directory is null
+                ? Path.Combine(Path.GetTempPath(), "serverapp-approvals-" + Guid.NewGuid().ToString("N") + ".jsonl")
+                : Path.Combine(directory, "approvals.jsonl")
         }).Build();
 
     private static ClaimsPrincipal Principal(string issuer, string subject, string? repository, string scope)
