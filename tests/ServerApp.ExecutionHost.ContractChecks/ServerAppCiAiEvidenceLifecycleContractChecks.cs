@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Security.Cryptography;
+using System.Text.Json;
 using System.Text;
 using ServerApp.ExecutionHost;
 using TheSingularityWorkshop.CiAi;
@@ -86,9 +87,19 @@ internal static class ServerAppCiAiEvidenceLifecycleContractChecks
             var journal = new JsonlCiAiRequestTaskMappingJournal(Path.Combine(root, "mappings.jsonl"));
             var unbound = CreateRequest("task-ingress-unbound", "correlation-ingress-unbound");
             var expired = CreateRequest("task-ingress-expired", "correlation-ingress-expired");
+            var cancelled = CreateRequest("task-ingress-cancelled", "correlation-ingress-cancelled");
             journal.CreateDispatchIntent(unbound.Mapping);
             journal.CreateDispatchIntent(expired.Mapping);
+            journal.CreateDispatchIntent(cancelled.Mapping);
             journal.BindRun(expired.Mapping.RequestId, expired.RunBinding!, CreatedAt.AddMinutes(2));
+
+            // Replay a terminal cancellation snapshot as it is persisted by the request-mapping
+            // journal. This keeps the host-boundary test independent of the dependency's writer API.
+            File.AppendAllText(Path.Combine(root, "mappings.jsonl"),
+                JsonSerializer.Serialize(new CiAiRequestTaskMappingSnapshot(
+                    cancelled.Mapping, null, Cancelled: true),
+                    new JsonSerializerOptions(JsonSerializerDefaults.Web)) + Environment.NewLine);
+            journal = new JsonlCiAiRequestTaskMappingJournal(Path.Combine(root, "mappings.jsonl"));
 
             var authenticator = new CountingAuthenticator();
             var transport = CreateUnexpectedProxy<ICiAiArtifactTransport>(out var transportCalls);
@@ -113,6 +124,8 @@ internal static class ServerAppCiAiEvidenceLifecycleContractChecks
             AssertThrows<InvalidOperationException>(() => host.AcceptPublishedEvidenceAsync(
                 expired.Mapping.RequestId, ReadOnlyMemory<byte>.Empty, authenticator,
                 expired.Mapping.ExpiresAt.AddTicks(1)));
+            AssertThrows<InvalidOperationException>(() => host.AcceptPublishedEvidenceAsync(
+                cancelled.Mapping.RequestId, ReadOnlyMemory<byte>.Empty, authenticator, ObservedAt));
 
             Assert(authenticator.Calls == 0,
                 "unknown, unbound, or expired request reached request-scoped authentication");
