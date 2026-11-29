@@ -81,8 +81,9 @@ public sealed class ServerAppOidcHumanApprovalQueueAuthorizer : IHumanApprovalQu
     public async ValueTask<bool> CanReadAsync(HttpContext context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
-        var repository = context.Request.Query["repository"].FirstOrDefault();
-        if (string.IsNullOrWhiteSpace(repository) || !_settings.AllowedRepositories.Contains(repository))
+        var repositoryValues = context.Request.Query["repository"];
+        if (repositoryValues.Count != 1 || string.IsNullOrWhiteSpace(repositoryValues[0]) ||
+            !_settings.AllowedRepositories.Contains(repositoryValues[0]!))
             return false;
 
         var authenticated = await ResolveProfileAsync(context, cancellationToken).ConfigureAwait(false);
