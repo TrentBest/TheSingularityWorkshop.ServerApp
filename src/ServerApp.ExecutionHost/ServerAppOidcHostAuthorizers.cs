@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using TheSingularityWorkshop.Execution;
 using TheSingularityWorkshop.Execution.Approvals;
+using TheSingularityWorkshop.Profiles;
 
 namespace ServerApp.ExecutionHost;
 
