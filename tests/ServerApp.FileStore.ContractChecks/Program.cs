@@ -9,7 +9,8 @@ var checks = new (string Name, Func<Task> Run)[]
     ("file journal truncates an incomplete final frame and continues", RecoversTornTail),
     ("file journal fails closed on a complete checksum-corrupt frame", RejectsCorruption),
     ("file journal compacts to a checkpoint and reopens", CompactsCheckpoint),
-    ("file journal rejects unknown schema metadata", RejectsUnknownSchema)
+    ("file journal rejects unknown schema metadata", RejectsUnknownSchema),
+    ("Profiles external identity bindings are durable and unique", ProfileExternalIdentityBindingStoreContractChecks.RunAsync)
 };
 
 var failures = new List<string>();
