@@ -76,7 +76,9 @@ internal static class RepositoryLlmLifecycleContractChecks
                 now.AddMinutes(9)),
                 "a response for a cancelled request must remain inadmissible after restart");
             AssertThrows<InvalidOperationException>(() =>
-                afterCancel.PersistExpectedResponseBeforeSend(repository, retry, now.AddMinutes(10)) is null);
+            {
+                afterCancel.PersistExpectedResponseBeforeSend(repository, retry, now.AddMinutes(10));
+            });
             var newIdentity = retry with { RequestId = "request-3", TurnId = "turn-3" };
             Assert(afterCancel.PersistExpectedResponseBeforeSend(repository, newIdentity, now.AddMinutes(10)).State ==
                 RepositoryLlmState.AwaitingResponse,
