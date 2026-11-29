@@ -8,6 +8,7 @@ The listening application supplies its own Kestrel/listener and deployment confi
 
 ```csharp
 builder.Services.AddServerAppOidcAuthentication(builder.Configuration);
+builder.Services.AddServerAppCiAiEvidenceHost();
 ```
 
 The application pipeline must invoke authentication and authorization middleware before mapping ADP endpoints:
@@ -21,7 +22,9 @@ var authorizer = app.Services.GetRequiredService<IHumanApprovalQueueAuthorizer>(
 app.MapServerAppAdpEndpoints(approvals, authorizer);
 ```
 
-The application must also register `ServerAppCiAiEvidenceHost` and its existing provider/evidence dependencies. Its `providerRepository` constructor argument is the registered CiAi producer repository (for example, the repository that runs the producer workflow), not the candidate target repository. Candidate repository/task identity is loaded independently from the durable dispatch mapping.
+Before calling `AddServerAppCiAiEvidenceHost`, the host must register its hardened `ICiAiArtifactTransport`, `IExecutionCiAiProviderRunObserver`, `IGitHubActionsArtifactArchiveDownloader`, `IGitHubActionsWorkflowDefinitionReader`, `JsonlCiAiRequestTaskMappingJournal`, `JsonlCiAiArtifactNoticeReceiptLedger`, `JsonlCiAiWorkflowEvidencePacketStore`, and `CiWorkflowObserverProfile`. The factory then binds those dependencies to the registered producer identity and producer repository from OIDC settings.
+
+The host's `providerRepository` is the registered CiAi producer repository (for example, the repository that runs the producer workflow), not the candidate target repository. Candidate repository/task identity is loaded independently from the durable dispatch mapping.
 
 ## Required configuration
 
@@ -44,6 +47,7 @@ Use the host's secret/configuration provider. Do not commit issuer credentials, 
 | `ServerApp:Authentication:CiAiProducer:RequiredScope` | One scope required to submit an artifact notice |
 | `ServerApp:Authentication:CiAiProducer:RegisteredSenderIdentity` | Host-owned identity returned after issuer/subject/repository/scope validation |
 | `ServerApp:Storage:ProfileIdentityBindingsDirectory` | Durable directory for the Profiles external-identity binding journal |
+| `ServerApp:Storage:HumanApprovalQueueJournalPath` | Durable JSONL journal path for human approval requests |
 
 Both OIDC schemes require HTTPS metadata, signed tokens, issuer/audience/signature/lifetime validation, an expiry claim, and a 30-second clock-skew allowance. The machine and human schemes are separate; a valid human token cannot submit CiAi notices and a producer token cannot approve work.
 
