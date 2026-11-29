@@ -78,6 +78,23 @@ public sealed class ServerAppCiAiEvidenceHost
     }
 
     /// <summary>
+    /// Resolves the request identifier only against the durable host-owned mapping journal,
+    /// requiring an active exact-run binding before processing the untrusted notice body.
+    /// </summary>
+    public Task<ServerAppAcceptedCiAiEvidence> AcceptPublishedEvidenceAsync(
+        string requestId,
+        ReadOnlyMemory<byte> exactNoticeBody,
+        ICiAiArtifactNoticeAuthenticator requestAuthenticator,
+        DateTimeOffset receivedAt,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(requestId);
+        var persistedRequest = _mappingJournal.GetActionable(requestId, receivedAt);
+        return AcceptPublishedEvidenceAsync(
+            persistedRequest, exactNoticeBody, requestAuthenticator, receivedAt, cancellationToken);
+    }
+
+    /// <summary>
     /// Accepts the exact producer notice body through request-scoped authentication, validates
     /// it against the persisted dispatch mapping, retrieves and hashes the immutable packet,
     /// then independently verifies the provider run and protected workflow before accepting V1.
