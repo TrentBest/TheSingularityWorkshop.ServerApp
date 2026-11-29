@@ -93,12 +93,9 @@ internal static class ServerAppCiAiEvidenceLifecycleContractChecks
             journal.CreateDispatchIntent(cancelled.Mapping);
             journal.BindRun(expired.Mapping.RequestId, expired.RunBinding!, CreatedAt.AddMinutes(2));
 
-            // Replay a terminal cancellation snapshot as it is persisted by the request-mapping
-            // journal. This keeps the host-boundary test independent of the dependency's writer API.
-            File.AppendAllText(Path.Combine(root, "mappings.jsonl"),
-                JsonSerializer.Serialize(new CiAiRequestTaskMappingSnapshot(
-                    cancelled.Mapping, null, Cancelled: true),
-                    new JsonSerializerOptions(JsonSerializerDefaults.Web)) + Environment.NewLine);
+            Assert(journal.CancelDispatchIntent(cancelled.Mapping.RequestId) ==
+                CiAiRequestMappingAppendOutcome.Appended,
+                "the production mapping journal did not durably cancel the dispatch intent");
             journal = new JsonlCiAiRequestTaskMappingJournal(Path.Combine(root, "mappings.jsonl"));
 
             var authenticator = new CountingAuthenticator();
