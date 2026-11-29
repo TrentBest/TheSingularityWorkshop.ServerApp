@@ -21,14 +21,7 @@ internal static class ServerAppCiAiEvidenceHostContractChecks
         var dependencies = new FakeDependencies();
         var host = CreateHost(mappings, receipts, packetPath, dependencies);
 
-        var persistedMapping = mappings.Get("request-1").Mapping;
-        Console.WriteLine($"DEBUG mapping provider={persistedMapping.ProviderIdentity}; operation={persistedMapping.OperationId}; idempotency={persistedMapping.IdempotencyKey}");
         var body = Payload(providerRepository: "TrentBest/TheSingularityWorkshop.CiAi");
-        using (var debugDocument = JsonDocument.Parse(body))
-        {
-            var debugManifest = debugDocument.RootElement.GetProperty("manifest");
-            Console.WriteLine($"DEBUG notice operation={debugManifest.GetProperty("operationId").GetString()}; idempotency={debugManifest.GetProperty("idempotencyKey").GetString()}");
-        }
         var authenticator = new TestAuthenticator("ciai-production");
         var first = await host.AcceptNoticeAsync(body, authenticator, Created.AddMinutes(3));
 
@@ -110,7 +103,9 @@ internal static class ServerAppCiAiEvidenceHostContractChecks
         {
             ["requestId"] = "request-1",
             ["operationId"] = "operation-1",
-            ["idempotencyKey"] = "idempotency-1",
+            ["idempotencyKey"] = new CiAiArtifactDeliveryIdentity(
+                "request-1", "operation-1", "idempotency-1")
+                .DeriveIdempotencyKey(CiWorkflowEvidenceExecutionNoticeEnqueuer.CapabilityId),
             ["providerRepository"] = providerRepository,
             ["capabilityId"] = "workflow-evidence",
             ["capabilityVersion"] = "1",
