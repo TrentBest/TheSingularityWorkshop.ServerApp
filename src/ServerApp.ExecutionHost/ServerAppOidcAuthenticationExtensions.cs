@@ -77,6 +77,13 @@ public sealed record ServerAppOidcSettings(
         if (repositories.Count == 0)
             throw new InvalidOperationException("At least one explicitly authorized approval repository must be configured.");
 
+        if (!Uri.TryCreate(producerIssuer, UriKind.Absolute, out var producerIssuerUri) ||
+            !string.Equals(producerIssuerUri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase) ||
+            !string.IsNullOrEmpty(producerIssuerUri.UserInfo) ||
+            !string.IsNullOrEmpty(producerIssuerUri.Query) ||
+            !string.IsNullOrEmpty(producerIssuerUri.Fragment))
+            throw new InvalidOperationException("CiAi producer issuer must be an absolute HTTPS OIDC issuer.");
+
         ValidateScope(humanReadScope, "Human read scope");
         ValidateScope(humanDecideScope, "Human decision scope");
         ValidateScope(producerScope, "CiAi producer scope");
@@ -103,7 +110,7 @@ public sealed record ServerAppOidcSettings(
             !string.IsNullOrEmpty(uri.Fragment))
             throw new InvalidOperationException($"OIDC authority '{path}:Authority' must be an absolute HTTPS URL.");
         ValidateIdentity(audience, path + " audience", 512);
-        return new ServerAppOidcAuthority(authority.TrimEnd('/'), audience);
+        return new ServerAppOidcAuthority(authority, audience);
     }
 
     private static string Required(IConfiguration configuration, string key)
