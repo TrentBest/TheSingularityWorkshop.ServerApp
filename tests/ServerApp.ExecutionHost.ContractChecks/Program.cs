@@ -9,6 +9,7 @@ internal static class Program
     private static async Task Main()
     {
         ServerAppCiAiEvidenceLifecycleContractChecks.Run();
+        await ServerAppOidcAuthenticationContractChecks.RunAsync();
         ProviderEventShaIsDistinctFromWorkflowDefinitionSha();
         await SuccessfulRoleActivationIsAExecutionWorkflow();
         await FailedRoleActivationFailsTheExecutionWorkflow();
