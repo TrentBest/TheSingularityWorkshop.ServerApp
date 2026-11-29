@@ -19,7 +19,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: TrentBest/TheSingularityWorkshop.FSM_Execution
-          ref: 1b85d63da271500df988e2590f7c9726dc132a99
+          ref: f23a1c98ecc5743ec493e521c756f947109b8f58
           path: _deps/FSM_Execution
       - name: Checkout Profiles identity contract (pinned)
         uses: actions/checkout@v4
@@ -31,7 +31,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: TrentBest/TheSingularityWorkshop.CiAi
-          ref: bc2507efee90d9e46af53169ce0ce49ccd0a3c9c
+          ref: f7dc36e44b363ea414e884dfcf8d0697ca8ffe59
           path: _deps/FSM_Execution/dependencies/CiAi
           submodules: recursive
       - name: Checkout FSM_COS source (pinned)
