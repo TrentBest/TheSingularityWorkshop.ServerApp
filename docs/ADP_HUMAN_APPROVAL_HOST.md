@@ -21,6 +21,39 @@ The model cannot approve its own proposal. A decision is not itself a repository
 
 This is the host composition adapter and durable queue/API integration. ServerApp's current CLI is not yet an ASP.NET web host, so these routes are not publicly listening endpoints until a web host maps them and provides the required authorizer. The GUI Pages site is not yet connected to a running API. No deployment or production authentication configuration is claimed.
 
+
+## Repository development and LLM response states
+
+The repository pipeline is a closed, host-owned four-state machine. It is not a continuously active LLM-response listener. Each repository has one durable current state and, only when a prompt has actually been sent, one durable expected-response identity.
+
+| State | Name | Meaning and permitted behavior |
+|---|---|---|
+| 0 | Dormant | No outbound LLM request exists and no response is expected. Do not subscribe to, poll, dequeue, or process LLM response signals. A response endpoint, if hosted for other states, must reject before authentication or artifact work while this repository is dormant. |
+| 1 | Develop | The repository is progressing through its development pipeline after its build. Run the authorized development stages: inspect results, update implementation and tests, refresh documentation/diagrams/evidence, and prepare the next bounded LLM prompt. No LLM response is expected yet. |
+| 2 | Await response | Persist the exact outbound request/turn identity and expected response contract before sending the prompt. Only a response bound to that active request, repository, candidate SHA, and turn may be admitted. Unmatched, stale, duplicate, unsolicited, or out-of-order signals do not advance state or trigger artifact processing. |
+| 3 | Process response | Validate and interpret the matching response, convert it into typed proposed operations, then route those operations through the registered capability vocabulary, host policy, and approval boundary. Only permitted and authorized operations execute. After processing, the host records the result and explicitly transitions to the next state. |
+
+### State transition rules
+
+- State 0 → State 1 is an explicit host-owned start/dispatch decision. It is not caused by listening for an unsolicited LLM response.
+- State 1 → State 2 occurs only after the repository work and evidence are ready, the next prompt is fully assembled, and the expected-response record is durably written. The prompt is then sent using that identity.
+- State 2 → State 3 occurs only when the response matches the persisted request identity and response contract. A transport callback alone is not proof of a matching response.
+- State 3 → State 1 occurs after the response has been validated, its permitted operations have been dispositioned, and the resulting repository state is ready for another development cycle. If the work is complete, the host may instead return to State 0.
+- A timeout, cancellation, malformed response, identity mismatch, or policy denial is a recorded disposition, not permission to accept another response under the old request. Retrying requires a new host-owned request identity.
+
+The expected-response record should bind at least the repository, task/correlation identity, candidate commit SHA, LLM provider/turn identity, request ID, response schema/version, creation/expiry window, and terminal disposition. It must be durable across process restart. State 2 must not be reconstructed from an arbitrary inbound payload.
+
+### Separation from CI evidence and human approval
+
+The four repository states govern when the LLM is asked and which response may be processed. They do not replace the independent CI evidence lifecycle:
+
+- A trusted exact-candidate CI failure moves the task to `RepairRequired`; it does not itself execute a repair.
+- A verified diagnostic report may provide context for a State 2 prompt and the resulting State 3 response.
+- The model's proposed operations are still policy-checked. Operations requiring human approval remain queued until an authenticated human decision is recorded.
+- A trusted successful candidate becomes `ReviewReady`; it does not automatically publish, release, deploy, merge, or delete branches.
+
+This distinction prevents a valid response from being mistaken for valid CI evidence, and prevents valid CI evidence from being mistaken for authorization to execute model-proposed actions.
+
 ## ADP turn composition
 
 `ServerAppAutonomousDevelopmentHost` now composes:
