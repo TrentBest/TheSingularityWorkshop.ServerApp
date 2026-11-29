@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using ServerApp.ExecutionHost;
@@ -24,6 +25,7 @@ internal static class ServerAppCiAiEvidenceLifecycleContractChecks
     public static void Run()
     {
         RequestMappingJournalRequiresActiveExactRunBinding();
+        RequestIdIngressRejectsBeforeAuthenticationOrArtifactProcessing();
         TrustedActionableFailureRequiresRepair();
         TrustedSuccessBecomesReviewReady();
         UntrustedFailureCannotAuthorizeRepair();
@@ -62,6 +64,84 @@ internal static class ServerAppCiAiEvidenceLifecycleContractChecks
         {
             Directory.Delete(root, recursive: true);
         }
+    }
+
+    private static void RequestIdIngressRejectsBeforeAuthenticationOrArtifactProcessing()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "serverapp-ciai-ingress-gate-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            var journal = new JsonlCiAiRequestTaskMappingJournal(Path.Combine(root, "mappings.jsonl"));
+            var unbound = CreateRequest("task-ingress-unbound", "correlation-ingress-unbound");
+            var expired = CreateRequest("task-ingress-expired", "correlation-ingress-expired");
+            journal.CreateDispatchIntent(unbound.Mapping);
+            journal.CreateDispatchIntent(expired.Mapping);
+            journal.BindRun(expired.Mapping.RequestId, expired.RunBinding!, CreatedAt.AddMinutes(2));
+
+            var authenticator = new CountingAuthenticator();
+            var transport = CreateUnexpectedProxy<ICiAiArtifactTransport>(out var transportCalls);
+            var provider = CreateUnexpectedProxy<IExecutionCiAiProviderRunObserver>(out var providerCalls);
+            var downloader = CreateUnexpectedProxy<IGitHubActionsArtifactArchiveDownloader>(out var downloadCalls);
+            var workflowReader = CreateUnexpectedProxy<IGitHubActionsWorkflowDefinitionReader>(out var workflowCalls);
+            var host = new ServerAppCiAiEvidenceHost(
+                journal,
+                new JsonlCiAiArtifactNoticeReceiptLedger(Path.Combine(root, "receipts.jsonl")),
+                transport,
+                "serverapp-test",
+                provider,
+                downloader,
+                workflowReader,
+                new JsonlCiAiWorkflowEvidencePacketStore(Path.Combine(root, "packets")),
+                ServerAppCiAiEvidenceProfiles.ExecutionDefault);
+
+            AssertThrows<KeyNotFoundException>(() => host.AcceptPublishedEvidenceAsync(
+                "unknown-request", ReadOnlyMemory<byte>.Empty, authenticator, ObservedAt));
+            AssertThrows<InvalidOperationException>(() => host.AcceptPublishedEvidenceAsync(
+                unbound.Mapping.RequestId, ReadOnlyMemory<byte>.Empty, authenticator, ObservedAt));
+            AssertThrows<InvalidOperationException>(() => host.AcceptPublishedEvidenceAsync(
+                expired.Mapping.RequestId, ReadOnlyMemory<byte>.Empty, authenticator,
+                expired.Mapping.ExpiresAt.AddTicks(1)));
+
+            Assert(authenticator.Calls == 0,
+                "unknown, unbound, or expired request reached request-scoped authentication");
+            Assert(transportCalls.Calls == 0 && providerCalls.Calls == 0 &&
+                downloadCalls.Calls == 0 && workflowCalls.Calls == 0,
+                "rejected request reached artifact or provider processing");
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    private sealed class CountingAuthenticator : ICiAiArtifactNoticeAuthenticator
+    {
+        public int Calls { get; private set; }
+
+        public ValueTask<string> AuthenticateSenderAsync(CancellationToken cancellationToken)
+        {
+            Calls++;
+            throw new InvalidOperationException("Authentication must not be reached for a rejected request ID.");
+        }
+    }
+
+    public class UnexpectedCallProxy : DispatchProxy
+    {
+        public int Calls { get; private set; }
+
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+        {
+            Calls++;
+            throw new InvalidOperationException("Unexpected collaborator invocation: " + targetMethod?.Name);
+        }
+    }
+
+    private static T CreateUnexpectedProxy<T>(out UnexpectedCallProxy tracker) where T : class
+    {
+        var proxy = DispatchProxy.Create<T, UnexpectedCallProxy>();
+        tracker = (UnexpectedCallProxy)(object)proxy;
+        return proxy;
     }
 
     private static void TrustedActionableFailureRequiresRepair()
