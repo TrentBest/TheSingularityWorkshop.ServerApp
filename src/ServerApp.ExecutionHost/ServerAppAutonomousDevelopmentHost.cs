@@ -40,6 +40,28 @@ public sealed class ServerAppAutonomousDevelopmentHost
     public ExecutionAgentTurnOrchestrator AgentTurns { get; }
 
     /// <summary>
+    /// End-to-end host handoff for one published workflow-evidence notice: resolve the
+    /// persisted request mapping, authenticate and independently verify producer evidence,
+    /// then apply it using the mapped task and the current host-owned lease.
+    /// </summary>
+    public async Task<WorkTaskSnapshot> AcceptAndApplyPublishedWorkflowEvidenceAsync(
+        ServerAppCiAiEvidenceHost evidenceHost,
+        string requestId,
+        ReadOnlyMemory<byte> exactNoticeBody,
+        ICiAiArtifactNoticeAuthenticator requestAuthenticator,
+        TimeSpan maximumRepairDuration,
+        DateTimeOffset receivedAt,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(evidenceHost);
+        var acceptedEvidence = await evidenceHost.AcceptPublishedEvidenceAsync(
+            requestId, exactNoticeBody, requestAuthenticator, receivedAt, cancellationToken)
+            .ConfigureAwait(false);
+        return ApplyAuthoritativeWorkflowEvidence(
+            acceptedEvidence, maximumRepairDuration, receivedAt);
+    }
+
+    /// <summary>
     /// Applies one accepted, independently revalidated ciai.workflow-evidence.v1 packet
     /// to the durable task lifecycle. This is the only ServerApp entry point that may
     /// create ReviewReady, RepairRequired, Blocked, or CODE RED from CI evidence.
