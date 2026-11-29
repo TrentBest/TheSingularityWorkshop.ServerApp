@@ -23,10 +23,45 @@ internal static class ServerAppCiAiEvidenceLifecycleContractChecks
 
     public static void Run()
     {
+        RequestMappingJournalRequiresActiveExactRunBinding();
         TrustedActionableFailureRequiresRepair();
         TrustedSuccessBecomesReviewReady();
         UntrustedFailureCannotAuthorizeRepair();
         MismatchedCandidateCannotChangeTaskState();
+    }
+
+    private static void RequestMappingJournalRequiresActiveExactRunBinding()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "serverapp-ciai-mapping-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        var path = Path.Combine(root, "mappings.jsonl");
+        try
+        {
+            var journal = new JsonlCiAiRequestTaskMappingJournal(path);
+            var request = CreateRequest("task-mapping", "correlation-task-mapping");
+            Assert(journal.CreateDispatchIntent(request.Mapping) == CiAiRequestMappingAppendOutcome.Appended,
+                "dispatch intent was not durably recorded before run binding");
+            AssertThrows<InvalidOperationException>(() => journal.GetActionable(
+                request.Mapping.RequestId, CreatedAt.AddMinutes(1)));
+            AssertThrows<KeyNotFoundException>(() => journal.GetActionable(
+                "unknown-request", CreatedAt.AddMinutes(1)));
+
+            var binding = request.RunBinding!;
+            Assert(journal.BindRun(request.Mapping.RequestId, binding, CreatedAt.AddMinutes(2)) ==
+                CiAiRequestMappingAppendOutcome.Appended,
+                "exact provider run was not bound to the persisted dispatch intent");
+
+            var replayed = new JsonlCiAiRequestTaskMappingJournal(path);
+            var actionable = replayed.GetActionable(request.Mapping.RequestId, CreatedAt.AddMinutes(3));
+            Assert(actionable.RunBinding == binding && actionable.Mapping == request.Mapping,
+                "replayed actionable mapping lost exact request or provider-run identity");
+            AssertThrows<InvalidOperationException>(() => replayed.GetActionable(
+                request.Mapping.RequestId, request.Mapping.ExpiresAt.AddTicks(1)));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
     }
 
     private static void TrustedActionableFailureRequiresRepair()
