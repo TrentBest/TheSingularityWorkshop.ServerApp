@@ -105,7 +105,7 @@ public static class ServerAppAdpEndpointRouteBuilderExtensions
         }
         catch (Exception exception) when (exception is
             UnauthorizedAccessException or HttpRequestException or InvalidDataException or
-            InvalidOperationException or TimeoutException or ArgumentException)
+            InvalidOperationException or TimeoutException or ArgumentException or KeyNotFoundException or IOException)
         {
             // The notice receipt remains durable. A retry with the same body is idempotent;
             // packet acceptance is deliberately reported as a separate, still-unaccepted state.
