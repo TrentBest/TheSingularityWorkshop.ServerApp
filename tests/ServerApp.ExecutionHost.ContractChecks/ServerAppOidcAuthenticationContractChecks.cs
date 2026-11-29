@@ -18,6 +18,7 @@ internal static class ServerAppOidcAuthenticationContractChecks
         AuthenticationRegistrationCreatesIndependentBearerSchemes();
         await CiAiAuthenticatorAcceptsOnlyRegisteredProducerIdentity();
         await HumanApprovalAuthorizerResolvesProfileAndEnforcesRepositoryScope();
+        Console.WriteLine("PASS OIDC settings, dual-scheme validation, producer identity, Profile binding, and approval authorization.");
     }
 
     private static void ConfigurationRequiresExplicitIssuersAndAllowLists()
@@ -66,6 +67,15 @@ internal static class ServerAppOidcAuthenticationContractChecks
             "Human OIDC authority was not bound to the human scheme.");
         Assert(options.Get(ServerAppAuthenticationSchemes.CiAiProducer).Audience == "serverapp-ci",
             "CiAi audience was not bound to the producer scheme.");
+        foreach (var scheme in new[] { ServerAppAuthenticationSchemes.Human, ServerAppAuthenticationSchemes.CiAiProducer })
+        {
+            var validation = options.Get(scheme).TokenValidationParameters;
+            Assert(validation.ValidateIssuer && validation.ValidateAudience &&
+                validation.ValidateLifetime && validation.ValidateIssuerSigningKey &&
+                validation.RequireExpirationTime && validation.RequireSignedTokens &&
+                validation.ClockSkew == TimeSpan.FromSeconds(30),
+                $"OIDC scheme '{scheme}' does not fail closed on issuer, audience, signature, expiry, and clock skew.");
+        }
         Assert(provider.GetRequiredService<IProfileExternalIdentityBindingStore>() is FileProfileExternalIdentityBindingStore,
             "OIDC registration did not register the durable Profiles binding store.");
     }
@@ -98,6 +108,28 @@ internal static class ServerAppOidcAuthenticationContractChecks
         await AssertThrowsAsync<UnauthorizedAccessException>(
             () => authenticator.AuthenticateSenderAsync(CancellationToken.None).AsTask(),
             "CiAi producer with a different repository was accepted.");
+
+        var wrongIssuer = CreateContext(new Dictionary<string, ClaimsPrincipal>
+        {
+            [ServerAppAuthenticationSchemes.CiAiProducer] = Principal(
+                "https://attacker.example", settings.ProducerSubject, settings.ProducerRepository,
+                settings.ProducerRequiredScope)
+        });
+        accessor.HttpContext = wrongIssuer;
+        await AssertThrowsAsync<UnauthorizedAccessException>(
+            () => authenticator.AuthenticateSenderAsync(CancellationToken.None).AsTask(),
+            "CiAi producer from an unregistered issuer was accepted.");
+
+        var wrongSubject = CreateContext(new Dictionary<string, ClaimsPrincipal>
+        {
+            [ServerAppAuthenticationSchemes.CiAiProducer] = Principal(
+                settings.ProducerIssuer, "unregistered-subject", settings.ProducerRepository,
+                settings.ProducerRequiredScope)
+        });
+        accessor.HttpContext = wrongSubject;
+        await AssertThrowsAsync<UnauthorizedAccessException>(
+            () => authenticator.AuthenticateSenderAsync(CancellationToken.None).AsTask(),
+            "CiAi producer with an unregistered subject was accepted.");
 
         var wrongScope = CreateContext(new Dictionary<string, ClaimsPrincipal>
         {
@@ -164,6 +196,35 @@ internal static class ServerAppOidcAuthenticationContractChecks
         unapprovedContext.Request.QueryString = new QueryString("?repository=owner%2Frepo");
         Assert(!await authorizer.CanReadAsync(unapprovedContext, CancellationToken.None),
             "A mapped but non-allowlisted ProfileId was granted approval queue access.");
+
+        var expired = HumanApprovalRequest.Create(
+            "approval-expired", "task-expired", "correlation-expired", "turn-expired", "owner/repo",
+            new string('b', 40), "headless-ai", "introduce-candidate",
+            "Expired candidate", "Approval has expired.", "{\"candidateSha\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}",
+            now.AddHours(-2), now.AddHours(-1));
+        approvals.Store.Create(expired);
+        Assert(!await authorizer.CanDecideAsync(context, "approval-expired", CancellationToken.None),
+            "Expired human approval was accepted.");
+
+        var wrongRepository = HumanApprovalRequest.Create(
+            "approval-wrong-repo", "task-other", "correlation-other", "turn-other", "owner/other",
+            new string('c', 40), "headless-ai", "introduce-candidate",
+            "Wrong repository", "Repository is not enrolled.", "{\"candidateSha\":\"cccccccccccccccccccccccccccccccccccccccc\"}",
+            now.AddMinutes(-1), now.AddMinutes(30));
+        approvals.Store.Create(wrongRepository);
+        Assert(!await authorizer.CanDecideAsync(context, "approval-wrong-repo", CancellationToken.None),
+            "Human approval for an unenrolled repository was accepted.");
+
+        var alreadyDecided = HumanApprovalRequest.Create(
+            "approval-replayed", "task-replayed", "correlation-replayed", "turn-replayed", "owner/repo",
+            new string('d', 40), "headless-ai", "introduce-candidate",
+            "Already decided", "Approval was already consumed.", "{\"candidateSha\":\"dddddddddddddddddddddddddddddddddddddddd\"}",
+            now.AddMinutes(-1), now.AddMinutes(30));
+        approvals.Store.Create(alreadyDecided);
+        approvals.Store.Decide("approval-replayed", HumanApprovalStatus.Approved,
+            profileId.ToString(), "approved in test", now);
+        Assert(!await authorizer.CanDecideAsync(context, "approval-replayed", CancellationToken.None),
+            "A previously decided approval was replayed.");
     }
 
     private static IConfiguration CreateConfiguration(ProfileId allowedProfile, string? directory = null)
