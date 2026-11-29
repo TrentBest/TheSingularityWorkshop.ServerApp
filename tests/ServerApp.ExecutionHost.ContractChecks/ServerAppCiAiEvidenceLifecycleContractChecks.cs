@@ -5,6 +5,17 @@ using ServerApp.ExecutionHost;
 using TheSingularityWorkshop.CiAi;
 using TheSingularityWorkshop.Execution;
 
+public class ServerAppUnexpectedCallProxy : DispatchProxy
+{
+    public int Calls { get; private set; }
+
+    protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+    {
+        Calls++;
+        throw new InvalidOperationException("Unexpected collaborator invocation: " + targetMethod?.Name);
+    }
+}
+
 internal static class ServerAppCiAiEvidenceLifecycleContractChecks
 {
     private const string Repository = "owner/repo";
@@ -126,21 +137,10 @@ internal static class ServerAppCiAiEvidenceLifecycleContractChecks
         }
     }
 
-    public class UnexpectedCallProxy : DispatchProxy
+    private static T CreateUnexpectedProxy<T>(out ServerAppUnexpectedCallProxy tracker) where T : class
     {
-        public int Calls { get; private set; }
-
-        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
-        {
-            Calls++;
-            throw new InvalidOperationException("Unexpected collaborator invocation: " + targetMethod?.Name);
-        }
-    }
-
-    private static T CreateUnexpectedProxy<T>(out UnexpectedCallProxy tracker) where T : class
-    {
-        var proxy = DispatchProxy.Create<T, UnexpectedCallProxy>();
-        tracker = (UnexpectedCallProxy)(object)proxy;
+        var proxy = DispatchProxy.Create<T, ServerAppUnexpectedCallProxy>();
+        tracker = (ServerAppUnexpectedCallProxy)(object)proxy;
         return proxy;
     }
 
