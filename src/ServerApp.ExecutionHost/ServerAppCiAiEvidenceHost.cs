@@ -73,12 +73,14 @@ public sealed class ServerAppCiAiEvidenceHost
         _artifactTransport = artifactTransport ?? throw new ArgumentNullException(nameof(artifactTransport));
         ArgumentException.ThrowIfNullOrWhiteSpace(receiverIdentity);
         _receiverIdentity = receiverIdentity;
-        var providerRepositoryParts = providerRepository?.Split('/') ?? Array.Empty<string>();
+        var canonicalProviderRepository = providerRepository
+            ?? throw new ArgumentNullException(nameof(providerRepository));
+        var providerRepositoryParts = canonicalProviderRepository.Split('/');
         if (providerRepositoryParts.Length != 2 || providerRepositoryParts.Any(part =>
             string.IsNullOrWhiteSpace(part) || part.Length > 100 ||
             part.Any(character => !(char.IsAsciiLetterOrDigit(character) || character is '-' or '_' or '.'))))
             throw new ArgumentException("Registered CiAi producer repository must use canonical owner/name identity.", nameof(providerRepository));
-        _providerRepository = providerRepository;
+        _providerRepository = canonicalProviderRepository;
         _providerObserver = providerObserver ?? throw new ArgumentNullException(nameof(providerObserver));
         _artifactDownloader = artifactDownloader ?? throw new ArgumentNullException(nameof(artifactDownloader));
         _workflowReader = workflowReader ?? throw new ArgumentNullException(nameof(workflowReader));
