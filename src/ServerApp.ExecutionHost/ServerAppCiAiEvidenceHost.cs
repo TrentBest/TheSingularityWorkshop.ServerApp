@@ -1,3 +1,4 @@
+using System.Text.Json;
 using TheSingularityWorkshop.CiAi;
 using TheSingularityWorkshop.Execution;
 
