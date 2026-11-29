@@ -107,8 +107,8 @@ internal static class ServerAppCiAiEvidenceHostContractChecks
                 "request-1", "operation-1", "idempotency-1")
                 .DeriveIdempotencyKey(CiWorkflowEvidenceExecutionNoticeEnqueuer.CapabilityId),
             ["providerRepository"] = providerRepository,
-            ["capabilityId"] = "workflow-evidence",
-            ["capabilityVersion"] = "1",
+            ["capabilityId"] = CiWorkflowEvidenceExecutionNoticeEnqueuer.CapabilityId,
+            ["capabilityVersion"] = CiWorkflowEvidenceExecutionNoticeEnqueuer.CapabilityVersion,
             ["implementationRevision"] = new string('b', 40),
             ["artifactId"] = "artifact-123",
             ["artifactVersion"] = "1",
