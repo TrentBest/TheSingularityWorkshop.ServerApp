@@ -73,6 +73,7 @@ public sealed class JsonlRepositoryLlmLifecycleJournal
     private readonly string _path;
     private readonly Dictionary<string, RepositoryLlmLifecycleSnapshot> _latest =
         new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _usedRequestIds = new(StringComparer.Ordinal);
 
     public JsonlRepositoryLlmLifecycleJournal(string path)
     {
@@ -132,6 +133,8 @@ public sealed class JsonlRepositoryLlmLifecycleJournal
         {
             var current = GetRequired(repository);
             RequireState(current, RepositoryLlmState.Developing);
+            if (_usedRequestIds.Contains(expected.RequestId))
+                throw new InvalidOperationException("A terminal or completed request identity cannot be reused.");
             if (expected.CreatedAt > now || expected.ExpiresAt <= now)
                 throw new ArgumentException("Expected response must be active at the persistence time.", nameof(expected));
             return Append(current with
@@ -269,6 +272,8 @@ public sealed class JsonlRepositoryLlmLifecycleJournal
         writer.WriteLine(json);
         writer.Flush();
         stream.Flush(flushToDisk: true);
+        if (snapshot.State == RepositoryLlmState.AwaitingResponse)
+            _usedRequestIds.Add(snapshot.ExpectedResponse!.RequestId);
         _latest[snapshot.Repository] = snapshot;
         return snapshot;
     }
@@ -304,6 +309,9 @@ public sealed class JsonlRepositoryLlmLifecycleJournal
                 else if (snapshot.State != RepositoryLlmState.Dormant || snapshot.Revision != 1 ||
                     snapshot.ExpectedResponse is not null || snapshot.AcceptedResponseId is not null)
                     throw new InvalidDataException("Repository lifecycle must begin in State 0.");
+                if (snapshot.State == RepositoryLlmState.AwaitingResponse &&
+                    !_usedRequestIds.Add(snapshot.ExpectedResponse!.RequestId))
+                    throw new InvalidDataException("A repository LLM request identity was reused.");
                 _latest[snapshot.Repository] = snapshot;
             }
             catch (Exception exception) when (exception is JsonException or ArgumentException or InvalidOperationException)
