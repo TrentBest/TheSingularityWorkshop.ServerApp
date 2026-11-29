@@ -134,6 +134,24 @@ public sealed class ServerAppCiAiEvidenceHost
     }
 
     /// <summary>
+    /// Resolves the persisted request mapping from the notice's routing identifier, then performs
+    /// the full evidence acceptance. The untrusted request ID selects a record only; all authority
+    /// and candidate fields are reloaded from the durable host mapping.
+    /// </summary>
+    public async Task<ServerAppAcceptedCiAiEvidence> AcceptPublishedEvidenceAsync(
+        ReadOnlyMemory<byte> exactNoticeBody,
+        ICiAiArtifactNoticeAuthenticator requestAuthenticator,
+        DateTimeOffset receivedAt,
+        CancellationToken cancellationToken = default)
+    {
+        var requestId = ReadRequestId(exactNoticeBody);
+        var expectedRequest = _mappingJournal.GetActionable(requestId, receivedAt);
+        return await AcceptPublishedEvidenceAsync(
+            expectedRequest, exactNoticeBody, requestAuthenticator, receivedAt, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>
     /// Accepts the exact producer notice body through request-scoped authentication, validates
     /// it against the persisted dispatch mapping, retrieves and hashes the immutable packet,
     /// then independently verifies the provider run and protected workflow before accepting V1.
