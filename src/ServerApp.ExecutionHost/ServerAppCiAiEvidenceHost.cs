@@ -48,6 +48,7 @@ public sealed class ServerAppCiAiEvidenceHost
     private readonly JsonlCiAiArtifactNoticeReceiptLedger _noticeReceipts;
     private readonly ICiAiArtifactTransport _artifactTransport;
     private readonly string _receiverIdentity;
+    private readonly string _providerRepository;
     private readonly IExecutionCiAiProviderRunObserver _providerObserver;
     private readonly IGitHubActionsArtifactArchiveDownloader _artifactDownloader;
     private readonly IGitHubActionsWorkflowDefinitionReader _workflowReader;
@@ -59,6 +60,7 @@ public sealed class ServerAppCiAiEvidenceHost
         JsonlCiAiArtifactNoticeReceiptLedger noticeReceipts,
         ICiAiArtifactTransport artifactTransport,
         string receiverIdentity,
+        string providerRepository,
         IExecutionCiAiProviderRunObserver providerObserver,
         IGitHubActionsArtifactArchiveDownloader artifactDownloader,
         IGitHubActionsWorkflowDefinitionReader workflowReader,
@@ -70,11 +72,65 @@ public sealed class ServerAppCiAiEvidenceHost
         _artifactTransport = artifactTransport ?? throw new ArgumentNullException(nameof(artifactTransport));
         ArgumentException.ThrowIfNullOrWhiteSpace(receiverIdentity);
         _receiverIdentity = receiverIdentity;
+        var providerRepositoryParts = providerRepository?.Split('/') ?? Array.Empty<string>();
+        if (providerRepositoryParts.Length != 2 || providerRepositoryParts.Any(part =>
+            string.IsNullOrWhiteSpace(part) || part.Length > 100 ||
+            part.Any(character => !(char.IsAsciiLetterOrDigit(character) || character is '-' or '_' or '.'))))
+            throw new ArgumentException("Registered CiAi producer repository must use canonical owner/name identity.", nameof(providerRepository));
+        _providerRepository = providerRepository;
         _providerObserver = providerObserver ?? throw new ArgumentNullException(nameof(providerObserver));
         _artifactDownloader = artifactDownloader ?? throw new ArgumentNullException(nameof(artifactDownloader));
         _workflowReader = workflowReader ?? throw new ArgumentNullException(nameof(workflowReader));
         _packetStore = packetStore ?? throw new ArgumentNullException(nameof(packetStore));
         _observerProfile = observerProfile ?? throw new ArgumentNullException(nameof(observerProfile));
+    }
+
+    /// <summary>
+    /// Authenticates and durably receipts a notice without asserting that its packet or nested
+    /// provider artifact has been accepted. The request ID is used only to select a persisted
+    /// mapping; the ingress coordinator re-parses and validates the complete exact body.
+    /// </summary>
+    public async Task<CiAiArtifactNoticeIngressResult> AcceptNoticeAsync(
+        ReadOnlyMemory<byte> exactNoticeBody,
+        ICiAiArtifactNoticeAuthenticator requestAuthenticator,
+        DateTimeOffset receivedAt,
+        CancellationToken cancellationToken = default)
+    {
+        var requestId = ReadRequestId(exactNoticeBody);
+        var expectedRequest = _mappingJournal.GetActionable(requestId, receivedAt);
+        return await AcceptNoticeAsync(
+            expectedRequest, exactNoticeBody, requestAuthenticator, receivedAt, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    private async Task<CiAiArtifactNoticeIngressResult> AcceptNoticeAsync(
+        CiAiRequestTaskMappingSnapshot expectedRequest,
+        ReadOnlyMemory<byte> exactNoticeBody,
+        ICiAiArtifactNoticeAuthenticator requestAuthenticator,
+        DateTimeOffset receivedAt,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(expectedRequest);
+        ArgumentNullException.ThrowIfNull(requestAuthenticator);
+        if (receivedAt == default)
+            throw new ArgumentException("Notice receipt time is required.", nameof(receivedAt));
+        if (expectedRequest.Cancelled)
+            throw new InvalidOperationException("Cancelled dispatch intent cannot accept workflow evidence.");
+
+        var expectedMapping = expectedRequest.Mapping.Validate();
+        var expectedRunBinding = expectedRequest.RunBinding
+            ?? throw new InvalidOperationException("Published workflow evidence requires a persisted exact-run binding.");
+        expectedRunBinding.ValidateAgainst(expectedMapping);
+        var noticePolicy = new CiAiArtifactNoticeValidationPolicy(
+            _receiverIdentity,
+            _providerRepository,
+            CiWorkflowEvidenceExecutionNoticeEnqueuer.CapabilityId,
+            CiWorkflowEvidenceExecutionNoticeEnqueuer.CapabilityVersion,
+            expectedMapping.TrustedWorkflowSha);
+        var ingress = new CiAiArtifactNoticeIngress(
+            requestAuthenticator, _mappingJournal, noticePolicy, _noticeReceipts);
+        return await ingress.AcceptAsync(exactNoticeBody, receivedAt, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     /// <summary>
@@ -101,18 +157,10 @@ public sealed class ServerAppCiAiEvidenceHost
             ?? throw new InvalidOperationException("Published workflow evidence requires a persisted exact-run binding.");
         expectedRunBinding.ValidateAgainst(expectedMapping);
 
-        // The authenticator is request-scoped. It must verify issuer, audience, signature,
-        // subject, scope, expiry, and sender-repository authorization before returning identity.
-        var noticePolicy = new CiAiArtifactNoticeValidationPolicy(
-            _receiverIdentity,
-            expectedMapping.Repository,
-            CiWorkflowEvidenceExecutionNoticeEnqueuer.CapabilityId,
-            CiWorkflowEvidenceExecutionNoticeEnqueuer.CapabilityVersion,
-            expectedMapping.TrustedWorkflowSha);
-        var ingress = new CiAiArtifactNoticeIngress(
-            requestAuthenticator, _mappingJournal, noticePolicy, _noticeReceipts);
-        var ingressResult = await ingress.AcceptAsync(
-            exactNoticeBody, receivedAt, cancellationToken).ConfigureAwait(false);
+        // Receipt is durable before artifact retrieval; duplicate retries preserve the same receipt.
+        var ingressResult = await AcceptNoticeAsync(
+            expectedRequest, exactNoticeBody, requestAuthenticator, receivedAt, cancellationToken)
+            .ConfigureAwait(false);
 
         var validatedRequest = ingressResult.ValidatedNotice.Request;
         EnsureSameDispatch(expectedRequest, validatedRequest);
@@ -246,7 +294,7 @@ public sealed class ServerAppCiAiEvidenceHost
         var mapping = expectedRequest.Mapping.Validate();
         var policy = new CiAiArtifactNoticeValidationPolicy(
             _receiverIdentity,
-            mapping.Repository,
+            _providerRepository,
             CiTestResultExecutionNoticeEnqueuer.CapabilityId,
             CiTestResultExecutionNoticeEnqueuer.CapabilityVersion,
             mapping.TrustedWorkflowSha);
@@ -265,6 +313,30 @@ public sealed class ServerAppCiAiEvidenceHost
         if (!verified.Bytes.Span.SequenceEqual(independentlyParsedReport))
             throw new InvalidDataException("Published ciai.test-results.v1 bytes do not match the host's independently parsed exact TRX artifact.");
         return verified;
+    }
+
+    private static string ReadRequestId(ReadOnlyMemory<byte> exactNoticeBody)
+    {
+        const int maximumPayloadBytes = 64 * 1024;
+        if (exactNoticeBody.IsEmpty || exactNoticeBody.Length > maximumPayloadBytes)
+            throw new ArgumentException("The exact notice body must be non-empty and no larger than 64 KiB.", nameof(exactNoticeBody));
+        using var document = JsonDocument.Parse(exactNoticeBody, new JsonDocumentOptions
+        {
+            AllowTrailingCommas = false,
+            CommentHandling = JsonCommentHandling.Disallow,
+            MaxDepth = 8
+        });
+        var root = document.RootElement;
+        if (root.ValueKind != JsonValueKind.Object ||
+            !root.TryGetProperty("manifest", out var manifest) ||
+            manifest.ValueKind != JsonValueKind.Object ||
+            !manifest.TryGetProperty("requestId", out var requestIdElement) ||
+            requestIdElement.ValueKind != JsonValueKind.String)
+            throw new FormatException("CiAi artifact-ready notice must contain manifest.requestId.");
+        var requestId = requestIdElement.GetString();
+        if (string.IsNullOrWhiteSpace(requestId) || requestId.Length > 128 || requestId.Any(char.IsControl))
+            throw new FormatException("CiAi artifact-ready requestId is invalid.");
+        return requestId;
     }
 
     private static void EnsureSameDispatch(
