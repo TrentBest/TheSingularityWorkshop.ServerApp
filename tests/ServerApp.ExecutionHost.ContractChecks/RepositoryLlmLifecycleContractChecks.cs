@@ -30,6 +30,12 @@ internal static class RepositoryLlmLifecycleContractChecks
             Assert(awaiting.State == RepositoryLlmState.AwaitingResponse &&
                 awaiting.ExpectedResponse == expected,
                 "expected response identity must be durably recorded before outbound send");
+            AssertThrows<ArgumentOutOfRangeException>(() =>
+                journal.TerminateExpectedResponse(repository, expected.RequestId, "malformed", now.AddMinutes(3)));
+            AssertThrows<ArgumentOutOfRangeException>(() =>
+                journal.TerminateExpectedResponse(repository, expected.RequestId, "policy-denied", now.AddMinutes(3)));
+            Assert(journal.Get(repository).State == RepositoryLlmState.AwaitingResponse,
+                "unauthenticated malformed/policy-denied labels must not terminate an expected response");
 
             var wrongRequest = CreateResponse(repository, expected, "request-other", "response-1", now.AddMinutes(3));
             Assert(!journal.TryAcceptExactResponse(repository, wrongRequest, now.AddMinutes(3)),
