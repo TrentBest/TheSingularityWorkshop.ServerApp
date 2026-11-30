@@ -78,10 +78,10 @@ CI evidence is already correctly treated as a separate lifecycle. Trusted exact-
 
 The current implementation is a useful first durable projection, but it is not yet production-ready as a multi-process lifecycle authority.
 
-1. **Single-process serialization only.** JsonlRepositoryLlmLifecycleJournal uses an in-process lock and append-only writes. Two host processes can load the same snapshot and race transitions. In contrast, JsonlHeadlessAiTurnJournal uses an exclusive sidecar file lock and reloads under that lock. The repository lifecycle journal needs equivalent cross-process coordination or a transactional store before multi-process hosting.
+1. **Cross-process serialization is implemented; process-level stress coverage remains.** Each repository lifecycle read and transition now acquires an exclusive sidecar lock file and reloads the append-only journal while holding that lock, so a second host instance cannot make a decision from a stale in-memory snapshot. The contract suite verifies that a second, previously stale journal instance observes the first instance's durable transition and rejects an invalid stale transition. A dedicated multi-process contention/crash test and shared-filesystem semantics review remain outstanding.
 2. **Dispatch outcome is not part of the repository journal.** State 2 is written before send, but the journal has no Prepared/Dispatching/Accepted/OutcomeUnknown transition or provider acknowledgement identity.
 3. **Expected identity is incomplete.** Provider identity, model/deployment identity, canonical prompt fingerprint, and provider invocation/idempotency identity are not yet included in RepositoryLlmExpectedResponse. These are required to prevent accidental cross-provider or changed-prompt correlation.
-4. **Timeout can be recorded early.** TerminateExpectedResponse(..., "timeout", now) currently checks the request ID and state but does not require now >= ExpiresAt. The host could record timeout before expiry. Cancellation and policy denial have different timing rules and should not share an underspecified transition contract.
+4. **Timeout-before-expiry is rejected.** TerminateExpectedResponse(..., "timeout", now) now requires now >= the exact expected response's ExpiresAt. An early timeout throws without changing the AwaitingResponse snapshot; the contract suite covers both premature rejection and the expired timeout path. Cancellation and policy denial retain their distinct timing/authority requirements.
 5. **Terminal disposition authority needs tightening.** Malformed and policy-denied dispositions must only be recorded after the host has authenticated and correlated the relevant response. A random or unauthenticated message must not be able to terminate another active request.
 6. **Request identity scope is global in memory.** The journal's used-request-ID set is not scoped by repository. This is safe but stricter than the per-repository snapshot model; document global uniqueness or key the set by repository plus request ID.
 7. **Operation disposition is external.** State 3 completion says all proposed operations have been dispositioned, but this journal does not itself prove that each operation has a durable policy/approval/execution disposition. That proof must come from a correlated operation ledger.
@@ -168,3 +168,17 @@ No live workflow dispatch, model-provider invocation, merge, publish, release, d
 ## Decision
 
 The four states are **accepted provisionally as the repository-level work-cycle projection**, not accepted as the complete ADP state machine. The confirmed dispatch ambiguity and the separate approval/execution lifecycles require explicit modeling. The final state count is intentionally undecided until the fault-injection and integration contracts establish which distinctions need durable states versus event dispositions or orthogonal state machines.
+
+
+## Follow-up hardening — 2026-11-30
+
+The ServerApp lifecycle journal received two focused correctness changes on PR #24:
+
+- **Timeout boundary:** timeout disposition is accepted only at or after the persisted response expiry. A premature timeout is rejected without changing the repository lifecycle state.
+- **Cross-process coordination:** each journal operation takes an exclusive sidecar lock and reloads the JSONL history under that lock before reading or transitioning. This prevents two cooperating host instances from making transitions against stale in-memory snapshots. The contract suite creates a second instance before the first instance transitions, then proves the second instance reloads the new state and rejects a stale transition.
+
+Exact-head validation:
+- Timeout-boundary head `abc2f09be9fe367d4f2c976dd9199d69749ab182` passed [ServerApp CI #46343731672](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/46343731672).
+- Cross-process-locking head `fbc90ee76e0c8e3fe0ea02b14ec75aede033c2b2` passed [ServerApp CI #46344046247](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/46344046247).
+
+The latter verifies multiple journal instances in one process; it does not yet claim a dedicated two-process crash/contention test or validate all shared-filesystem locking semantics. The journal still has no live provider dispatch/response transport, and dispatch outcome ambiguity, provider/model/prompt identity, authenticated terminal-disposition authority, and per-operation disposition ledgers remain separate work.
