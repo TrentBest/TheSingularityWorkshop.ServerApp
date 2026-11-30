@@ -95,6 +95,11 @@ internal static class RepositoryLlmLifecycleContractChecks
                 ExpiresAt = now.AddMinutes(3)
             };
             expired.PersistExpectedResponseBeforeSend("owner/expired", shortWindow, now.AddMinutes(2));
+            AssertThrows<InvalidOperationException>(() =>
+                expired.TerminateExpectedResponse(
+                    "owner/expired", shortWindow.RequestId, "timeout", now.AddMinutes(2).AddSeconds(30)));
+            Assert(expired.Get("owner/expired").State == RepositoryLlmState.AwaitingResponse,
+                "a premature timeout must not mutate the outstanding response lifecycle");
             Assert(!expired.TryAcceptExactResponse(
                 "owner/expired",
                 CreateResponse("owner/expired", shortWindow, shortWindow.RequestId, "late", now.AddMinutes(3)),
