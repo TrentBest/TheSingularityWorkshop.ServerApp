@@ -244,8 +244,10 @@ public sealed class JsonlRepositoryLlmLifecycleJournal
         DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(requestId);
-        if (disposition is not ("timeout" or "cancelled" or "malformed" or "policy-denied"))
-            throw new ArgumentOutOfRangeException(nameof(disposition), "Unsupported terminal response disposition.");
+        if (disposition is not ("timeout" or "cancelled"))
+            throw new ArgumentOutOfRangeException(
+                nameof(disposition),
+                "Only host-owned timeout and cancellation are valid pre-admission terminal dispositions.");
         var transitionAt = RequireTime(now);
         lock (_gate)
         {
@@ -386,7 +388,7 @@ public sealed class JsonlRepositoryLlmLifecycleJournal
                 !string.IsNullOrWhiteSpace(next.AcceptedResponseId),
             (RepositoryLlmState.AwaitingResponse, RepositoryLlmState.Developing) =>
                 next.ExpectedResponse is null && next.AcceptedResponseId is null &&
-                next.LastDisposition is "timeout" or "cancelled" or "malformed" or "policy-denied",
+                next.LastDisposition is "timeout" or "cancelled",
             (RepositoryLlmState.ProcessingResponse, RepositoryLlmState.Developing or RepositoryLlmState.Dormant) =>
                 next.ExpectedResponse is null && next.AcceptedResponseId is null &&
                 next.LastDisposition == "processed",
