@@ -6,10 +6,22 @@ using TheSingularityWorkshop.MicroBundleDomain;
 
 internal static class Program
 {
-    private static async Task Main()
+    private static async Task Main(string[] args)
+    {
+        if (RepositoryLlmJournalProcessContractChecks.TryRunChild(args, out var childExitCode))
+        {
+            Environment.ExitCode = childExitCode;
+            return;
+        }
+
+        await RunContractChecks();
+    }
+
+    private static async Task RunContractChecks()
     {
         ServerAppCiAiEvidenceLifecycleContractChecks.Run();
         RepositoryLlmLifecycleContractChecks.Run();
+        RepositoryLlmJournalProcessContractChecks.Run();
         ProviderEventShaIsDistinctFromWorkflowDefinitionSha();
         await SuccessfulRoleActivationIsAExecutionWorkflow();
         await FailedRoleActivationFailsTheExecutionWorkflow();
