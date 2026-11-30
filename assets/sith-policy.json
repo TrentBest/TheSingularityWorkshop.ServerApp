@@ -11,13 +11,14 @@
     "chore/retire-fsm-foundry-reference",
     "development",
     "feature/adp-approval-queue-host",
+    "feature/adp-oidc-host-auth",
     "fix/prevent-duplicate-active-role-instances",
     "master",
     "work/candidate-scoped-composition-sessions"
   ],
-  "branch_count": 8,
+  "branch_count": 9,
   "status": "NON-COMPLIANT",
-  "evaluated_at": "2026-11-29T13:22:40Z",
-  "workflow_run": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/46267124056",
-  "triggering_commit": "021e8e26a31b05ef588a4e48b8bb03116ef6af86"
+  "evaluated_at": "2026-11-30T15:24:59Z",
+  "workflow_run": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/46450031257",
+  "triggering_commit": "85d4667e413730349e968bbc3f3b74dc22b9e833"
 }
