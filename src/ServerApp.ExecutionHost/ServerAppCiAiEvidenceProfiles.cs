@@ -5,7 +5,7 @@ namespace ServerApp.ExecutionHost;
 
 /// <summary>
 /// Trusted observer profiles for workflows that ServerApp is explicitly configured to accept.
-/// The profile must match the workflow job/step names and artifact naming contract exactly.
+/// The profile binds the workflow path, required job identity, and artifact naming contract. Candidate-checkout step names are separately bound by the persisted dispatch mapping.
 /// </summary>
 public static class ServerAppCiAiEvidenceProfiles
 {
