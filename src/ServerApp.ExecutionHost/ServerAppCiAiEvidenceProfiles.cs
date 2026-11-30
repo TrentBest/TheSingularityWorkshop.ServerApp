@@ -41,15 +41,4 @@ public static class ServerAppCiAiEvidenceIdentity
         return runBinding.EventSha ?? mapping.TrustedEventSha ?? mapping.TrustedWorkflowSha;
     }
 
-    /// <summary>
-    /// Projects the exact pre-dispatch identity into CiAi's transport-neutral delivery contract.
-    /// Never generate a new request, operation, or idempotency identity at evidence-publication time.
-    /// </summary>
-    public static CiAiArtifactDeliveryIdentity CreateDeliveryIdentity(CiAiRequestTaskMapping mapping)
-    {
-        ArgumentNullException.ThrowIfNull(mapping);
-        mapping.Validate();
-        return new CiAiArtifactDeliveryIdentity(
-            mapping.RequestId, mapping.OperationId, mapping.IdempotencyKey).Validate();
-    }
 }
