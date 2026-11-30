@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text.Json;
 using TheSingularityWorkshop.CiAi;
 using TheSingularityWorkshop.Execution;
 
@@ -98,11 +100,31 @@ public sealed class ServerAppCiAiEvidenceLifecycleCoordinator
             packet.ObservedRun.RunAttempt != runBinding.RunAttempt)
             throw new UnauthorizedAccessException("Accepted CiAi V1 evidence does not match the persisted workflow, event, candidate, or exact run binding.");
 
-        if (mapping.JobKey is null ||
-            packet.RequiredChecks.Count != 1 ||
-            !string.Equals(packet.RequiredChecks[0].Key, mapping.JobKey, StringComparison.Ordinal) ||
-            !string.Equals(packet.RequiredChecks[0].JobName, mapping.JobName, StringComparison.Ordinal))
-            throw new UnauthorizedAccessException("Accepted CiAi V1 evidence does not contain the exact host-registered required-check set.");
+        if (mapping.JobKey is null)
+            throw new UnauthorizedAccessException("Persisted dispatch mapping has no host-registered required-check key.");
+
+        // Re-evaluate the exact required job from provider-observed V1 facts. The packet does
+        // not carry a caller-authored RequiredChecks list; the host owns this policy.
+        var requiredPolicy = new CiRequiredJobPolicy(new[]
+        {
+            new CiRequiredJobDefinition(mapping.WorkflowPath, mapping.JobKey, mapping.JobName)
+        });
+        var requiredJobs = packet.ObservedRun.Jobs.Where(job =>
+            job.RunId == runBinding.RunId &&
+            job.RunAttempt == runBinding.RunAttempt &&
+            string.Equals(job.Name, mapping.JobName, StringComparison.Ordinal)).ToArray();
+        if (requiredJobs.Length != 1)
+            throw new UnauthorizedAccessException("Accepted V1 evidence does not contain exactly one provider-observed registered required job.");
+        var requiredCheckStatus = requiredPolicy.Evaluate(packet, requiredJobs[0].JobId, mapping.JobKey);
+        if (requiredCheckStatus == CiRequiredCheckStatus.NotRequired)
+            throw new UnauthorizedAccessException("Accepted V1 evidence does not identify the host-registered required-check policy.");
+
+        // Actionability is derived only from the trusted provider-observed required-job result.
+        // TRX/test-results.v1 remains diagnostic context and cannot authorize repair.
+        var hasActionableDiagnostics = requiredCheckStatus == CiRequiredCheckStatus.Failed;
+        var diagnosticsFingerprint = hasActionableDiagnostics
+            ? ComputeRequiredCheckFailureFingerprint(packet, mapping.JobKey, requiredJobs[0])
+            : null;
 
         var taskStartedAt = task.Events.Count > 0
             ? task.Events[0].OccurredAt
@@ -137,8 +159,8 @@ public sealed class ServerAppCiAiEvidenceLifecycleCoordinator
             packetDigest,
             packet.EvidenceComplete,
             packet.IsSuccessful,
-            packet.HasActionableDiagnostics,
-            packet.DiagnosticsFingerprint,
+            hasActionableDiagnostics,
+            diagnosticsFingerprint,
             validationStartedAt,
             observedAt)
         {
@@ -162,5 +184,29 @@ public sealed class ServerAppCiAiEvidenceLifecycleCoordinator
 
         return _tasks.ApplyRepairDecision(
             taskId, leaseId, attempt, expectation, maximumDuration, now);
+    }
+
+    private static string ComputeRequiredCheckFailureFingerprint(
+        CiWorkflowEvidencePacket packet,
+        string jobKey,
+        CiWorkflowJobObservation job)
+    {
+        var canonical = JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            schema = "serverapp.required-check-failure.v1",
+            workflowPath = packet.Provenance.WorkflowPath,
+            jobKey,
+            jobName = job.Name,
+            jobStatus = job.Status,
+            jobConclusion = job.Conclusion,
+            steps = job.Steps.Select(step => new
+            {
+                step.Number,
+                step.Name,
+                step.Status,
+                step.Conclusion
+            })
+        });
+        return Convert.ToHexString(SHA256.HashData(canonical)).ToLowerInvariant();
     }
 }
