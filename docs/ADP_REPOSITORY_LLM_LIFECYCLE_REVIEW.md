@@ -114,11 +114,54 @@ Use a **repository work-cycle projection** (the proposed four states may be suff
 
 The records should share immutable correlation keys (repository, task, candidate SHA, request/turn ID, provider invocation ID, response ID, and operation ID as applicable) without allowing one subsystem to manufacture another subsystem's authority.
 
-## Current CI dependency mismatch discovered during this review
+## Cross-repository provenance integration update — 2026-11-30
 
-ServerApp PR #24's CI at the previous exact head failed while building FSM_Execution because the workflow checked out CiAi commit bc2507efee90d9e46af53169ce0ce49ccd0a3c9c, which predates the CiWorkflowDispatchAuthorizationSubject, CiWorkflowDispatchAuthorization, and CiWorkflowDispatchHostObservation contracts consumed by the pinned FSM_Execution source.
+### Separate trusted workflow and candidate checkout identities
 
-The workflow pin has now been advanced to CiAi development commit 1f47f5b2a3e806ba0ab70fcc2d5ca53e48bdabdf, where the required evaluator/contracts are present. The new ServerApp exact-head CI must pass before this dependency correction is considered validated.
+The ServerApp integration exposed a real contract gap: the host dispatches the trusted workflow from `refs/heads/development` while the workflow checks out a separately authorized feature candidate. The older CiAi provenance reader required checkout ref and event ref to be identical, so it could not represent this legitimate dispatch shape.
+
+CiAi PR #116 adds an explicit `expectedCheckoutRef` overload while preserving the legacy overloads. The packet now binds, independently:
+
+- provider-observed run head SHA;
+- event SHA and event ref;
+- candidate checkout ref and SHA;
+- trusted workflow-definition ref and SHA;
+- event name and, when applicable, independently observed PR head/base identity.
+
+ServerApp PR #24 and FSM_Execution PR #50 currently pin exact CiAi PR #116 head `0bdd4e4d319190812ac00ad10a8d9bda354e98b4`. This is a **temporary exact-SHA dependency on a draft feature PR**, not a claim that the change has landed on CiAi `development`. After the upstream change is accepted into `development`, downstream pins must be advanced to that canonical development commit.
+
+### Host adapter and lifecycle authority
+
+The first ServerApp compile reached the actual CiAi V1 surface and exposed stale assumptions in the host adapter. The corrected adapter now:
+
+- uses the actual nine-argument `CiWorkflowObserverProfile` contract;
+- defines the expected `ciai.workflow-evidence` capability/version as receiver-side ServerApp policy, rather than referencing a nonexistent producer enqueuer type;
+- re-evaluates the persisted required job through CiAi's `CiRequiredJobPolicy`, using the exact provider-observed run/job facts;
+- derives repair actionability only from a trusted, complete failure of the host-registered required job;
+- computes a stable failure fingerprint from the provider-observed required-job/step state, excluding run and candidate identities so repeated failure signatures can be compared across attempts;
+- leaves `ciai.test-results.v1` diagnostic-only; TRX/report content is not used to authorize `RepairRequired`.
+
+The contract checks prove that a trusted required-job failure can produce a bounded repair attempt, trusted success becomes review-ready, an untrusted failure cannot authorize repair, an unrelated optional-job failure does not authorize repair, and a candidate mismatch cannot mutate task state.
+
+### Exact-head verification
+
+- FSM_Execution PR #50 head `a62e76f85ac13ee4866e767f984351034f0483dc` passed [Execution FSM_API and Fox/Sheepdog Proof #46326641118](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/46326641118), including its pinned CiAi producer-contract checks and project/runtime proof.
+- ServerApp PR #24 head `b92f653828ba7778370710bdb7815e4168cd4627` passed [ServerApp CI #46327436872](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/46327436872), including the Execution host build and all host contract checks.
+- The ServerApp Sith Policy check fails on this temporary feature branch because the repository currently has more than the required `development` + `master` branches. Its log confirms the permanent policy is enforcing exactly those two branches. This is an expected feature-branch policy failure, not a build/test failure; the owner retains branch cleanup authority.
+- CiAi PR #116's own contract-verification workflow passed at the pinned head. Its Pages workflow assembled and uploaded a Pages artifact; the deploy job was skipped.
+
+### Remaining producer-side delivery gap
+
+CiAi currently has `CiWorkflowEvidenceDelivery` and `FileCiWorkflowEvidenceOutbox` for durable canonical V1 packet bytes and idempotency. It does **not** currently expose the packet-specific ArtifactManifest publisher/outer artifact-ready notice enqueuer that ServerApp's receiver-side policy anticipates. ServerApp's receiver capability constants are therefore not proof of a complete producer-to-receiver delivery path.
+
+Still required before claiming end-to-end ADP evidence acceptance:
+
+- producer-side immutable artifact publication and metadata-only notice enqueue using the exact existing request/operation/idempotency identity;
+- authenticated transport delivery and receipt correlation for that packet delivery;
+- live provider adapter and authenticated host listener composition;
+- restart/fault-injection proof across packet publication, notice delivery, receipt persistence, and task lifecycle application.
+
+No live workflow dispatch, model-provider invocation, merge, publish, release, deployment, or branch deletion is claimed.
 
 ## Decision
 
