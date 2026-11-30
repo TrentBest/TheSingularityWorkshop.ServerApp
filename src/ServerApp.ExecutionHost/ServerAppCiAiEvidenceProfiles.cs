@@ -9,6 +9,11 @@ namespace ServerApp.ExecutionHost;
 /// </summary>
 public static class ServerAppCiAiEvidenceProfiles
 {
+    // Receiver-side capability policy for the canonical ciai.workflow-evidence.v1 packet.
+    // This is not a claim that CiAi currently ships a packet-specific notice enqueuer.
+    public const string WorkflowEvidenceCapabilityId = "ciai.workflow-evidence";
+    public const string WorkflowEvidenceCapabilityVersion = "1";
+
     public static CiWorkflowObserverProfile ExecutionDefault { get; } = new(
         id: "execution-fsm-api-probe-v1",
         workflowPath: ".github/workflows/execution-fsm-api-probe.yml",
@@ -18,9 +23,7 @@ public static class ServerAppCiAiEvidenceProfiles
         trxEntryName: "results.trx",
         testProviderLabel: "dotnet-vstest",
         requiredJobKey: "fsm-api-proof",
-        requiredJobName: "Build, execute, and capture state evidence",
-        resolutionStepName: "Resolve candidate",
-        verificationStepName: "Verify candidate checkout");
+        requiredJobName: "Build, execute, and capture state evidence");
 }
 
 
