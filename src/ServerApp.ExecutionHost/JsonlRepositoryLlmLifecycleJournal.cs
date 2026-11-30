@@ -231,12 +231,16 @@ public sealed class JsonlRepositoryLlmLifecycleJournal
         ArgumentException.ThrowIfNullOrWhiteSpace(requestId);
         if (disposition is not ("timeout" or "cancelled" or "malformed" or "policy-denied"))
             throw new ArgumentOutOfRangeException(nameof(disposition), "Unsupported terminal response disposition.");
+        var transitionAt = RequireTime(now);
         lock (_gate)
         {
             var current = GetRequired(repository);
             RequireState(current, RepositoryLlmState.AwaitingResponse);
-            if (!string.Equals(current.ExpectedResponse?.RequestId, requestId, StringComparison.Ordinal))
+            if (current.ExpectedResponse is not { } expected ||
+                !string.Equals(expected.RequestId, requestId, StringComparison.Ordinal))
                 throw new InvalidOperationException("Disposition must name the exact outstanding request.");
+            if (disposition == "timeout" && transitionAt < expected.ExpiresAt)
+                throw new InvalidOperationException("Timeout cannot be recorded before the expected response expires.");
             return Append(current with
             {
                 State = RepositoryLlmState.Developing,
@@ -244,7 +248,7 @@ public sealed class JsonlRepositoryLlmLifecycleJournal
                 ExpectedResponse = null,
                 AcceptedResponseId = null,
                 LastDisposition = disposition,
-                UpdatedAt = RequireTime(now)
+                UpdatedAt = transitionAt
             });
         }
     }
