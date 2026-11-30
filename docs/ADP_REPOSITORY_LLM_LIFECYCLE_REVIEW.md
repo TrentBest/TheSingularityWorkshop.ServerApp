@@ -182,3 +182,14 @@ Exact-head validation:
 - Cross-process-locking head `fbc90ee76e0c8e3fe0ea02b14ec75aede033c2b2` passed [ServerApp CI #46344046247](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/46344046247).
 
 The multiple-instance check was followed by independent-process race, durable-exit replay, and lock-holder termination/recovery checks at exact head `6ce0eedcbbb97d2a1618e6503d82d2673ef2cb57`, which passed [ServerApp CI #46348889397](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/46348889397). This does not validate shared/network-filesystem semantics or the bounded lock-acquisition timeout; those remain tracked in issue #27. A subsequent exact head `20e3ab04e75a81f21faae645b8a7ea7038d35dd6` passed [ServerApp CI #46344490888](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/46344490888) after restricting pre-admission terminal dispositions to timeout/cancellation and adding checks that `malformed` and `policy-denied` labels cannot terminate an outstanding response by request ID alone. The journal still has no live provider dispatch/response transport; dispatch outcome ambiguity, provider/model/prompt identity, authenticated malformed-ingress audit, and per-operation disposition ledgers remain separate work.
+
+
+## Lock-timeout verification — 2026-11-30
+
+The bounded lock-acquisition timeout is now covered by a separate-process contract test. A child process holds the sidecar lock while a competing child attempts a journal read. The contender must fail with the expected `IOException` within the existing ten-second acquisition bound; the test verifies the JSONL bytes are unchanged, releases the holder, and then verifies that a fresh journal instance can read the original Dormant revision. No test-only timeout configuration was introduced.
+
+Exact head `b03f1f7d724c1873e182ac51b3f82aee78c8d99d` passed [ServerApp CI #46350254441](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/46350254441). This extends the prior independent-process race, durable replay, and lock-holder termination/recovery proof. The combined evidence remains limited to the tested Ubuntu runner and local filesystem; shared/network-filesystem locking semantics are not established.
+
+Issue [#27](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/issues/27) remains open only for any additional platform/filesystem semantics investigation and review of the operational assumptions. The implemented process-level scenarios (race, durable-exit replay, lock-holder death/recovery, and fail-closed bounded timeout with byte-preservation/recovery) are covered by passing CI.
+
+The repository lifecycle journal is still not integrated into live host-owned prompt dispatch or authenticated response ingress. This storage verification does not close the separate dispatch/response integration gap.
