@@ -13,10 +13,15 @@ internal static class RepositoryLlmLifecycleContractChecks
         try
         {
             var journal = new JsonlRepositoryLlmLifecycleJournal(path);
+            var staleJournal = new JsonlRepositoryLlmLifecycleJournal(path);
             Assert(journal.InitializeDormant(repository, now).State == RepositoryLlmState.Dormant,
                 "repository must begin dormant");
             Assert(journal.StartDevelopment(repository, now.AddMinutes(1)).State == RepositoryLlmState.Developing,
                 "only an explicit host start should enter development");
+            Assert(staleJournal.Get(repository).State == RepositoryLlmState.Developing,
+                "a second journal instance must reload the latest durable state before reads");
+            AssertThrows<InvalidOperationException>(() =>
+                staleJournal.StartDevelopment(repository, now.AddMinutes(2)));
 
             var expected = new RepositoryLlmExpectedResponse(
                 "request-1", "task-1", candidate, "turn-1", "headlessai.response.v1",
