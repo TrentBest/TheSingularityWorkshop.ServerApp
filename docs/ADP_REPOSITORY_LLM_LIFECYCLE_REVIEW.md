@@ -154,6 +154,8 @@ The contract checks prove that a trusted required-job failure can produce a boun
 
 CiAi currently has `CiWorkflowEvidenceDelivery` and `FileCiWorkflowEvidenceOutbox` for durable canonical V1 packet bytes and idempotency. It does **not** currently expose the packet-specific ArtifactManifest publisher/outer artifact-ready notice enqueuer that ServerApp's receiver-side policy anticipates. ServerApp's receiver capability constants are therefore not proof of a complete producer-to-receiver delivery path.
 
+The producer-side packet publisher/notice enqueuer is tracked in [CiAi issue #118](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/issues/118).
+
 Still required before claiming end-to-end ADP evidence acceptance:
 
 - producer-side immutable artifact publication and metadata-only notice enqueue using the exact existing request/operation/idempotency identity;
