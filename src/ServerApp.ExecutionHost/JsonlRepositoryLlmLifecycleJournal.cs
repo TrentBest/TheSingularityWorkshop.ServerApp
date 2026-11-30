@@ -71,6 +71,7 @@ public sealed class JsonlRepositoryLlmLifecycleJournal
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private readonly object _gate = new();
     private readonly string _path;
+    private readonly string _lockPath;
     private readonly Dictionary<string, RepositoryLlmLifecycleSnapshot> _latest =
         new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _usedRequestIds = new(StringComparer.Ordinal);
@@ -79,9 +80,13 @@ public sealed class JsonlRepositoryLlmLifecycleJournal
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         _path = Path.GetFullPath(path);
+        _lockPath = _path + ".lock";
         Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
         if (File.Exists(_path))
+        {
+            using var journalLock = AcquireInterprocessLock();
             Replay();
+        }
     }
 
     /// <summary>Creates State 0 explicitly; it does not start or observe any response channel.</summary>
@@ -92,6 +97,8 @@ public sealed class JsonlRepositoryLlmLifecycleJournal
             throw new ArgumentException("A transition timestamp is required.", nameof(now));
         lock (_gate)
         {
+            using var journalLock = AcquireInterprocessLock();
+            Replay();
             if (_latest.TryGetValue(repository, out var existing))
                 return existing;
             var snapshot = new RepositoryLlmLifecycleSnapshot(
@@ -106,6 +113,8 @@ public sealed class JsonlRepositoryLlmLifecycleJournal
     {
         lock (_gate)
         {
+            using var journalLock = AcquireInterprocessLock();
+            Replay();
             var current = GetRequired(repository);
             RequireState(current, RepositoryLlmState.Dormant);
             return Append(current with
@@ -131,6 +140,8 @@ public sealed class JsonlRepositoryLlmLifecycleJournal
         expected.Validate();
         lock (_gate)
         {
+            using var journalLock = AcquireInterprocessLock();
+            Replay();
             var current = GetRequired(repository);
             RequireState(current, RepositoryLlmState.Developing);
             if (_usedRequestIds.Contains(expected.RequestId))
@@ -162,6 +173,8 @@ public sealed class JsonlRepositoryLlmLifecycleJournal
         ArgumentNullException.ThrowIfNull(response);
         lock (_gate)
         {
+            using var journalLock = AcquireInterprocessLock();
+            Replay();
             if (!_latest.TryGetValue(repository, out var current) ||
                 current.State != RepositoryLlmState.AwaitingResponse ||
                 current.ExpectedResponse is not { } expected ||
@@ -202,6 +215,8 @@ public sealed class JsonlRepositoryLlmLifecycleJournal
         ArgumentException.ThrowIfNullOrWhiteSpace(acceptedResponseId);
         lock (_gate)
         {
+            using var journalLock = AcquireInterprocessLock();
+            Replay();
             var current = GetRequired(repository);
             RequireState(current, RepositoryLlmState.ProcessingResponse);
             if (!string.Equals(current.AcceptedResponseId, acceptedResponseId, StringComparison.Ordinal))
@@ -234,6 +249,8 @@ public sealed class JsonlRepositoryLlmLifecycleJournal
         var transitionAt = RequireTime(now);
         lock (_gate)
         {
+            using var journalLock = AcquireInterprocessLock();
+            Replay();
             var current = GetRequired(repository);
             RequireState(current, RepositoryLlmState.AwaitingResponse);
             if (current.ExpectedResponse is not { } expected ||
@@ -257,7 +274,11 @@ public sealed class JsonlRepositoryLlmLifecycleJournal
     {
         ValidateRepository(repository);
         lock (_gate)
+        {
+            using var journalLock = AcquireInterprocessLock();
+            Replay();
             return GetRequired(repository);
+        }
     }
 
     private RepositoryLlmLifecycleSnapshot GetRequired(string repository)
@@ -282,8 +303,29 @@ public sealed class JsonlRepositoryLlmLifecycleJournal
         return snapshot;
     }
 
+    private FileStream AcquireInterprocessLock()
+    {
+        var deadline = Environment.TickCount64 + 10_000;
+        while (true)
+        {
+            try
+            {
+                return new FileStream(_lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+            }
+            catch (IOException) when (Environment.TickCount64 < deadline)
+            {
+                Thread.Sleep(10);
+            }
+        }
+    }
+
     private void Replay()
     {
+        _latest.Clear();
+        _usedRequestIds.Clear();
+        if (!File.Exists(_path))
+            return;
+
         using var stream = new FileStream(_path, FileMode.Open, FileAccess.Read, FileShare.Read);
         if (stream.Length > 0)
         {
