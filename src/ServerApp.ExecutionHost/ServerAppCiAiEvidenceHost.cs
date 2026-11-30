@@ -123,8 +123,8 @@ public sealed class ServerAppCiAiEvidenceHost
         var noticePolicy = new CiAiArtifactNoticeValidationPolicy(
             _receiverIdentity,
             expectedMapping.Repository,
-            CiWorkflowEvidenceExecutionNoticeEnqueuer.CapabilityId,
-            CiWorkflowEvidenceExecutionNoticeEnqueuer.CapabilityVersion,
+            ServerAppCiAiEvidenceProfiles.WorkflowEvidenceCapabilityId,
+            ServerAppCiAiEvidenceProfiles.WorkflowEvidenceCapabilityVersion,
             expectedMapping.TrustedWorkflowSha);
         var ingress = new CiAiArtifactNoticeIngress(
             requestAuthenticator, _mappingJournal, noticePolicy, _noticeReceipts);
@@ -182,8 +182,8 @@ public sealed class ServerAppCiAiEvidenceHost
             providerRun,
             provenanceArchive,
             _observerProfile,
-            CiWorkflowEvidenceExecutionNoticeEnqueuer.CapabilityId,
-            CiWorkflowEvidenceExecutionNoticeEnqueuer.CapabilityVersion,
+            ServerAppCiAiEvidenceProfiles.WorkflowEvidenceCapabilityId,
+            ServerAppCiAiEvidenceProfiles.WorkflowEvidenceCapabilityVersion,
             mapping.TrustedWorkflowSha,
             workflowBytesAtRunRevision,
             workflowBytesAtApprovedRevision,
