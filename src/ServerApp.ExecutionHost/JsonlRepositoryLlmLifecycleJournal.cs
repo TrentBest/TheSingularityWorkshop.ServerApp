@@ -61,7 +61,7 @@ public sealed record RepositoryLlmLifecycleSnapshot(
     DateTimeOffset UpdatedAt);
 
 /// <summary>
-/// Append-only, single-process JSONL state journal for the repository LLM lifecycle.
+/// Append-only JSONL state journal for the repository LLM lifecycle, coordinated across processes with an exclusive sidecar lock.
 /// State 2 is durably appended before this API returns, so callers may send only after
 /// PersistExpectedResponseBeforeSend has completed successfully. This class deliberately
 /// contains no listener, poller, queue consumer, or provider transport.
