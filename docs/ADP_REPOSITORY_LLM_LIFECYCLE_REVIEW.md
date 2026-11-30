@@ -146,7 +146,7 @@ The contract checks prove that a trusted required-job failure can produce a boun
 ### Exact-head verification
 
 - FSM_Execution PR #50 head `a62e76f85ac13ee4866e767f984351034f0483dc` passed [Execution FSM_API and Fox/Sheepdog Proof #46326641118](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution/actions/runs/46326641118), including its pinned CiAi producer-contract checks and project/runtime proof.
-- ServerApp PR #24 head `b92f653828ba7778370710bdb7815e4168cd4627` passed [ServerApp CI #46327436872](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/46327436872), including the Execution host build and all host contract checks.
+- ServerApp PR #24 code head `b92f653828ba7778370710bdb7815e4168cd4627` passed [ServerApp CI #46327436872](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/46327436872), including the Execution host build and all host contract checks. Current PR head `1ec612c507cf9f3445e62c7806eb8dfb0728dc69` adds the producer follow-up link to this review and passed [ServerApp CI #46327860279](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/46327860279) as well.
 - The ServerApp Sith Policy check fails on this temporary feature branch because the repository currently has more than the required `development` + `master` branches. Its log confirms the permanent policy is enforcing exactly those two branches. This is an expected feature-branch policy failure, not a build/test failure; the owner retains branch cleanup authority.
 - CiAi PR #116's own contract-verification workflow passed at the pinned head. Its Pages workflow assembled and uploaded a Pages artifact; the deploy job was skipped.
 
