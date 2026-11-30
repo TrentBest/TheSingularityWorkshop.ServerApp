@@ -39,6 +39,7 @@ internal static class ServerAppCiAiEvidenceLifecycleContractChecks
         RequestMappingJournalRequiresActiveExactRunBinding();
         RequestIdIngressRejectsBeforeAuthenticationOrArtifactProcessing();
         TrustedActionableFailureRequiresRepair();
+        NonRequiredJobFailureDoesNotAuthorizeRepair();
         TrustedSuccessBecomesReviewReady();
         UntrustedFailureCannotAuthorizeRepair();
         MismatchedCandidateCannotChangeTaskState();
@@ -176,6 +177,34 @@ internal static class ServerAppCiAiEvidenceLifecycleContractChecks
             Assert(result.Events[^1].EvidenceSchema == CiWorkflowEvidencePacket.CurrentSchema &&
                 result.Events[^1].EvidencePayloadSha256 == accepted.PacketSha256,
                 "lifecycle transition was not bound to the exact V1 packet digest");
+            Assert(attempt.HasActionableDiagnostics &&
+                attempt.DiagnosticsFingerprint is { Length: 64 },
+                "actionability was not derived into a stable fingerprint from the trusted required-job failure");
+        }
+        finally
+        {
+            Directory.Delete(fixture.Root, recursive: true);
+        }
+    }
+
+
+    private static void NonRequiredJobFailureDoesNotAuthorizeRepair()
+    {
+        var fixture = CreateTaskFixture("task-optional-failure");
+        try
+        {
+            var request = CreateRequest("task-optional-failure", "correlation-task-optional-failure");
+            var accepted = Accept(CreatePacket(
+                successful: true, workflowTrusted: true, includeOptionalFailure: true));
+            var lifecycle = new ServerAppCiAiEvidenceLifecycleCoordinator(fixture.Tasks, fixture.Attempts);
+            var result = lifecycle.ApplyAuthoritativeEvidence(
+                "task-optional-failure", fixture.LeaseId, request, accepted, TimeSpan.FromHours(4), DecisionAt);
+
+            Assert(result.Status == WorkTaskStatus.CodeRed,
+                "an unrelated optional-job failure was incorrectly promoted into an autonomous repair");
+            var attempt = fixture.Attempts.GetAttempts("task-optional-failure").Single();
+            Assert(!attempt.HasActionableDiagnostics && attempt.DiagnosticsFingerprint is null,
+                "optional-job failure was incorrectly classified as actionable required-check diagnostics");
         }
         finally
         {
@@ -277,7 +306,8 @@ internal static class ServerAppCiAiEvidenceLifecycleContractChecks
         return new CiAiRequestTaskMappingSnapshot(mapping, binding, Cancelled: false);
     }
 
-    private static CiWorkflowEvidencePacket CreatePacket(bool successful, bool workflowTrusted)
+    private static CiWorkflowEvidencePacket CreatePacket(
+        bool successful, bool workflowTrusted, bool includeOptionalFailure = false)
     {
         var json = """
         {
@@ -323,6 +353,21 @@ internal static class ServerAppCiAiEvidenceLifecycleContractChecks
             StartedAt = ValidationStartedAt,
             CompletedAt = ObservedAt.AddMinutes(-1)
         };
+        var jobs = new List<CiWorkflowJobObservation> { job };
+        if (includeOptionalFailure)
+        {
+            var optionalSteps = Array.AsReadOnly(new[]
+            {
+                new CiWorkflowStepObservation(1, "Optional diagnostics", "completed", "failure", ObservedAt.ToString("O"))
+            });
+            jobs.Add(new CiWorkflowJobObservation(
+                101, RunId, RunAttempt, "Optional diagnostics", "completed", "failure",
+                new Uri($"https://github.com/{Repository}/actions/runs/{RunId}/job/101"), optionalSteps)
+            {
+                StartedAt = ValidationStartedAt,
+                CompletedAt = ObservedAt.AddMinutes(-1)
+            });
+        }
         var checkout = new CiWorkflowCandidateCheckoutEvidence(
             CandidateRef, CandidateSha, JobName, "Resolve candidate", "Verify candidate checkout");
         var observed = new CiWorkflowRunEvidenceObservation(
@@ -331,7 +376,7 @@ internal static class ServerAppCiAiEvidenceLifecycleContractChecks
             CiRunStatus.Completed,
             successful ? CiRunConclusion.Success : CiRunConclusion.Failure,
             new Uri($"https://github.com/{Repository}/actions/runs/{RunId}"),
-            ObservedAt, Array.AsReadOnly(new[] { job }), true, true,
+            ObservedAt, Array.AsReadOnly(jobs.ToArray()), true, true,
             candidateCheckoutEvidence: checkout);
         return CiWorkflowEvidencePacket.FromValidatedProvenance(
             observed, provenance, workflowDefinitionTrusted: workflowTrusted,
