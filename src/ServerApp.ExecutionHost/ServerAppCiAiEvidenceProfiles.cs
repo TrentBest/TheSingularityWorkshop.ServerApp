@@ -28,6 +28,15 @@ public static class ServerAppCiAiEvidenceProfiles
 
 
 /// <summary>
+/// Host-owned projection of the immutable request/operation/idempotency tuple.
+/// CiAi carries these values on its ArtifactManifest; this record is not a producer SDK type.
+/// </summary>
+public sealed record ServerAppCiAiDeliveryIdentity(
+    string RequestId,
+    string OperationId,
+    string IdempotencyKey);
+
+/// <summary>
 /// Resolves the provider's event/head SHA from the persisted exact-run binding.
 /// This is deliberately distinct from the trusted workflow-definition SHA.
 /// </summary>
@@ -44,4 +53,15 @@ public static class ServerAppCiAiEvidenceIdentity
         return runBinding.EventSha ?? mapping.TrustedEventSha ?? mapping.TrustedWorkflowSha;
     }
 
+    /// <summary>
+    /// Preserves the exact pre-dispatch identity when projecting a host request into CiAi's
+    /// ArtifactManifest identity fields. Never generate replacement identities at publication time.
+    /// </summary>
+    public static ServerAppCiAiDeliveryIdentity CreateDeliveryIdentity(CiAiRequestTaskMapping mapping)
+    {
+        ArgumentNullException.ThrowIfNull(mapping);
+        mapping.Validate();
+        return new ServerAppCiAiDeliveryIdentity(
+            mapping.RequestId, mapping.OperationId, mapping.IdempotencyKey);
+    }
 }
