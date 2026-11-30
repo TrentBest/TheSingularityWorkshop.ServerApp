@@ -24,6 +24,9 @@ internal static class RepositoryLlmJournalProcessContractChecks
                     new JsonlRepositoryLlmLifecycleJournal(path)
                         .StartDevelopment(repository, Now.AddMinutes(1));
                     return true;
+                case "read":
+                    _ = new JsonlRepositoryLlmLifecycleJournal(path).Get(repository);
+                    return true;
                 case "append-and-exit":
                     new JsonlRepositoryLlmLifecycleJournal(path)
                         .StartDevelopment(repository, Now.AddMinutes(1));
@@ -50,6 +53,12 @@ internal static class RepositoryLlmJournalProcessContractChecks
             exitCode = 20;
             return true;
         }
+        catch (IOException exception)
+        {
+            Console.Error.WriteLine(exception);
+            exitCode = 22;
+            return true;
+        }
         catch (Exception exception)
         {
             Console.Error.WriteLine(exception);
@@ -63,6 +72,7 @@ internal static class RepositoryLlmJournalProcessContractChecks
         RaceIndependentProcesses();
         RecoverAfterDurableProcessExit();
         RecoverAfterLockHolderCrash();
+        LockAcquisitionTimeoutFailsClosed();
     }
 
     private static void RaceIndependentProcesses()
@@ -142,6 +152,42 @@ internal static class RepositoryLlmJournalProcessContractChecks
                 "lock-holder crash recovery must preserve a valid, replayable journal");
             Assert(File.ReadAllLines(path).Length == 2,
                 "lock-holder crash recovery must not corrupt or duplicate journal records");
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    private static void LockAcquisitionTimeoutFailsClosed()
+    {
+        var root = NewRoot();
+        try
+        {
+            var path = Path.Combine(root, "timeout.jsonl");
+            new JsonlRepositoryLlmLifecycleJournal(path).InitializeDormant(Repository, Now);
+            var originalBytes = File.ReadAllBytes(path);
+            var ready = Path.Combine(root, "timeout-lock-held");
+            var release = Path.Combine(root, "release-timeout-lock");
+            using var holder = StartChild("hold-lock", path, Repository, ready, release);
+            WaitForFile(ready, TimeSpan.FromSeconds(10));
+
+            using var contender = StartChild("read", path, Repository);
+            Assert(contender.WaitForExit(15000),
+                "journal access did not fail within the documented ten-second lock timeout");
+            Assert(contender.ExitCode == 22,
+                "lock contention must surface as an IOException rather than succeed or mutate state");
+            Assert(File.ReadAllBytes(path).SequenceEqual(originalBytes),
+                "lock timeout must leave the durable journal byte-for-byte unchanged");
+
+            File.WriteAllText(release, "release");
+            Assert(holder.WaitForExit(10000) && holder.ExitCode == 0,
+                "lock holder did not exit cleanly after the timeout assertion");
+            var recovered = new JsonlRepositoryLlmLifecycleJournal(path).Get(Repository);
+            Assert(recovered.State == RepositoryLlmState.Dormant && recovered.Revision == 1,
+                "journal access must recover after lock release without a partial transition");
+            Assert(File.ReadAllBytes(path).SequenceEqual(originalBytes),
+                "post-timeout recovery must not append an unintended record");
         }
         finally
         {
