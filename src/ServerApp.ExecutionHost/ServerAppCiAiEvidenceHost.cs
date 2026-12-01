@@ -246,7 +246,7 @@ public sealed class ServerAppCiAiEvidenceHost
     }
 
     /// <summary>
-    /// Accepts the separate ciai.test-results.v1 notice only after the workflow-evidence
+    /// Accepts the separate ciai.test-results notice only after the workflow-evidence
     /// packet and provider TRX have already been independently accepted. The report bytes
     /// must exactly match the host's own CiAi parser output from that verified TRX archive.
     /// </summary>
@@ -280,7 +280,7 @@ public sealed class ServerAppCiAiEvidenceHost
             retrieved, ingressResult.Receipt, receivedAt);
         var independentlyParsedReport = acceptedEvidence.TestResultReport.ToCanonicalUtf8Bytes();
         if (!verified.Bytes.Span.SequenceEqual(independentlyParsedReport))
-            throw new InvalidDataException("Published ciai.test-results.v1 bytes do not match the host's independently parsed exact TRX artifact.");
+            throw new InvalidDataException("Published ciai.test-results bytes do not match the host's independently parsed exact TRX artifact.");
         return verified;
     }
 
