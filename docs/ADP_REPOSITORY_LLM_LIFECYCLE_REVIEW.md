@@ -139,7 +139,7 @@ The first ServerApp compile reached the actual CiAi V1 surface and exposed stale
 - re-evaluates the persisted required job through CiAi's `CiRequiredJobPolicy`, using the exact provider-observed run/job facts;
 - derives repair actionability only from a trusted, complete failure of the host-registered required job;
 - computes a stable failure fingerprint from the provider-observed required-job/step state, excluding run and candidate identities so repeated failure signatures can be compared across attempts;
-- leaves `ciai.test-results.v1` diagnostic-only; TRX/report content is not used to authorize `RepairRequired`.
+- leaves `ciai.test-results` diagnostic-only; TRX/report content is not used to authorize `RepairRequired`.
 
 The contract checks prove that a trusted required-job failure can produce a bounded repair attempt, trusted success becomes review-ready, an untrusted failure cannot authorize repair, an unrelated optional-job failure does not authorize repair, and a candidate mismatch cannot mutate task state.
 
@@ -152,7 +152,7 @@ The contract checks prove that a trusted required-job failure can produce a boun
 
 ### Remaining producer-side delivery gap
 
-CiAi currently has `CiWorkflowEvidenceDelivery` and `FileCiWorkflowEvidenceOutbox` for durable canonical V1 packet bytes and idempotency. It does **not** currently expose the packet-specific ArtifactManifest publisher/outer artifact-ready notice enqueuer that ServerApp's receiver-side policy anticipates. ServerApp's receiver capability constants are therefore not proof of a complete producer-to-receiver delivery path.
+CiAi currently has `CiWorkflowEvidenceDelivery` and `FileCiWorkflowEvidenceOutbox` for durable canonical initial packet bytes and idempotency. It does **not** currently expose the packet-specific ArtifactManifest publisher/outer artifact-ready notice enqueuer that ServerApp's receiver-side policy anticipates. ServerApp's receiver capability constants are therefore not proof of a complete producer-to-receiver delivery path.
 
 The producer-side packet publisher/notice enqueuer is tracked in [CiAi issue #118](https://github.com/TrentBest/TheSingularityWorkshop.CiAi/issues/118).
 
