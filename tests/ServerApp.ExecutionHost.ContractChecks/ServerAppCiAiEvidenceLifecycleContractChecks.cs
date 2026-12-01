@@ -374,7 +374,7 @@ internal static class ServerAppCiAiEvidenceLifecycleContractChecks
             Repository, WorkflowPath, RunId, RunAttempt,
             "refs/heads/development", EventSha, "workflow_dispatch", "CI",
             CiRunStatus.Completed,
-            successful ? CiRunConclusion.Success : CiRunConclusion.Failure,
+            successful && !includeOptionalFailure ? CiRunConclusion.Success : CiRunConclusion.Failure,
             new Uri($"https://github.com/{Repository}/actions/runs/{RunId}"),
             ObservedAt, Array.AsReadOnly(jobs.ToArray()), true, true,
             candidateCheckoutEvidence: checkout);
