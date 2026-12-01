@@ -167,16 +167,16 @@ internal static class ServerAppCiAiEvidenceLifecycleContractChecks
                 "task-failure", fixture.LeaseId, request, accepted, TimeSpan.FromHours(4), DecisionAt);
 
             Assert(result.Status == WorkTaskStatus.RepairRequired,
-                "trusted actionable V1 failure did not produce RepairRequired");
+                "trusted actionable initial failure did not produce RepairRequired");
             var attempt = fixture.Attempts.GetAttempts("task-failure").Single();
             Assert(attempt.EvidenceSchema == CiWorkflowEvidencePacket.CurrentSchema &&
                 attempt.EvidencePayloadSha256 == accepted.PacketSha256 &&
                 attempt.CandidateSha == CandidateSha &&
                 attempt.CiRunId == RunId && attempt.CiRunAttempt == RunAttempt,
-                "durable repair attempt lost exact V1 packet, candidate, or run identity");
+                "durable repair attempt lost exact initial packet, candidate, or run identity");
             Assert(result.Events[^1].EvidenceSchema == CiWorkflowEvidencePacket.CurrentSchema &&
                 result.Events[^1].EvidencePayloadSha256 == accepted.PacketSha256,
-                "lifecycle transition was not bound to the exact V1 packet digest");
+                "lifecycle transition was not bound to the exact initial packet digest");
             Assert(attempt.HasActionableDiagnostics &&
                 attempt.DiagnosticsFingerprint is { Length: 64 },
                 "actionability was not derived into a stable fingerprint from the trusted required-job failure");
@@ -224,7 +224,7 @@ internal static class ServerAppCiAiEvidenceLifecycleContractChecks
                 "task-success", fixture.LeaseId, request, accepted, TimeSpan.FromHours(4), DecisionAt);
 
             Assert(result.Status == WorkTaskStatus.ReviewReady,
-                "trusted complete successful V1 evidence did not produce ReviewReady");
+                "trusted complete successful initial evidence did not produce ReviewReady");
         }
         finally
         {
