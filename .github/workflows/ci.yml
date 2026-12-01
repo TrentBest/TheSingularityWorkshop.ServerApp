@@ -25,7 +25,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: TrentBest/TheSingularityWorkshop.CiAi
-          ref: 49b14367015d7362a2ba503ea44c9ebf3d18e99d
+          ref: 69f65e4ab1d727851d4d1ff93eb9bcece2d92e9f
           path: _deps/FSM_Execution/dependencies/CiAi
           submodules: recursive
       - name: Checkout FSM_COS source (pinned)
