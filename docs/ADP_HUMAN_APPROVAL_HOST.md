@@ -59,7 +59,7 @@ This distinction prevents a valid response from being mistaken for valid CI evid
 `ServerAppAutonomousDevelopmentHost` now composes:
 
 - the persistent Execution task coordinator;
-- the CiAi V1 evidence-to-lifecycle coordinator;
+- the CiAi initial evidence-to-lifecycle coordinator;
 - one configured HeadlessAi turn coordinator;
 - the host-owned operation policy/executor; and
 - the durable human approval queue.
@@ -72,9 +72,9 @@ The workflow-evidence handoff is now a real component path, not a direct host-si
 
 1. `ServerAppCiAiEvidenceHost.AcceptPublishedEvidenceAsync` accepts the exact `ciai.workflow-evidence` artifact-ready notice through a request-scoped `ICiAiArtifactNoticeAuthenticator`. The ingress validates it against the persisted dispatch mapping and durable receipt ledger.
 2. `CiAiArtifactRetrievalCoordinator` retrieves the immutable packet through the host-supplied `ICiAiArtifactTransport`; size, expiry, media type, and SHA-256 are checked before the packet is consumed.
-3. ServerApp independently observes the exact provider run, downloads the provenance and test-results artifacts using the provider event/head SHA, reads the protected workflow definition at the mapped workflow-definition SHA, and calls Execution's V1 acceptance service. The producer packet is not trusted merely because its notice was authenticated.
+3. ServerApp independently observes the exact provider run, downloads the provenance and test-results artifacts using the provider event/head SHA, reads the protected workflow definition at the mapped workflow-definition SHA, and calls Execution's initial acceptance service. The producer packet is not trusted merely because its notice was authenticated.
 4. The host also parses the exact TRX payload through CiAi's report contract and creates an Execution-owned `CiAiHostObservedSourceArtifactBinding` from the provider artifact, accepted packet, observed job, and extracted TRX bytes.
-5. `ServerAppAutonomousDevelopmentHost.ApplyAuthoritativeWorkflowEvidence` rebinds the accepted V1 packet to the persisted task lease and mapping, appends the exact packet digest to the durable repair-attempt journal, and delegates the decision to Execution's deterministic lifecycle policy.
+5. `ServerAppAutonomousDevelopmentHost.ApplyAuthoritativeWorkflowEvidence` rebinds the accepted initial packet to the persisted task lease and mapping, appends the exact packet digest to the durable repair-attempt journal, and delegates the decision to Execution's deterministic lifecycle policy.
 
 Only the authoritative packet can create `ReviewReady`, `RepairRequired`, `Blocked`, or CODE RED. Test-results reports, model output, and caller-supplied verdicts cannot create or alter those states.
 
@@ -82,11 +82,11 @@ The provider event/head SHA and trusted workflow-definition SHA are distinct. Bo
 
 ### Separate diagnostic report handoff
 
-The `ciai.test-results.v1` report is a second, separate artifact-ready notice. `ServerAppCiAiEvidenceHost.AcceptPublishedDiagnosticReportAsync` authenticates and retrieves it through the same receipt and transport boundaries, then compares the exact report bytes to the host's independently parsed report from the verified TRX archive. A producer report that differs from the provider artifact is rejected.
+The `ciai.test-results` report is a second, separate artifact-ready notice. `ServerAppCiAiEvidenceHost.AcceptPublishedDiagnosticReportAsync` authenticates and retrieves it through the same receipt and transport boundaries, then compares the exact report bytes to the host's independently parsed report from the verified TRX archive. A producer report that differs from the provider artifact is rejected.
 
 `ServerAppAutonomousDevelopmentHost.ProcessCiAiDiagnosticReportAsync` accepts only that verified report artifact together with the host-created source-artifact binding. It consumes the report through `PersistentWorkTaskCoordinator.ConsumeCiAiDiagnosticReport` and calls `ExecutionAgentTurnOrchestrator.InvokeRepairAndRouteAsync`. That path requires the task already be `RepairRequired` and verifies the report's exact candidate, run/attempt, source-artifact identity, and authoritative workflow-evidence digest before invoking HeadlessAi.
 
-The report is diagnostic context only. It cannot satisfy a required check, declare a successful build, authorize a repair, or bypass the V1 lifecycle gate. HeadlessAi's proposed operations still pass through the host's closed capability vocabulary, policy, and human-approval queue.
+The report is diagnostic context only. It cannot satisfy a required check, declare a successful build, authorize a repair, or bypass the initial lifecycle gate. HeadlessAi's proposed operations still pass through the host's closed capability vocabulary, policy, and human-approval queue.
 
 ### Dispatch identity and idempotency
 
