@@ -102,7 +102,7 @@ public sealed class ServerAppCiAiEvidenceLifecycleCoordinator
         if (mapping.JobKey is null)
             throw new UnauthorizedAccessException("Persisted dispatch mapping has no host-registered required-check key.");
 
-        // Re-evaluate the exact required job from provider-observed V1 facts. The packet does
+        // Re-evaluate the exact required job from provider-observed initial evidence facts. The packet does
         // not carry a caller-authored RequiredChecks list; the host owns this policy.
         var requiredPolicy = new CiRequiredJobPolicy(new[]
         {
