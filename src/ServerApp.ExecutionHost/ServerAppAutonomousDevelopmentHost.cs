@@ -4,7 +4,7 @@ using TheSingularityWorkshop.Execution;
 namespace ServerApp.ExecutionHost;
 
 /// <summary>
-/// Composes ServerApp's durable task host, CiAi V1 evidence lifecycle gate,
+/// Composes ServerApp's durable task host, CiAi initial evidence lifecycle gate,
 /// configured HeadlessAi turn coordinator, host-owned operation policy/executor,
 /// and durable human approval queue into one bounded autonomous-development entry point.
 /// </summary>
@@ -63,7 +63,7 @@ public sealed class ServerAppAutonomousDevelopmentHost
     }
 
     /// <summary>
-    /// Applies one accepted, independently revalidated ciai.workflow-evidence.v1 packet
+    /// Applies one accepted, independently revalidated ciai.workflow-evidence packet
     /// to the durable task lifecycle. This is the only ServerApp entry point that may
     /// create ReviewReady, RepairRequired, Blocked, or CODE RED from CI evidence.
     /// </summary>
@@ -118,7 +118,7 @@ public sealed class ServerAppAutonomousDevelopmentHost
     }
 
     /// <summary>
-    /// Consumes a retrieved and byte-verified ciai.test-results.v1 artifact through the
+    /// Consumes a retrieved and byte-verified ciai.test-results artifact through the
     /// persistent Execution coordinator, then starts a repair turn only if that report
     /// matches the exact authoritative V1 failure that already placed the task in RepairRequired.
     /// The diagnostic report cannot create or alter lifecycle state.
