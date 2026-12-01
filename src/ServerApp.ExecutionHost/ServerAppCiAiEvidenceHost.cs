@@ -39,7 +39,7 @@ public sealed class ServerAppAcceptedCiAiEvidence
 /// <summary>
 /// ServerApp composition root for the authenticated CiAi producer → Execution consumer path.
 /// Notice authentication, mapping lookup, exact artifact retrieval, independent provider
-/// observation, protected workflow trust, and durable V1 packet acceptance are separate gates.
+/// observation, protected workflow trust, and durable initial packet acceptance are separate gates.
 /// All network clients, authenticators, and credential providers are host supplied.
 /// </summary>
 public sealed class ServerAppCiAiEvidenceHost
