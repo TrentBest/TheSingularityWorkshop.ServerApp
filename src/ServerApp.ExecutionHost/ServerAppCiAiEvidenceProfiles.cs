@@ -23,7 +23,9 @@ public static class ServerAppCiAiEvidenceProfiles
         trxEntryName: "results.trx",
         testProviderLabel: "dotnet-vstest",
         requiredJobKey: "fsm-api-proof",
-        requiredJobName: "Build, execute, and capture state evidence");
+        requiredJobName: "Build, execute, and capture state evidence",
+        resolutionStepName: "Resolve candidate",
+        verificationStepName: "Verify candidate checkout");
 
     /// <summary>
     /// Trusted observer profile for the first raWWar ADP pilot. The workflow and artifact
