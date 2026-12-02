@@ -62,6 +62,8 @@ public sealed class ServerAppCiAiDispatchHost
         ArgumentException.ThrowIfNullOrWhiteSpace(requestId);
         var snapshot = _mappings.Get(requestId);
         var now = _timeProvider.GetUtcNow();
+        if (snapshot.Cancelled || now < snapshot.Mapping.CreatedAt || now > snapshot.Mapping.ExpiresAt)
+            return new CiAiDispatchReconciliationResult(CiAiDispatchReconciliationOutcome.NoMatch, null);
         var observations = await _runObserver.ObserveCandidatesAsync(
             snapshot.Mapping, now, cancellationToken).ConfigureAwait(false);
         return CiAiDispatchRunReconciler.Reconcile(
