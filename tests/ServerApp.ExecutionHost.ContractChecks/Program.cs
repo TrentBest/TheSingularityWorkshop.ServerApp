@@ -20,6 +20,7 @@ internal static class Program
     private static async Task RunContractChecks()
     {
         ServerAppCiAiEvidenceLifecycleContractChecks.Run();
+        RaWWarDispatchMappingUsesTrustedObserverProfile();
         RepositoryLlmLifecycleContractChecks.Run();
         RepositoryLlmJournalProcessContractChecks.Run();
         ProviderEventShaIsDistinctFromWorkflowDefinitionSha();
@@ -32,6 +33,43 @@ internal static class Program
         await CompositionFailurePreventsRoleActivation();
         await NotReadyComposedRoleFailsTheWorkflow();
         Console.WriteLine("All ServerApp Execution host contract checks passed.");
+    }
+
+    private static void RaWWarDispatchMappingUsesTrustedObserverProfile()
+    {
+        var createdAt = DateTimeOffset.Parse("2026-12-02T10:00:00Z");
+        var request = new ServerAppCiAiDispatchMappingRequest(
+            "rawwar-request-1",
+            "rawwar-operation-1",
+            "rawwar-idempotency-1",
+            "rawwar-task-1",
+            "rawwar-correlation-1",
+            "TrentBest/raWWar",
+            "refs/heads/adp/rawwar-diagnostic-evidence-bridge",
+            "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "ciai-production",
+            new Uri("https://artifacts.example.test/"),
+            new Uri("https://serverapp.example.test/api/v1/integrations/ciai/artifact-receipts"),
+            "serverapp-receiver",
+            createdAt,
+            createdAt.AddHours(2));
+
+        var mapping = ServerAppCiAiDispatchMappingFactory.CreateRaWWar(request);
+        var profile = TheSingularityWorkshop.CiAi.CiWorkflowObserverProfile.RaWWar;
+        Assert(mapping.WorkflowPath == profile.WorkflowPath &&
+            mapping.JobKey == profile.RequiredJobKey &&
+            mapping.JobName == profile.RequiredJobName &&
+            mapping.SourceArtifactName == profile.TestArtifactNameTemplate,
+            "raWWar mapping must bind the exact workflow, required job, and test artifact template");
+        Assert(mapping.ResolutionStepName == profile.ResolutionStepName &&
+            mapping.VerificationStepName == profile.VerificationStepName,
+            "raWWar mapping must bind both trusted candidate checkout proof steps");
+        Assert(mapping.CandidateRef == request.CandidateRef &&
+            mapping.CandidateSha == request.CandidateSha &&
+            mapping.TrustedWorkflowRef == "refs/heads/development" &&
+            mapping.TrustedWorkflowSha == request.TrustedWorkflowSha,
+            "raWWar mapping must preserve exact candidate and trusted workflow identities");
     }
 
     private static void ProviderEventShaIsDistinctFromWorkflowDefinitionSha()
