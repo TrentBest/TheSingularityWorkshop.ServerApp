@@ -65,6 +65,10 @@ The first raWWar pilot profile is `CiWorkflowObserverProfile.RaWWar`, matching `
 
 The runtime expects the caller to provide the request-mapping journal, authenticated principal policy, receiver credential provider, evidence host, autonomous-development host, and maximum repair duration. The listener's HTTPS certificate and public origin remain host configuration.
 
+`ServerAppCiAiDispatchMappingFactory` builds the immutable mapping from a trusted observer profile, including the exact candidate resolution/checkout step names, artifact template, workflow definition SHA, and independently observed protected-branch event SHA. `ServerAppCiAiDispatchHost` persists the intent before dispatch, requires the `AuthorizedGitHubActionsCiAiWorkflowDispatcher` wrapper (which consumes one-shot human authorization immediately before the POST), and reconciles the result using `ExecutionCiAiDispatchRunObserver`, the exact run/attempt marker artifact, and `CiAiDispatchRunReconciler`. An existing intent is never blindly resubmitted.
+
+The raWWar build workflow now accepts the exact CiAi dispatch inputs, re-resolves the isolated candidate branch to the requested SHA, checks out and verifies that exact SHA, and emits the unnumbered `execution.ciai-dispatch-marker` artifact. Its marker artifact name and entry path match the Execution observer's default profile. After the PR is merged, set the repository variable `CIAI_APPROVED_WORKFLOW_SHA` to the exact approved `development` workflow commit before relying on the auxiliary `ciai-evidence.yml` observer.
+
 ## Still required before a live ADP service
 
 - A running ServerApp ASP.NET Core process/listener mapped to the public HTTPS artifact origin.
