@@ -24,6 +24,12 @@ public static class ServerAppCiAiEvidenceProfiles
         testProviderLabel: "dotnet-vstest",
         requiredJobKey: "fsm-api-proof",
         requiredJobName: "Build, execute, and capture state evidence");
+
+    /// <summary>
+    /// Trusted observer profile for the first raWWar ADP pilot. The workflow and artifact
+    /// identities match the repository's exact build.yml producer contract.
+    /// </summary>
+    public static CiWorkflowObserverProfile RaWWar { get; } = CiWorkflowObserverProfile.RaWWar;
 }
 
 
