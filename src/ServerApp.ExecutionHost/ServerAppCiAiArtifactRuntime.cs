@@ -66,6 +66,21 @@ public sealed class ServerAppCiAiArtifactRuntime : IDisposable
         endpoints.MapCiAiArtifactStorage(PublicOrigin);
     }
 
+    /// <summary>
+    /// Maps both artifact blob endpoints and the authenticated workflow-evidence lifecycle
+    /// ingress. The caller supplies the already-composed durable task/evidence host instances.
+    /// </summary>
+    public void MapEndpoints(
+        IEndpointRouteBuilder endpoints,
+        ServerAppCiAiEvidenceHost evidenceHost,
+        ServerAppAutonomousDevelopmentHost autonomousDevelopmentHost,
+        TimeSpan maximumRepairDuration)
+    {
+        MapEndpoints(endpoints);
+        endpoints.MapServerAppCiAiEvidenceIngress(
+            evidenceHost, autonomousDevelopmentHost, maximumRepairDuration);
+    }
+
     public void Dispose()
     {
         if (_disposed)
