@@ -84,7 +84,7 @@ public static class ServerAppCiAiEvidenceIngressEndpointRouteBuilderExtensions
             {
                 return Results.Conflict(new { error = "evidence_not_actionable_for_current_task_state" });
             }
-            catch (Exception exception) when (exception is ArgumentException or FormatException or InvalidDataException)
+            catch (Exception exception) when (exception is ArgumentException or FormatException or InvalidDataException or JsonException)
             {
                 return Results.BadRequest(new { error = "invalid_workflow_evidence_notice" });
             }
@@ -129,7 +129,7 @@ public static class ServerAppCiAiEvidenceIngressEndpointRouteBuilderExtensions
             await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
         }
         if (output.Length == 0)
-            throw new InvalidDataException("CiAi notice body cannot be empty.");
+            throw new FormatException("CiAi notice body cannot be empty.");
         return output.ToArray();
     }
 }
