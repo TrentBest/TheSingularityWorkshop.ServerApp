@@ -89,13 +89,27 @@ public static class ServerAppCiAiDispatchMappingFactory
     public static CiAiRequestTaskMapping CreateRaWWar(ServerAppCiAiDispatchMappingRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        if (string.IsNullOrWhiteSpace(request.CandidateRef) ||
-            !(request.CandidateRef.StartsWith("refs/heads/feature/", StringComparison.Ordinal) ||
-              request.CandidateRef.StartsWith("refs/heads/adp/", StringComparison.Ordinal) ||
-              request.CandidateRef.StartsWith("refs/heads/integration/", StringComparison.Ordinal) ||
-              request.CandidateRef.StartsWith("refs/heads/work/", StringComparison.Ordinal)))
-            throw new ArgumentException("raWWar candidates must use an approved isolated feature/adp/integration/work branch.", nameof(request));
+        if (!IsSafeRaWWarCandidateRef(request.CandidateRef))
+            throw new ArgumentException("raWWar candidates must use a safe isolated feature/adp/integration/work branch ref.", nameof(request));
         return Create(request, CiWorkflowObserverProfile.RaWWar);
+    }
+
+    private static bool IsSafeRaWWarCandidateRef(string? candidateRef)
+    {
+        if (string.IsNullOrWhiteSpace(candidateRef) ||
+            !(candidateRef.StartsWith("refs/heads/feature/", StringComparison.Ordinal) ||
+              candidateRef.StartsWith("refs/heads/adp/", StringComparison.Ordinal) ||
+              candidateRef.StartsWith("refs/heads/integration/", StringComparison.Ordinal) ||
+              candidateRef.StartsWith("refs/heads/work/", StringComparison.Ordinal)) ||
+            candidateRef.Contains("..", StringComparison.Ordinal) ||
+            candidateRef.Contains("//", StringComparison.Ordinal) ||
+            candidateRef.EndsWith("/", StringComparison.Ordinal) ||
+            candidateRef.Contains("@{", StringComparison.Ordinal) ||
+            candidateRef.IndexOfAny(['~', '^', ':', '?', '*', '[', ']']) >= 0)
+            return false;
+
+        return candidateRef.All(character =>
+            char.IsAsciiLetterOrDigit(character) || character is '/' or '.' or '_' or '-');
     }
 
     private static bool IsHttpsOrigin(Uri uri) =>
