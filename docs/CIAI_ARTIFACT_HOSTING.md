@@ -27,7 +27,7 @@ Two identities are intentionally distinct:
 - `artifactId` is the SHA-256 identity of a request-bound storage envelope. The envelope contains the exact request ID and original payload bytes, so an object uploaded for one request cannot be substituted under another request's URL.
 - `digest` is the SHA-256 of the exact canonical JSON payload. CiAi's receiver verifies this digest after retrieving and unwrapping the payload.
 
-The manifest carries the payload digest, size, HTTPS retrieval URI, creation time, expiry, capability identity, and exact dispatch/run lineage. The server derives expiry from the persisted request mapping; producer-supplied metadata cannot extend the request lifetime.
+The manifest carries the payload digest, size, HTTPS retrieval URI, creation time, expiry, capability identity, and exact dispatch/run lineage. The server derives expiry from the persisted request mapping; producer-supplied metadata cannot extend the request lifetime. The storage coordinator is bound to one configured HTTPS public origin and rejects mappings for any other origin; retrieval URLs are built from that configured origin, never from the incoming Host header.
 
 **Retention limitation:** expired mappings deny further retrieval, but the underlying content-addressed files are not automatically garbage-collected yet. The host must protect the storage directory and provide an explicit retention/cleanup policy before long-running production use.
 
