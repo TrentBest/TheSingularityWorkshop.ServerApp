@@ -83,8 +83,16 @@ public static class ServerAppCiAiDispatchMappingFactory
     }
 
     /// <summary>Creates the first raWWar pilot mapping from the registered built-in profile.</summary>
-    public static CiAiRequestTaskMapping CreateRaWWar(ServerAppCiAiDispatchMappingRequest request) =>
-        Create(request, CiWorkflowObserverProfile.RaWWar);
+    public static CiAiRequestTaskMapping CreateRaWWar(ServerAppCiAiDispatchMappingRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (!(request.CandidateRef.StartsWith("refs/heads/feature/", StringComparison.Ordinal) ||
+              request.CandidateRef.StartsWith("refs/heads/adp/", StringComparison.Ordinal) ||
+              request.CandidateRef.StartsWith("refs/heads/integration/", StringComparison.Ordinal) ||
+              request.CandidateRef.StartsWith("refs/heads/work/", StringComparison.Ordinal)))
+            throw new ArgumentException("raWWar candidates must use an approved isolated feature/adp/integration/work branch.", nameof(request));
+        return Create(request, CiWorkflowObserverProfile.RaWWar);
+    }
 
     private static bool IsHttpsOrigin(Uri uri) =>
         uri.IsAbsoluteUri &&
