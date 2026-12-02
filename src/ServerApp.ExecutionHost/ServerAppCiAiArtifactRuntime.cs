@@ -46,7 +46,7 @@ public sealed class ServerAppCiAiArtifactRuntime : IDisposable
         PublicOrigin = publicOrigin;
         var store = new FileSystemQuarantinedSupportingArtifactStore(artifactStoreDirectory);
         Storage = new CiAiArtifactStorageCoordinator(
-            mappings, store, storageAuthenticator, receiverIdentity);
+            mappings, store, storageAuthenticator, PublicOrigin, receiverIdentity);
         _transport = PinnedHttpsCiAiArtifactTransport.Create(
             [publicOrigin], retrievalTimeout, retrievalCredentials);
     }
