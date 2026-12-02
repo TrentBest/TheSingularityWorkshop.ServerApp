@@ -86,7 +86,8 @@ public static class ServerAppCiAiDispatchMappingFactory
     public static CiAiRequestTaskMapping CreateRaWWar(ServerAppCiAiDispatchMappingRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        if (!(request.CandidateRef.StartsWith("refs/heads/feature/", StringComparison.Ordinal) ||
+        if (string.IsNullOrWhiteSpace(request.CandidateRef) ||
+            !(request.CandidateRef.StartsWith("refs/heads/feature/", StringComparison.Ordinal) ||
               request.CandidateRef.StartsWith("refs/heads/adp/", StringComparison.Ordinal) ||
               request.CandidateRef.StartsWith("refs/heads/integration/", StringComparison.Ordinal) ||
               request.CandidateRef.StartsWith("refs/heads/work/", StringComparison.Ordinal)))
