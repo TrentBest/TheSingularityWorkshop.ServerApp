@@ -63,7 +63,7 @@ public sealed class ServerAppCiAiArtifactRuntime : IDisposable
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentNullException.ThrowIfNull(endpoints);
-        endpoints.MapCiAiArtifactStorage(PublicOrigin);
+        endpoints.MapCiAiArtifactStorage();
     }
 
     /// <summary>
