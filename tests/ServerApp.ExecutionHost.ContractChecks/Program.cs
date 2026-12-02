@@ -53,7 +53,8 @@ internal static class Program
             new Uri("https://serverapp.example.test/api/v1/integrations/ciai/artifact-receipts"),
             "serverapp-receiver",
             createdAt,
-            createdAt.AddHours(2));
+            createdAt.AddHours(2),
+            "cccccccccccccccccccccccccccccccccccccccc");
 
         var mapping = ServerAppCiAiDispatchMappingFactory.CreateRaWWar(request);
         var profile = TheSingularityWorkshop.CiAi.CiWorkflowObserverProfile.RaWWar;
