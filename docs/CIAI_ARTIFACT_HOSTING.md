@@ -63,7 +63,7 @@ No credentials are stored in source. Producer upload credentials, receiver retri
 
 The first raWWar pilot profile is `CiWorkflowObserverProfile.RaWWar`, matching `.github/workflows/build.yml`, its exact provenance/test artifact names, and the `build-and-contracts` required job.
 
-The runtime expects the caller to provide the request-mapping journal, authenticated principal policy, receiver credential provider, evidence host, autonomous-development host, and maximum repair duration. The listener's HTTPS certificate and public origin remain host configuration.
+The runtime expects the caller to provide the request-mapping journal, authenticated principal policy, receiver credential provider, evidence host, autonomous-development host, and maximum repair duration. The listener's HTTPS certificate and public origin remain host configuration. The current `JsonlCiAiRequestTaskMappingJournal` is explicitly single-process; operate one ServerApp instance for this journal or replace it with a cross-process transactional store before horizontal scaling.
 
 `ServerAppCiAiDispatchMappingFactory` builds the immutable mapping from a trusted observer profile, including the exact candidate resolution/checkout step names, artifact template, workflow definition SHA, and independently observed protected-branch event SHA. `ServerAppCiAiDispatchHost` persists the intent before dispatch, requires the `AuthorizedGitHubActionsCiAiWorkflowDispatcher` wrapper (which consumes one-shot human authorization immediately before the POST), and reconciles the result using `ExecutionCiAiDispatchRunObserver`, the exact run/attempt marker artifact, and `CiAiDispatchRunReconciler`. An existing intent is never blindly resubmitted.
 
