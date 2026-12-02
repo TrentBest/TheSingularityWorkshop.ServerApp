@@ -23,7 +23,7 @@ public sealed record ServerAppCiAiDispatchMappingRequest(
     string AcknowledgementAuthProfileId,
     DateTimeOffset CreatedAt,
     DateTimeOffset ExpiresAt,
-    string? TrustedEventSha = null);
+    string TrustedEventSha);
 
 /// <summary>
 /// Creates the immutable dispatch mapping from a trusted observer profile. Persist the returned
@@ -48,6 +48,9 @@ public static class ServerAppCiAiDispatchMappingFactory
 
         ArgumentNullException.ThrowIfNull(request.ArtifactOrigin);
         ArgumentNullException.ThrowIfNull(request.AcknowledgementDestination);
+        if (request.TrustedEventSha is not { Length: 40 } ||
+            !request.TrustedEventSha.All(Uri.IsHexDigit))
+            throw new ArgumentException("The protected development event/head SHA must be independently observed before dispatch.", nameof(request));
         if (!IsHttpsOrigin(request.ArtifactOrigin))
             throw new ArgumentException("Artifact origin must be a credential-free HTTPS origin on port 443.", nameof(request));
         if (!IsHttpsEndpoint(request.AcknowledgementDestination))
