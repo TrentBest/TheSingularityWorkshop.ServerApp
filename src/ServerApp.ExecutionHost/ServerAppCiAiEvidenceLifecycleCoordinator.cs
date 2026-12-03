@@ -6,7 +6,7 @@ using TheSingularityWorkshop.Execution;
 namespace ServerApp.ExecutionHost;
 
 /// <summary>
-/// Converts an independently accepted CiAi initial packet into Execution's durable repair-attempt
+/// Converts an independently accepted CiAi v1 packet into Execution's durable repair-attempt
 /// record and applies the existing deterministic lifecycle policy. Test-result reports are
 /// deliberately not accepted here: they remain diagnostic context only.
 /// </summary>
@@ -32,7 +32,7 @@ public sealed class ServerAppCiAiEvidenceLifecycleCoordinator
         ReferenceEquals(_tasks, tasks);
 
     /// <summary>
-    /// Applies only the producer-owned, host-revalidated initial packet. The exact packet digest,
+    /// Applies only the producer-owned, host-revalidated v1 packet. The exact packet digest,
     /// persisted dispatch mapping, current task lease, candidate, run attempt, and required-check
     /// identity are rebound before the attempt is appended and lifecycle policy is evaluated.
     /// </summary>
@@ -74,7 +74,7 @@ public sealed class ServerAppCiAiEvidenceLifecycleCoordinator
             string.IsNullOrWhiteSpace(acceptedEvidence.PacketSha256) ||
             acceptedEvidence.PacketSha256.Length != 64 ||
             !acceptedEvidence.PacketSha256.All(Uri.IsHexDigit))
-            throw new InvalidDataException("Accepted evidence is not a canonical initial packet with a valid exact-byte digest.");
+            throw new InvalidDataException("Accepted evidence is not a canonical v1 packet with a valid exact-byte digest.");
         // The acceptance consumer supplies the digest of the exact retrieved bytes. Do not
         // recompute it from the rehydrated object: host trust re-evaluation can normalize
         // the in-memory representation without changing the immutable accepted-byte identity.
@@ -97,13 +97,21 @@ public sealed class ServerAppCiAiEvidenceLifecycleCoordinator
             !string.Equals(packet.ObservedRun.Event, runBinding.Event, StringComparison.Ordinal) ||
             packet.ObservedRun.RunId != runBinding.RunId ||
             packet.ObservedRun.RunAttempt != runBinding.RunAttempt)
-            throw new UnauthorizedAccessException("Accepted CiAi initial evidence does not match the persisted workflow, event, candidate, or exact run binding.");
+            throw new UnauthorizedAccessException("Accepted CiAi v1 evidence does not match the persisted workflow, event, candidate, or exact run binding.");
 
         if (mapping.JobKey is null)
             throw new UnauthorizedAccessException("Persisted dispatch mapping has no host-registered required-check key.");
 
-        // Re-evaluate the exact required job from provider-observed initial evidence facts. The packet does
-        // not carry a caller-authored RequiredChecks list; the host owns this policy.
+        // The producer's required-check observations are evidence, not authority. Recompute them
+        // from the provider-observed jobs using the host's persisted dispatch registration.
+        var expectedRequiredChecks = packet.WithRequiredChecks(new[]
+        {
+            new CiWorkflowRequiredCheckBinding(mapping.JobKey, mapping.JobName)
+        }).RequiredChecks;
+        if (packet.RequiredChecks.Count != expectedRequiredChecks.Count ||
+            !packet.RequiredChecks.SequenceEqual(expectedRequiredChecks))
+            throw new UnauthorizedAccessException("Accepted v1 evidence required-check observations do not match the host-registered job binding.");
+
         var requiredPolicy = new CiRequiredJobPolicy(new[]
         {
             new CiRequiredJobDefinition(mapping.WorkflowPath, mapping.JobKey, mapping.JobName)
@@ -113,10 +121,10 @@ public sealed class ServerAppCiAiEvidenceLifecycleCoordinator
             job.RunAttempt == runBinding.RunAttempt &&
             string.Equals(job.Name, mapping.JobName, StringComparison.Ordinal)).ToArray();
         if (requiredJobs.Length != 1)
-            throw new UnauthorizedAccessException("Accepted initial evidence does not contain exactly one provider-observed registered required job.");
+            throw new UnauthorizedAccessException("Accepted v1 evidence does not contain exactly one provider-observed registered required job.");
         var requiredCheckStatus = requiredPolicy.Evaluate(packet, requiredJobs[0].JobId, mapping.JobKey);
         if (requiredCheckStatus == CiRequiredCheckStatus.NotRequired)
-            throw new UnauthorizedAccessException("Accepted initial evidence does not identify the host-registered required-check policy.");
+            throw new UnauthorizedAccessException("Accepted v1 evidence does not identify the host-registered required-check policy.");
 
         // Actionability is derived only from the trusted provider-observed required-job result.
         // TRX/test-results remains diagnostic context and cannot authorize repair.
@@ -141,7 +149,7 @@ public sealed class ServerAppCiAiEvidenceLifecycleCoordinator
             throw new UnauthorizedAccessException("Candidate ref is not a branch ref.");
         var candidateBranch = mapping.CandidateRef[branchPrefix.Length..];
 
-        // These decision fields come only from the trusted CiAi initial packet. No test-results
+        // These decision fields come only from the trusted CiAi v1 packet. No test-results
         // report, model output, serialized notice boolean, or caller-supplied verdict is used.
         var attempt = new WorkTaskRepairAttempt(
             WorkTaskRepairAttempt.CurrentSchemaVersion,
