@@ -380,8 +380,8 @@ internal static class ServerAppCiAiEvidenceLifecycleContractChecks
             candidateCheckoutEvidence: checkout);
         return CiWorkflowEvidencePacket.FromValidatedProvenance(
             observed, provenance, workflowDefinitionTrusted: workflowTrusted,
-            requiredChecks: new[] { new CiWorkflowRequiredCheckBinding(JobKey, JobName) },
-            candidateCheckoutEvidence: checkout);
+            candidateCheckoutEvidence: checkout).WithRequiredChecks(
+                new[] { new CiWorkflowRequiredCheckBinding(JobKey, JobName) });
     }
 
     private static TaskFixture CreateTaskFixture(string taskId)
