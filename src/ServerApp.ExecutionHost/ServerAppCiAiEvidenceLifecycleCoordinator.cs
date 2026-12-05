@@ -97,7 +97,7 @@ public sealed class ServerAppCiAiEvidenceLifecycleCoordinator
             !string.Equals(packet.ObservedRun.Event, runBinding.Event, StringComparison.Ordinal) ||
             packet.ObservedRun.RunId != runBinding.RunId ||
             packet.ObservedRun.RunAttempt != runBinding.RunAttempt)
-            throw new UnauthorizedAccessException("Accepted CiAi v1 evidence does not match the persisted workflow, event, candidate, or exact run binding.");
+            throw new UnauthorizedAccessException("Accepted current-schema CiAi evidence does not match the persisted workflow, event, candidate, or exact run binding.");
 
         if (mapping.JobKey is null)
             throw new UnauthorizedAccessException("Persisted dispatch mapping has no host-registered required-check key.");
@@ -110,7 +110,7 @@ public sealed class ServerAppCiAiEvidenceLifecycleCoordinator
         }).RequiredChecks;
         if (packet.RequiredChecks.Count != expectedRequiredChecks.Count ||
             !packet.RequiredChecks.SequenceEqual(expectedRequiredChecks))
-            throw new UnauthorizedAccessException("Accepted v1 evidence required-check observations do not match the host-registered job binding.");
+            throw new UnauthorizedAccessException("Accepted current-schema evidence required-check observations do not match the host-registered job binding.");
 
         var requiredPolicy = new CiRequiredJobPolicy(new[]
         {
@@ -121,10 +121,10 @@ public sealed class ServerAppCiAiEvidenceLifecycleCoordinator
             job.RunAttempt == runBinding.RunAttempt &&
             string.Equals(job.Name, mapping.JobName, StringComparison.Ordinal)).ToArray();
         if (requiredJobs.Length != 1)
-            throw new UnauthorizedAccessException("Accepted v1 evidence does not contain exactly one provider-observed registered required job.");
+            throw new UnauthorizedAccessException("Accepted current-schema evidence does not contain exactly one provider-observed registered required job.");
         var requiredCheckStatus = requiredPolicy.Evaluate(packet, requiredJobs[0].JobId, mapping.JobKey);
         if (requiredCheckStatus == CiRequiredCheckStatus.NotRequired)
-            throw new UnauthorizedAccessException("Accepted v1 evidence does not identify the host-registered required-check policy.");
+            throw new UnauthorizedAccessException("Accepted current-schema evidence does not identify the host-registered required-check policy.");
 
         // Actionability is derived only from the trusted provider-observed required-job result.
         // TRX/test-results remains diagnostic context and cannot authorize repair.
