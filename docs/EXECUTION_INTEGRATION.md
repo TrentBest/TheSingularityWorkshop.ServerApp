@@ -3,7 +3,7 @@
 
 # Execution Integration Boundary
 
-**Status: first Execution → FSM_COS → role-adapter vertical slice implemented in source; CI verification pending.** ServerApp submits a three-step provisioning workflow to Execution's actual `WorkflowExecutionCoordinator`. The workflow validates an allowlisted role definition, composes its approved MicroBundle roots through FSM_COS, and passes the returned `RuntimeAssembly` to a host-owned role adapter. Contract fixtures prove dependency-first composition and readiness gating. This is not yet a production server process, repository-backed artifact delivery path, or distributed host.
+**Status: first Execution → FSM_COS → role-adapter vertical slice implemented in source and CI-verified.** ServerApp CI [run #414](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/45565758909) passed on exact development revision `c34b1432952be35fffff651315f186803939b1c3`, including the pinned-source Execution host build and Execution host contract checks. This is evidence for that revision and its pinned dependencies only—not a production server process, repository-backed artifact delivery path, or distributed host. ServerApp submits a three-step provisioning workflow to Execution's actual `WorkflowExecutionCoordinator`. The workflow validates an allowlisted role definition, composes its approved MicroBundle roots through FSM_COS, and passes the returned `RuntimeAssembly` to a host-owned role adapter. Contract fixtures prove dependency-first composition and readiness gating. This is not yet a production server process, repository-backed artifact delivery path, or distributed host.
 
 ## 1. The three jobs are different
 
@@ -161,10 +161,10 @@ The current proof does not establish a distributed queue, durable cross-process 
 - [x] Optional run-correlated observer reports workflow/composition lifecycle, exact loaded bundle identities, and role-adapter invocation without conflating loaded membership with provider execution.
 - [ ] Instrument individual provider/handler dispatch call sites so dashboards can distinguish actual per-provider invocation from bundle loading and role-adapter activation.
 - [x] Contract fixtures prove dependency-first composition, assembly handoff, composition failure preventing activation, and readiness gating.
-- [x] CI run [#77](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/41332223051) passed for ServerApp commit `aa65513a04269149ca7cb91266352d98f49e527f` with all five exact source dependencies pinned.
+- [x] Historical integration CI run [#77](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/41332223051) passed for ServerApp commit `aa65513a04269149ca7cb91266352d98f49e527f` with all five exact source dependencies pinned.
+- [x] ServerApp CI [run #414](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/45565758909) passed on exact development revision `c34b1432952be35fffff651315f186803939b1c3`; its successful steps include the pinned Execution host integration build and contract checks. This verifies the in-process contract fixtures and pinned source combination, not a production listener, repository-backed artifact service, or distributed host.
 - [x] Core contract checks passed 23/23; the Execution/FSM_COS host contract-check executable passed.
 - [ ] Replace the in-memory MicroBundle catalog and fixture role adapter with trusted repository-backed artifacts and a real server role host.
-- [ ] Replace the in-memory catalog and fixture role adapter with trusted repository-backed artifacts and a real server role host.
 
 ---
 
