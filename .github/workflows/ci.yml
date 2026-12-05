@@ -19,7 +19,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: TrentBest/TheSingularityWorkshop.FSM_Execution
-          ref: 850af4c022a9d1372d49c0133512421baae17413
+          ref: feb61fdd0df02fbaff54ed99f7ca2a33ecd3a49c
           path: _deps/FSM_Execution
       - name: Checkout HeadlessAi source required by Execution host transport (pinned)
         uses: actions/checkout@v4
