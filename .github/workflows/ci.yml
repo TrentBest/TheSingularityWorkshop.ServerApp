@@ -15,6 +15,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Checkout Profiles identity contract (pinned)
+        uses: actions/checkout@v4
+        with:
+          repository: TrentBest/TheSingularityWorkshop.Profiles
+          ref: f13d0e79e767b76803dcf3f810416716e7c34c17
+          path: _deps/Profiles
       - name: Checkout FSM_Execution workflow source (pinned)
         uses: actions/checkout@v4
         with:
