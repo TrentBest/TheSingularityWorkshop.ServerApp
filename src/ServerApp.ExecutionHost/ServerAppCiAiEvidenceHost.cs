@@ -39,7 +39,7 @@ public sealed class ServerAppAcceptedCiAiEvidence
 /// <summary>
 /// ServerApp composition root for the authenticated CiAi producer → Execution consumer path.
 /// Notice authentication, mapping lookup, exact artifact retrieval, independent provider
-/// observation, protected workflow trust, and durable v1 packet acceptance are separate gates.
+/// observation, protected workflow trust, and durable current-schema packet acceptance are separate gates.
 /// All network clients, authenticators, and credential providers are host supplied.
 /// </summary>
 public sealed class ServerAppCiAiEvidenceHost
@@ -97,7 +97,7 @@ public sealed class ServerAppCiAiEvidenceHost
     /// <summary>
     /// Accepts the exact producer notice body through request-scoped authentication, validates
     /// it against the persisted dispatch mapping, retrieves and hashes the immutable packet,
-    /// then independently verifies the provider run and protected workflow before accepting V1.
+    /// then independently verifies the provider run and protected workflow before accepting the current packet schema.
     /// </summary>
     public async Task<ServerAppAcceptedCiAiEvidence> AcceptPublishedEvidenceAsync(
         CiAiRequestTaskMappingSnapshot expectedRequest,
