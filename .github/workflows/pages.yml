@@ -47,8 +47,8 @@ jobs:
                   continue
               if "</head>" not in html or "</body>" not in html:
                   raise SystemExit(f"Cannot stamp Jazz Hands into malformed page: {page}")
-              html = html.replace("</head>", style + "\\n</head>", 1)
-              html = html.replace("</body>", mark + "\\n</body>", 1)
+              html = html.replace("</head>", style + "\n</head>", 1)
+              html = html.replace("</body>", mark + "\n</body>", 1)
               page.write_text(html, encoding="utf-8")
           print(f"Jazz Hands verified on {len(pages)} published HTML page(s).")
           PY
