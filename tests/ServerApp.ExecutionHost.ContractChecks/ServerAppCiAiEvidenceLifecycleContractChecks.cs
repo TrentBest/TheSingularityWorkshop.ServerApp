@@ -173,10 +173,10 @@ internal static class ServerAppCiAiEvidenceLifecycleContractChecks
                 attempt.EvidencePayloadSha256 == accepted.PacketSha256 &&
                 attempt.CandidateSha == CandidateSha &&
                 attempt.CiRunId == RunId && attempt.CiRunAttempt == RunAttempt,
-                "durable repair attempt lost exact v1 packet, candidate, or run identity");
+                "durable repair attempt lost exact current-schema packet, candidate, or run identity");
             Assert(result.Events[^1].EvidenceSchema == CiWorkflowEvidencePacket.CurrentSchema &&
                 result.Events[^1].EvidencePayloadSha256 == accepted.PacketSha256,
-                "lifecycle transition was not bound to the exact v1 packet digest");
+                "lifecycle transition was not bound to the exact current-schema packet digest");
             Assert(attempt.HasActionableDiagnostics &&
                 attempt.DiagnosticsFingerprint is { Length: 64 },
                 "actionability was not derived into a stable fingerprint from the trusted required-job failure");
@@ -224,7 +224,7 @@ internal static class ServerAppCiAiEvidenceLifecycleContractChecks
                 "task-success", fixture.LeaseId, request, accepted, TimeSpan.FromHours(4), DecisionAt);
 
             Assert(result.Status == WorkTaskStatus.ReviewReady,
-                "trusted complete successful v1 evidence did not produce ReviewReady");
+                "trusted complete successful current-schema evidence did not produce ReviewReady");
         }
         finally
         {
@@ -372,7 +372,7 @@ internal static class ServerAppCiAiEvidenceLifecycleContractChecks
             CandidateRef, CandidateSha, JobName, "Resolve candidate", "Verify candidate checkout");
         var observed = new CiWorkflowRunEvidenceObservation(
             Repository, WorkflowPath, RunId, RunAttempt,
-            "refs/heads/development", EventSha, "workflow_dispatch", "CI",
+            "refs/heads/development", WorkflowSha, "workflow_dispatch", "CI",
             CiRunStatus.Completed,
             successful && !includeOptionalFailure ? CiRunConclusion.Success : CiRunConclusion.Failure,
             new Uri($"https://github.com/{Repository}/actions/runs/{RunId}"),
