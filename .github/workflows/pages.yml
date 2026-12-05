@@ -7,6 +7,12 @@ on:
       - "site/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
+    inputs:
+      deploy:
+        description: "Explicitly authorize publication of this Pages artifact"
+        required: true
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -29,7 +35,7 @@ jobs:
           path: site
 
   deploy:
-    if: github.ref == 'refs/heads/development'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/development' && inputs.deploy == true
     needs: build
     permissions:
       pages: write
