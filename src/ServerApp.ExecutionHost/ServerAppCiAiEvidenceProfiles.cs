@@ -12,7 +12,7 @@ public static class ServerAppCiAiEvidenceProfiles
     // Receiver-side capability policy for the canonical ciai.workflow-evidence packet.
     // This is not a claim that CiAi currently ships a packet-specific notice enqueuer.
     public const string WorkflowEvidenceCapabilityId = "ciai.workflow-evidence";
-    public const string WorkflowEvidenceCapabilityVersion = "1";
+    public const string WorkflowEvidenceCapabilityVersion = "alpha";
 
     public static CiWorkflowObserverProfile ExecutionDefault { get; } = new(
         id: "execution-fsm-api-probe-v1",
