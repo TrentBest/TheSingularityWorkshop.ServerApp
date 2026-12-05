@@ -81,6 +81,9 @@ public sealed class ServerAppCiAiEvidenceLifecycleCoordinator
         var packetDigest = acceptedEvidence.PacketSha256.ToLowerInvariant();
         var expectedEventSha = runBinding.EventSha ?? mapping.TrustedEventSha ?? mapping.TrustedWorkflowSha;
         var expectedWorkflowRef = mapping.Repository + "/" + mapping.WorkflowPath + "@" + mapping.TrustedWorkflowRef;
+        // These SHA fields intentionally identify different objects: Provenance.WorkflowSha is the
+        // protected workflow-definition revision; ObservedRun.WorkflowSha is GitHub's run head SHA.
+        // For workflow_dispatch that run head is the event commit, not the workflow-definition commit.
         if (!string.Equals(packet.Provenance.Repository, mapping.Repository, StringComparison.OrdinalIgnoreCase) ||
             !string.Equals(packet.Provenance.WorkflowPath, mapping.WorkflowPath, StringComparison.Ordinal) ||
             !string.Equals(packet.Provenance.WorkflowRef, expectedWorkflowRef, StringComparison.Ordinal) ||
@@ -93,7 +96,7 @@ public sealed class ServerAppCiAiEvidenceLifecycleCoordinator
             !string.Equals(packet.ObservedRun.Repository, mapping.Repository, StringComparison.OrdinalIgnoreCase) ||
             !string.Equals(packet.ObservedRun.WorkflowPath, mapping.WorkflowPath, StringComparison.Ordinal) ||
             !string.Equals(packet.ObservedRun.WorkflowRef, mapping.TrustedWorkflowRef, StringComparison.Ordinal) ||
-            !string.Equals(packet.ObservedRun.WorkflowSha, mapping.TrustedWorkflowSha, StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(packet.ObservedRun.WorkflowSha, expectedEventSha, StringComparison.OrdinalIgnoreCase) ||
             !string.Equals(packet.ObservedRun.Event, runBinding.Event, StringComparison.Ordinal) ||
             packet.ObservedRun.RunId != runBinding.RunId ||
             packet.ObservedRun.RunAttempt != runBinding.RunAttempt)
