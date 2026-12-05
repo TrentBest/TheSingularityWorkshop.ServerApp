@@ -12,13 +12,14 @@
     "development",
     "feature/adp-approval-queue-host",
     "feature/adp-oidc-host-auth",
+    "feature/serverapp-operations-control-room-pages",
     "fix/prevent-duplicate-active-role-instances",
     "master",
     "work/candidate-scoped-composition-sessions"
   ],
-  "branch_count": 9,
+  "branch_count": 10,
   "status": "NON-COMPLIANT",
-  "evaluated_at": "2026-12-04T05:12:39Z",
-  "workflow_run": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/47272096170",
-  "triggering_commit": "679f0e288aa863afc181124860260b58932c22b7"
+  "evaluated_at": "2026-12-05T13:19:00Z",
+  "workflow_run": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/47524305018",
+  "triggering_commit": "f1cc3c2d3cddeccbd7a890c4824866d7b90bb203"
 }
