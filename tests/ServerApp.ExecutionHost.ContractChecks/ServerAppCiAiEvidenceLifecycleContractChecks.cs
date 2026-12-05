@@ -372,7 +372,7 @@ internal static class ServerAppCiAiEvidenceLifecycleContractChecks
             CandidateRef, CandidateSha, JobName, "Resolve candidate", "Verify candidate checkout");
         var observed = new CiWorkflowRunEvidenceObservation(
             Repository, WorkflowPath, RunId, RunAttempt,
-            "refs/heads/development", WorkflowSha, "workflow_dispatch", "CI",
+            "refs/heads/development", EventSha, "workflow_dispatch", "CI",
             CiRunStatus.Completed,
             successful && !includeOptionalFailure ? CiRunConclusion.Success : CiRunConclusion.Failure,
             new Uri($"https://github.com/{Repository}/actions/runs/{RunId}"),
