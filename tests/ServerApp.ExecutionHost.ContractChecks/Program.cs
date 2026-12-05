@@ -20,6 +20,7 @@ internal static class Program
     private static async Task RunContractChecks()
     {
         ServerAppCiAiEvidenceLifecycleContractChecks.Run();
+        await ServerAppOidcAuthenticationContractChecks.RunAsync();
         RaWWarDispatchMappingUsesTrustedObserverProfile();
         RepositoryLlmLifecycleContractChecks.Run();
         RepositoryLlmJournalProcessContractChecks.Run();
