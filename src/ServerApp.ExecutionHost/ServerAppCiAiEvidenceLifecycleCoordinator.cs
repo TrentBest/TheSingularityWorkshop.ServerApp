@@ -6,7 +6,7 @@ using TheSingularityWorkshop.Execution;
 namespace ServerApp.ExecutionHost;
 
 /// <summary>
-/// Converts an independently accepted CiAi v1 packet into Execution's durable repair-attempt
+/// Converts an independently accepted current CiAi evidence packet into Execution's durable repair-attempt
 /// record and applies the existing deterministic lifecycle policy. Test-result reports are
 /// deliberately not accepted here: they remain diagnostic context only.
 /// </summary>
@@ -32,7 +32,7 @@ public sealed class ServerAppCiAiEvidenceLifecycleCoordinator
         ReferenceEquals(_tasks, tasks);
 
     /// <summary>
-    /// Applies only the producer-owned, host-revalidated v1 packet. The exact packet digest,
+    /// Applies only the producer-owned, host-revalidated current evidence packet. The exact packet digest,
     /// persisted dispatch mapping, current task lease, candidate, run attempt, and required-check
     /// identity are rebound before the attempt is appended and lifecycle policy is evaluated.
     /// </summary>
@@ -74,7 +74,7 @@ public sealed class ServerAppCiAiEvidenceLifecycleCoordinator
             string.IsNullOrWhiteSpace(acceptedEvidence.PacketSha256) ||
             acceptedEvidence.PacketSha256.Length != 64 ||
             !acceptedEvidence.PacketSha256.All(Uri.IsHexDigit))
-            throw new InvalidDataException("Accepted evidence is not a canonical v1 packet with a valid exact-byte digest.");
+            throw new InvalidDataException("Accepted evidence is not a canonical current evidence packet with a valid exact-byte digest.");
         // The acceptance consumer supplies the digest of the exact retrieved bytes. Do not
         // recompute it from the rehydrated object: host trust re-evaluation can normalize
         // the in-memory representation without changing the immutable accepted-byte identity.
@@ -93,7 +93,7 @@ public sealed class ServerAppCiAiEvidenceLifecycleCoordinator
             !string.Equals(packet.ObservedRun.Repository, mapping.Repository, StringComparison.OrdinalIgnoreCase) ||
             !string.Equals(packet.ObservedRun.WorkflowPath, mapping.WorkflowPath, StringComparison.Ordinal) ||
             !string.Equals(packet.ObservedRun.WorkflowRef, mapping.TrustedWorkflowRef, StringComparison.Ordinal) ||
-            !string.Equals(packet.ObservedRun.WorkflowSha, expectedEventSha, StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(packet.ObservedRun.WorkflowSha, mapping.TrustedWorkflowSha, StringComparison.OrdinalIgnoreCase) ||
             !string.Equals(packet.ObservedRun.Event, runBinding.Event, StringComparison.Ordinal) ||
             packet.ObservedRun.RunId != runBinding.RunId ||
             packet.ObservedRun.RunAttempt != runBinding.RunAttempt)
@@ -149,7 +149,7 @@ public sealed class ServerAppCiAiEvidenceLifecycleCoordinator
             throw new UnauthorizedAccessException("Candidate ref is not a branch ref.");
         var candidateBranch = mapping.CandidateRef[branchPrefix.Length..];
 
-        // These decision fields come only from the trusted CiAi v1 packet. No test-results
+        // These decision fields come only from the trusted current CiAi evidence packet. No test-results
         // report, model output, serialized notice boolean, or caller-supplied verdict is used.
         var attempt = new WorkTaskRepairAttempt(
             WorkTaskRepairAttempt.CurrentSchemaVersion,
