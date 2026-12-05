@@ -19,7 +19,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: TrentBest/TheSingularityWorkshop.FSM_Execution
-          ref: feb61fdd0df02fbaff54ed99f7ca2a33ecd3a49c
+          ref: 9e24e3d69763c2fd5d17676f1f1ac04a7b113a8f
           path: _deps/FSM_Execution
       - name: Checkout HeadlessAi source required by Execution host transport (pinned)
         uses: actions/checkout@v4
@@ -37,7 +37,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: TrentBest/TheSingularityWorkshop.CiAi
-          ref: 9a326aa622173ec452893c76787595787b9d1693
+          ref: bd4b04857ef4485a99472a74dd3c5cc05ab83015
           path: _deps/FSM_Execution/dependencies/CiAi
           submodules: recursive
       - name: Checkout FSM_COS source (pinned)
