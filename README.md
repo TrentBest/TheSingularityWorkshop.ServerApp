@@ -42,6 +42,8 @@ See [Architecture](docs/ARCHITECTURE.md) and [Founding Fleet Notes](docs/SERVER_
 
 ## 🟢 04 — Fleet and Competitive Ladder Labs
 
+Enter the [Operations Control Room](https://trentbest.github.io/TheSingularityWorkshop.ServerApp/operations/) to inspect the host boundary, current evidence gates, human approval authority, and the limits of the current integration. It is an engineering-status surface, not a live production console.
+
 Enter the interactive [ServerApp Fleet Lab](https://trentbest.github.io/TheSingularityWorkshop.ServerApp/). Experiment with host counts, CPU and memory budgets, workload profiles, and first-fit placement. The browser simulation is illustrative; it does not connect to or provision real hosts.
 
 The [Competitive Ladder Lab](https://trentbest.github.io/TheSingularityWorkshop.ServerApp/competitive-ladder/) demonstrates the StarCraft II competition model: formats, creator-owned bot identities, immutable builds, and 1v1 admission. It is a static simulation, not a live ladder or game-session host. The current source-backed implementation and CI evidence are documented in [Competitive Ladder Composition](docs/COMPETITIVE_LADDER_COMPOSITION.md).
