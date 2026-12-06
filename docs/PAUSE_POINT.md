@@ -5,7 +5,7 @@
 
 ## Current checkpoint — 2026-12-06
 
-- Current `development` tip after documentation-only alignment commits: `ffdd346e97be58d20580504830bd983aa77b197a`.
+- Development tip used for the branch-comparison snapshot: `ffdd346e97be58d20580504830bd983aa77b197a`.
 - [ServerApp CI #816](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/47688417872) passed all 20 substantive job steps on preceding source revision `4d6f6f67cd8fd3945b58858db187d0a7d9f68308`: pinned source checkouts, Core/CLI, Economy, DataWarehouse, MachineReport, Execution host builds, and Core/DataWarehouse/file-store/Execution contract checks. Commits through the current tip above are documentation-only.
 - [Sith Policy #632](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/47688417883) failed because seven branches remain rather than exactly `development` + `master`. The five noncanonical refs are `feature/adp-approval-queue-host`, `feature/adp-oidc-host-auth`, `feature/serverapp-operations-control-room-pages`, `fix/prevent-duplicate-active-role-instances`, and `work/candidate-scoped-composition-sessions`. Preserve them for selective reconciliation; the owner controls deletion.
 - The current domain and capability/evidence map is [ServerApp Domain Charter](SERVERAPP_DOMAIN_CHARTER.md). ServerApp's host responsibility is operations, persistence, and governance of approved server roles and remote-compute sessions. FSM_COS still owns composition; FSM_Execution still owns workflow execution.
