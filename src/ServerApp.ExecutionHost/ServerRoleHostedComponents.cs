@@ -62,10 +62,7 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
         RuntimeAssembly assembly,
         CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(manifest);
-        ArgumentNullException.ThrowIfNull(assembly);
-        if (!string.Equals(manifest.RoleId, RoleId, StringComparison.Ordinal))
-            throw new InvalidOperationException($"Adapter '{RoleId}' cannot host role '{manifest.RoleId}'.");
+        ValidateLifecycleArguments(manifest, assembly);
 
         var context = new ServerRoleHostedComponentContext(manifest, assembly);
         var component = _factory.Create(context)
@@ -116,6 +113,7 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
         RuntimeAssembly assembly,
         CancellationToken cancellationToken)
     {
+        ValidateLifecycleArguments(manifest, assembly);
         if (!_active.TryGetValue(manifest.InstanceId, out var active))
             return new RoleLifecycleResult(true, "No active hosted component remains for this instance.");
 
@@ -157,6 +155,7 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
         RuntimeAssembly assembly,
         CancellationToken cancellationToken)
     {
+        ValidateLifecycleArguments(manifest, assembly);
         if (!_active.TryGetValue(manifest.InstanceId, out var active))
             return new RoleLifecycleResult(true, "No active hosted component remains for this instance.");
 
@@ -226,6 +225,14 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
         {
             active.Gate.Release();
         }
+    }
+
+    private void ValidateLifecycleArguments(ServerRoleManifest manifest, RuntimeAssembly assembly)
+    {
+        ArgumentNullException.ThrowIfNull(manifest);
+        ArgumentNullException.ThrowIfNull(assembly);
+        if (!string.Equals(manifest.RoleId, RoleId, StringComparison.Ordinal))
+            throw new InvalidOperationException($"Adapter '{RoleId}' cannot operate on role '{manifest.RoleId}'.");
     }
 
     private async ValueTask CleanupFailedStartAsync(string instanceId, ActiveComponent active)
