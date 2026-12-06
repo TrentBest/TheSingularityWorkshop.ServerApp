@@ -119,19 +119,19 @@
  ];
  let timer=null,index=0;
  function stop(){if(timer){clearInterval(timer);timer=null;}}
- function close(){stop();panel.hidden=true;document.body.style.overflow="";}
+ function close(){stop();panel.hidden=true;document.body.style.overflow="";replayTop.focus();}
  function show(i){
   index=i;const b=beats[i];step.textContent=b[0];title.innerHTML=b[1];copy.textContent=b[2];kicker.textContent="SERVERAPP · "+b[3];progress.style.width=((i+1)/beats.length*100)+"%";
   enter.hidden=i!==beats.length-1;
  }
  function start(){
-  stop();panel.hidden=false;document.body.style.overflow="hidden";enter.hidden=true;skip.hidden=false;replay.hidden=false;
+  stop();panel.hidden=false;document.body.style.overflow="hidden";enter.hidden=true;skip.hidden=false;replay.hidden=false;skip.focus();
   show(0);
   if(!reduced){timer=setInterval(()=>{if(index<beats.length-1)show(index+1);else{stop();enter.hidden=false;}},4600);}
   else {show(4);step.textContent="STATIC INTRODUCTION · REDUCED MOTION";title.innerHTML="ServerApp is the <em>host operations boundary.</em>";copy.textContent="Explore how approved intent becomes a bounded, composed, and governed server role. The sequence is summarized below; no motion or audio is required.";enter.hidden=false;}
  }
  skip.addEventListener("click",close);enter.addEventListener("click",close);replay.addEventListener("click",start);replayTop.addEventListener("click",start);
- document.addEventListener("keydown",e=>{if(!panel.hidden&&e.key==="Escape")close();});
+ document.addEventListener("keydown",e=>{if(panel.hidden)return;if(e.key==="Escape"){close();return;}if(e.key==="Tab"){const visible=[skip,replay,enter].filter(x=>!x.hidden);const first=visible[0],last=visible[visible.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}});
  start();
 })();
 </script>
