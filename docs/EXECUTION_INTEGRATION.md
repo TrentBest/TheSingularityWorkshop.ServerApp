@@ -168,7 +168,7 @@ The adapter tracks component stop confirmation separately from disposal. If stop
 
 Contract checks cover duplicate active-instance admission, reservation retention through failed stop, release only after confirmed stop, explicit readiness, readiness timeout, startup failure, cancellation during readiness, drain timeout/retry, and stop timeout/retry.
 
-**Evidence status:** lifecycle source and contract checks have been selectively ported from PR #23 to `development`. Exact-head CI remains pending for the expanded development tip; do not describe this slice as CI-verified until that run completes. The adapter is in-process and uses deterministic fixtures; it does not provide OS child-process supervision, durable restart/reconciliation, arbitrary bundle unloading, or production role hosting.
+**Evidence status:** lifecycle source and contract checks have been selectively ported from PR #23 to `development`. Exact-head ServerApp CI [#868](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/47694363637) passed at `9229ca4378c247b35587b0be5758f1a10e8eb8c6`; current development-tip CI [#873](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/47700270146) also passed at `344d4eb8ea014032edf85cd146a69e7b234d575d`. These verify the in-process contract checks, including identity validation across Start/Drain/Stop. The adapter remains in-process and uses deterministic fixtures; it does not provide OS child-process supervision, durable restart/reconciliation, arbitrary bundle unloading, or production role hosting.
 
 ## 7. Non-goals of the first proof
 
