@@ -1,6 +1,6 @@
 # ServerApp Repository Experience Brief
 
-<badge>Draft — owner review pending</badge>
+**Draft — owner review pending**
 
 This brief is a technical/story coordination draft. It is not approval to publish the Operations Control Room or to claim live fleet behavior.
 
