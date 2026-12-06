@@ -123,6 +123,7 @@ The diagnostic adapter and composed role adapters are in-process fixtures; the c
 ## 🟪 07 — Documentation and next steps
 
 - [ServerApp Domain Charter](docs/SERVERAPP_DOMAIN_CHARTER.md) — host responsibilities, cross-repository handoffs, capability maturity, and evidence matrix.
+- [ServerApp Experience Brief](docs/SERVERAPP_EXPERIENCE_BRIEF.md) — draft StoryBuilder coordination brief; owner review and visual acceptance are pending.
 - [Architecture](docs/ARCHITECTURE.md) — system boundaries, server roles, provisioning model, and proof sequence.
 - [Deterministic Simulation Message Fabric](docs/SIMULATION_MESSAGE_FABRIC.md) — the first in-process message transport contract, ordering, expiry, duplicate handling, evidence, and limits.
 - [Execution Integration Boundary](docs/EXECUTION_INTEGRATION.md) — selected execution ownership, actual source contracts, and the first integration proof.
