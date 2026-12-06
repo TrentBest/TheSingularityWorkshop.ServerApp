@@ -5,7 +5,7 @@
 
 ## Mission
 
-You are helping establish ServerApp. Treat this repository as an active product/domain, not as a generic ASP.NET template. Read this file and the linked architecture/documentation before changing boundaries. The owner is available to resolve product decisions; do not turn unknown requirements into silently assumed contracts.
+You are helping establish ServerApp. Treat this repository as an active product/domain, not as a generic ASP.NET template. ServerApp's domain is host-side operations, persistence, and governance of approved server roles and remote-compute sessions. Read the [ServerApp Domain Charter](docs/SERVERAPP_DOMAIN_CHARTER.md), this file, and the linked architecture/documentation before changing boundaries. The owner is available to resolve product decisions; do not turn unknown requirements into silently assumed contracts.
 
 ## Branch policy — mandatory
 
@@ -31,7 +31,7 @@ Use the neighboring Workshop hosts as references, not as permission to copy thei
 - [FSM_COS](https://github.com/TrentBest/TheSingularityWorkshop.FSM_COS) owns runtime composition: it resolves and validates a host-supplied MicroBundle catalog, composes dependency order, performs bounded arbitration, and returns a `RuntimeAssembly`. The host owns application execution, lifecycle, UI, and presentation.
 - [AnyApp](https://github.com/TrentBest/AnyApp) is the desktop host manifestation.
 - [WebApp](https://github.com/TrentBest/TheSingularityWorkshop.WebApp) is the browser-facing host manifestation and must remain independently usable without desktop AnyApp.
-- ServerApp's exact server-host responsibilities must be established in [Architecture](docs/ARCHITECTURE.md) before implementation hardens them into contracts.
+- [ServerApp](docs/SERVERAPP_DOMAIN_CHARTER.md) owns host-side provisioning, policy, persistence, operational role lifecycle, and bounded routing. Its [Architecture](docs/ARCHITECTURE.md) defines the current model and its evidence limits. ServerApp coordinates FSM_COS composition and FSM_Execution workflow execution; it does not replace either system.
 
 Do not make ServerApp a second FSM_COS, invent a competing Experience lifecycle, or assume WebApp must proxy through a desktop process. Keep server-only concerns separate from shared application semantics and presentation.
 
@@ -44,7 +44,7 @@ Do not make ServerApp a second FSM_COS, invent a competing Experience lifecycle,
 
 ## Before starting a task
 
-1. Read [Architecture](docs/ARCHITECTURE.md) and [Documentation Index](DOCUMENTATION_INDEX.md).
+1. Read the [ServerApp Domain Charter](docs/SERVERAPP_DOMAIN_CHARTER.md), [Architecture](docs/ARCHITECTURE.md), and [Documentation Index](DOCUMENTATION_INDEX.md).
 2. Inspect current `development` and `master` heads and relevant CI state.
 3. Identify the smallest implementation slice and its verification evidence.
 4. Update theory, contracts, tests, and status documentation with the implementation.
