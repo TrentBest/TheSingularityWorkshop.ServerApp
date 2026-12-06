@@ -85,7 +85,7 @@ The contract-check executable uses no third-party test packages. It checks succe
 
 ## Status and next contract decisions
 
-**Source-added; the latest verified CI run covers the prior dependency-readiness slice.** The new batch planner and its contract checks are awaiting their own CI run. This remains a local planning proof, not a production manifest contract.
+**Source-implemented / CI-verified bounded local planning proof.** ServerApp CI [#876](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/47704739568) passed at development revision `84c950e3e177b589c84fb19ecd8a027639dc606c`, including the Core contract-check project containing the batch planner checks. This remains an in-process planning contract, not a production manifest, distributed scheduler, or hardware reservation system.
 
 The current dependency contract treats each dependency as a server instance ID. In batch planning, dependencies must resolve to another manifest in the batch or to an instance explicitly supplied as already Ready. The planner is not yet wired to adapter activation; that integration must preserve failure propagation and cancellation semantics. Remaining design steps include dependency lifecycle behavior when a prerequisite becomes unhealthy, resource units/limits and actual reservation, manifest provenance/signature and authorization, durable idempotency/reconciliation, adapter lifecycle and health, and the separation between requested capacity and measured capacity. Distributed placement should wait until the local lifecycle contract is stable.
 
