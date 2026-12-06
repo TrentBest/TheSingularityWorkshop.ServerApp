@@ -4,6 +4,7 @@
 # ServerApp Documentation
 
 - [Fleet Observatory](https://trentbest.github.io/TheSingularityWorkshop.ServerApp/) — static evidence and architecture surface; not a live fleet dashboard.
+- [ServerApp Domain Charter](docs/SERVERAPP_DOMAIN_CHARTER.md) — domain ownership, cross-repository boundaries, maturity vocabulary, and current capability/evidence matrix.
 - [README](README.md) — project orientation and current maturity.
 - [Architecture](docs/ARCHITECTURE.md) — system boundaries, server-role taxonomy, manifest-driven provisioning, and proof sequence.
 - [Deterministic Simulation Message Fabric](docs/SIMULATION_MESSAGE_FABRIC.md) — in-process message ordering, expiry, duplicate handling, failure isolation, evidence, and limits.
