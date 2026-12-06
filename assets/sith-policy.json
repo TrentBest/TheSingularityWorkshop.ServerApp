@@ -6,8 +6,6 @@
     "master"
   ],
   "actual_branches": [
-    "chore/replace-foundry-with-execution",
-    "chore/replace-foundry-with-execution-rebased",
     "development",
     "feature/adp-approval-queue-host",
     "feature/adp-oidc-host-auth",
@@ -16,9 +14,9 @@
     "master",
     "work/candidate-scoped-composition-sessions"
   ],
-  "branch_count": 9,
+  "branch_count": 7,
   "status": "NON-COMPLIANT",
-  "evaluated_at": "2026-12-06T07:43:53Z",
-  "workflow_run": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/47624259239",
-  "triggering_commit": "090be2fc470c3b8b908067dccfa253156fe405ab"
+  "evaluated_at": "2026-12-06T07:44:29Z",
+  "workflow_run": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/47624298279",
+  "triggering_commit": "a9235f470b5761245ceb7984b400162292f50181"
 }
