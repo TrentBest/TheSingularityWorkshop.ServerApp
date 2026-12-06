@@ -29,8 +29,9 @@ This brief is a technical/story coordination draft. It is not approval to publis
 | Identity | ServerApp identity and the operations / persistence / governance purpose appear | Make the repository's role memorable and precise | Factual statement |
 | Invitation | The visitor opens the Operations Control Room panels, then follows source/test evidence or enters the Fleet Lab | Hand control to the visitor | Operations scene is a draft Pages candidate; Fleet Lab is an illustrative browser simulation |
 
-- **Skip:** Not implemented in the current Operations Control Room candidate; required before an opening is accepted.
-- **Replay:** Not implemented in the current candidate; required before an opening is accepted.
+- **Skip:** Implemented in the source opening overlay; available immediately and also closes the sequence with Escape.
+- **Replay:** Implemented in the overlay and as a persistent `Replay opening` control in the Operations header.
+- **Motion/accessibility:** Reduced-motion users receive a static summary instead of timed progression. The overlay traps keyboard focus while open and restores focus to the replay control when dismissed. Browser verification remains pending.
 - **Sound-off equivalent:** The intended opening must be fully understandable without audio; no voice or sound is required.
 - **Captions / transcript:** If voice is later added, captions/transcript must carry all essential information.
 - **Reduced-motion behavior:** The page CSS disables animation and transitions under `prefers-reduced-motion`; browser behavior still needs verification before cinematic acceptance.
@@ -47,10 +48,10 @@ This brief is a technical/story coordination draft. It is not approval to publis
 ### Shared interaction checks
 
 - [ ] Status, evidence, and source links are reachable without animation.
-- [ ] Keyboard navigation and visible focus are verified.
+- [ ] Keyboard focus containment, restoration, and visible focus are browser-verified.
 - [ ] Narrow-screen and touch behavior are verified.
 - [ ] Wide/short viewport and browser zoom behavior are verified.
-- [ ] Reduced-motion behavior is verified.
+- [ ] Reduced-motion static-summary behavior is browser-verified.
 - [ ] Any simulated topology or placement is labelled illustrative/simulated.
 - [ ] Decorative overlays do not intercept controls.
 
@@ -64,7 +65,7 @@ This brief is a technical/story coordination draft. It is not approval to publis
 | Graceful role drain/stop and in-process hosted component | Source-implemented; exact-head CI pending at `c40c9490d14f3f78709895456a8902c9efb44e16` | `src/ServerApp.ExecutionHost/ServerRoleLifecycle.cs`, `ServerRoleHostedComponents.cs`, `ExecutionComposedProvisioningHost.cs` | New lifecycle contract tests are running in the next exact-head ServerApp CI run | `c40c9490d14f3f78709895456a8902c9efb44e16` |
 | Durable bot-build registry store | Source-implemented / CI-verified contract | `src/ServerApp.FileStore`, `src/ServerApp.DataWarehouse` | File-store and DataWarehouse contract checks in [ServerApp CI #816](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/47688417872) | `4d6f6f67cd8fd3945b58858db187d0a7d9f68308` |
 | Fleet placement map and workload sliders | Simulated / illustrative | Current Fleet Lab Pages artifact | Browser simulation; no real host connection or provisioning | Not a live runtime revision |
-| Operations Control Room scene | Source-implemented on development; current development Pages artifact validation pending | `site/operations/index.html` plus Fleet Lab and Competitive Ladder cross-links; selectively ported from PR #28 | Original PR head `929d66835a89eae70c14f0f13a85faab869e50c1` passed CI and Pages artifact build. Development Pages build is pending after the selective port; deployment remains gated by explicit manual dispatch. | `c13583ca45b17dfa6d28810bbeec3c618a57306f` |
+| Operations Control Room scene and opening sequence | Source-implemented on development; current development Pages artifact validation pending | `site/operations/index.html`, Fleet Lab and Competitive Ladder cross-links; selectively ported from PR #28 | Includes a silent five-beat introduction, Skip/Replay, reduced-motion static summary, keyboard focus containment, and explicit simulation disclaimer. Original PR head `929d66835a89eae70c14f0f13a85faab869e50c1` passed its own CI and Pages artifact build; that does not validate the later development port. Current development Pages artifact validation remains pending after the port and opening changes; deployment remains gated by explicit manual dispatch. | `a6ea58ad70e9b54d8b871c2610b005c118c58e95` |
 | Live fleet topology, remote host health, authenticated operations, distributed routing | Planned / unverified | No production host/listener currently established | No live operational evidence | None |
 
 Keep these separate:
@@ -87,7 +88,7 @@ Keep these separate:
 
 - **Build status source:** [ServerApp CI workflow](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/workflows/ci.yml); current development run #816 is green for SHA `4d6f6f67cd8fd3945b58858db187d0a7d9f68308`.
 - **Test status source:** Core, DataWarehouse, file-store, and Execution host contract checks in the same CI run.
-- **Pages artifact / workflow evidence:** PR #28's original exact-head Pages build passed. The page is now on development; the current development Pages artifact build is pending, and deployment remains gated by explicit manual dispatch. The page is not published.
+- **Pages artifact / workflow evidence:** PR #28's original exact-head Pages build passed, but the development port and opening sequence require their own artifact validation. The current development Pages artifact build is pending; deployment remains gated by explicit manual dispatch. The page is not published.
 - **Known limitations:** No production listener, live telemetry, remote process supervision, distributed broker/scheduler, live OIDC exchange, or production role fleet. The Operations page has not yet received browser-rendered wide/short, zoomed, and mobile validation.
 - **Next meaningful action for the visitor:** Inspect the deterministic Fleet Lab, then inspect source, tests, and the domain charter to see which host capabilities are real today.
 - **Related repository handoffs and why they matter:** FSM_COS composes; FSM_Execution executes workflows; DataWarehouse supplies hot data structures; CiAi owns CI evidence and governed development/deployment; StoryBuilder coordinates the shared visitor journey. These are ownership relationships, not all proven live runtime integrations.
@@ -95,7 +96,7 @@ Keep these separate:
 ## Acceptance record
 
 - [ ] Opening explains this repository's actual purpose.
-- [ ] Skip and Replay are available.
+- [x] Skip and Replay controls are implemented; browser interaction verification remains open.
 - [ ] Essential meaning survives sound-off and reduced-motion settings.
 - [ ] Navigation model is introduced before required interaction.
 - [ ] Controls behave as described, or prototype status is explicit.
