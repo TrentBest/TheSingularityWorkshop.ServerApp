@@ -59,7 +59,7 @@ Use these terms at the point of each claim:
 
 ## 5. Current capability and evidence matrix
 
-Current development tip after documentation-only alignment commits: `ffdd346e97be58d20580504830bd983aa77b197a`. The latest complete code/contract validation is ServerApp CI [#816](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/47688417872) on source revision `4d6f6f67cd8fd3945b58858db187d0a7d9f68308`; all intervening commits through the tip above are documentation-only. Run #816 passed its complete build-and-contract-check job, including pinned source checkouts, Core/CLI, Economy, DataWarehouse, MachineReport, Execution host, Core checks, DataWarehouse checks, file-store durability checks, and Execution host checks. This is CI evidence for that source revision, not a production-host claim.
+Branch comparisons in this matrix use development revision `ffdd346e97be58d20580504830bd983aa77b197a` (the comparison snapshot before the final documentation-only follow-ups). The latest complete code/contract validation is ServerApp CI [#816](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/47688417872) on source revision `4d6f6f67cd8fd3945b58858db187d0a7d9f68308`; all intervening commits through the tip above are documentation-only. Run #816 passed its complete build-and-contract-check job, including pinned source checkouts, Core/CLI, Economy, DataWarehouse, MachineReport, Execution host, Core checks, DataWarehouse checks, file-store durability checks, and Execution host checks. This is CI evidence for that source revision, not a production-host claim.
 
 | Capability | Current maturity | Source / contract evidence | Boundary still open |
 |---|---|---|---|
