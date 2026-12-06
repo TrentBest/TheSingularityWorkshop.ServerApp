@@ -4,9 +4,9 @@
 # ✳️ 00 ServerApp
 
 [![Sith Policy](assets/sith-policy.svg)](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/workflows/sith-policy.yml)
-**ServerApp is the Workshop's manifest-driven server fleet and host platform.** Its direction is to provision distinct server roles from validated manifests, place them on suitable hardware, and scale them according to measured demand.
+**ServerApp is the Workshop's host platform for the operations, persistence, and governance of approved server roles and remote-compute sessions.** Its intended boundary validates bounded role intent, plans dependencies and capacity, coordinates composition and workflow execution through FSM_COS and FSM_Execution, and owns host-side policy, persistence, and operational control.
 
-This repository is in its architecture and bootstrap stage. The fleet model is captured as founding product direction; it is not yet a production server platform. Source-backed local provisioning, host workflow composition, a durable bot-build registry, and a game-neutral match-session lifecycle coordinator are implemented as bounded slices. No public endpoint, authentication service, distributed scheduler, or production deployment workflow is claimed here.
+The current development source contains bounded, CI-verified slices: local manifest provisioning and in-memory placement; Execution → FSM_COS → role-adapter composition; a database-free file store for the bot-build registry; deterministic in-process simulation messaging and hosted demonstrations; and game-neutral competition/session contracts. These are not a production fleet platform. Graceful role lifecycle work (PR #23), ADP approval/OIDC host integration (PR #24), and the Operations Control Room Pages experience (PR #28) remain draft candidates outside `development`. No production listener, live identity provider, distributed scheduler/broker, remote process supervisor, or deployed service is claimed. See the [ServerApp Domain Charter](docs/SERVERAPP_DOMAIN_CHARTER.md) for the ownership map, maturity matrix, and exact evidence boundaries.
 
 This document follows the Workshop's [Documentation Standard](https://github.com/TrentBest/TheSingularityWorkshop.FSM_COS/blob/master/DOCUMENTATION_STANDARD.md). See [Agent Onboarding](AGENTS.md) before contributing.
 
@@ -30,7 +30,7 @@ These roles have different security, state, scaling, and resource requirements. 
 | FSM_API | State/context and process-group execution primitives. |
 | AnyApp | Desktop host and presentation. |
 | WebApp | Browser-facing host and presentation. |
-| ServerApp | Server-role provisioning, hosting, fleet operations, and bounded routing. |
+| ServerApp | Host-side provisioning, policy, persistence, role operations, and bounded routing; see the domain charter for maturity boundaries. |
 | Execution | Owns provisioning workflow execution and lifecycle; the composed ServerApp workflow runs FSM_COS composition and role activation as registered steps. |
 | Renderer | Visual output representation and potential reduction of server computation/traffic. |
 | Domains | External identity/facade and policy for Experiences. |
@@ -122,6 +122,7 @@ The diagnostic adapter and composed role adapters are in-process fixtures; the c
 
 ## 🟪 07 — Documentation and next steps
 
+- [ServerApp Domain Charter](docs/SERVERAPP_DOMAIN_CHARTER.md) — host responsibilities, cross-repository handoffs, capability maturity, and evidence matrix.
 - [Architecture](docs/ARCHITECTURE.md) — system boundaries, server roles, provisioning model, and proof sequence.
 - [Deterministic Simulation Message Fabric](docs/SIMULATION_MESSAGE_FABRIC.md) — the first in-process message transport contract, ordering, expiry, duplicate handling, evidence, and limits.
 - [Execution Integration Boundary](docs/EXECUTION_INTEGRATION.md) — selected execution ownership, actual source contracts, and the first integration proof.
