@@ -144,6 +144,32 @@ The observer is optional. Observer exceptions are swallowed and cannot change pr
 
 Contract checks verify RunId correlation, monotonic sequence, exact loaded bundle identity, the role-adapter invocation boundary, and the absence of fabricated per-bundle invocation events.
 
+## 8. Active role lifetime and graceful stop
+
+Provisioning success and role lifetime are separate concerns. Execution workflow success means the registered role adapter confirmed readiness; it does not mean the role has stopped. A lifecycle-capable role therefore retains its `InstanceId` reservation after the provisioning workflow completes.
+
+The host recognizes an optional `IServerRoleLifecycleAdapter` capability for roles that support explicit drain and stop. Its state sequence is:
+
+```text
+Running → Draining → Drained → Stopping → Stopped
+```
+
+- `DrainRoleAsync(runId)` asks the role adapter to stop accepting new work and wait for in-flight work.
+- `StopRoleAsync(runId)` drains first when necessary, then requires an explicit successful stop result.
+- A failed drain returns to `Running`; a failed stop remains `Drained` and can be retried.
+- The runtime assembly and instance reservation remain held until stop is confirmed.
+- Only after confirmation does the host remove the FSM_COS registry entry, clear its retained assembly reference, and release the instance reservation.
+- Host disposal attempts to stop active roles that implement the lifecycle contract.
+- Non-lifecycle adapters do not receive an invented stop operation; their successful reservations remain held for the lifetime of the host.
+
+The reusable `InProcessServerRoleRuntimeAdapter` hosts only one pre-registered `IServerRoleHostedComponentFactory` for its exact `RoleId`. Client manifests cannot select factories, CLR types, assembly paths, shell commands, or downloaded executable code. Components receive a host-created context with the validated manifest and live `RuntimeAssembly`. Startup requires an explicit readiness signal and a configured deadline; drain and stop have bounded deadlines (30 seconds by default).
+
+The adapter tracks component stop confirmation separately from disposal. If stop succeeds but disposal fails, retry attempts disposal without stopping the component a second time. Startup failure/cancellation also runs bounded cleanup; if cleanup cannot be confirmed, the host retains the lifecycle and instance reservation so cleanup can be retried.
+
+Contract checks cover duplicate active-instance admission, reservation retention through failed stop, release only after confirmed stop, explicit readiness, readiness timeout, startup failure, cancellation during readiness, drain timeout/retry, and stop timeout/retry.
+
+**Evidence status:** lifecycle source and contract checks have been selectively ported from PR #23 to `development`. Exact-head CI is pending for source commit `c40c9490d14f3f78709895456a8902c9efb44e16`; do not describe this slice as CI-verified until that run completes. The adapter is in-process and uses deterministic fixtures; it does not provide OS child-process supervision, durable restart/reconciliation, arbitrary bundle unloading, or production role hosting.
+
 ## 7. Non-goals of the first proof
 
 The current proof does not establish a distributed queue, durable cross-process workflow store, remote command execution, production server listener, repository-backed artifact acquisition, content-hash verification, arbitrary assembly loading, hardware reservation, GPU-aware placement, multi-host scheduling, live health monitoring, role stop/unload, migration, or production deployment. FSM_COS's current catalog is an in-process resolution contract; it does not download or verify artifact bytes. A future repository adapter must preserve BundleId + Version + ContentHash and prove retrieval, verification, and materialization separately before composition.
