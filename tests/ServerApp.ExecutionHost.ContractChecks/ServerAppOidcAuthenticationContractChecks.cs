@@ -81,6 +81,12 @@ internal static class ServerAppOidcAuthenticationContractChecks
             "OIDC registration did not register the durable Profiles binding store.");
         Assert(provider.GetRequiredService<HumanApprovalQueueHost>() is not null,
             "ADP host registration did not create the durable human approval queue.");
+        Assert(provider.GetRequiredService<IHttpContextAccessor>() is not null,
+            "ADP host registration did not provide request-scoped HttpContext access.");
+        Assert(provider.GetRequiredService<ICiAiArtifactNoticeAuthenticator>() is ServerAppOidcCiAiArtifactNoticeAuthenticator,
+            "ADP host registration did not bind artifact-notice authentication to the OIDC producer validator.");
+        Assert(provider.GetRequiredService<IHumanApprovalQueueAuthorizer>() is ServerAppOidcHumanApprovalQueueAuthorizer,
+            "ADP host registration did not bind approval authorization to the OIDC/Profile authorizer.");
         Assert(services.Any(descriptor => descriptor.ServiceType == typeof(ServerAppCiAiEvidenceHost)),
             "ADP host registration did not register the evidence consumer composition root.");
     }
