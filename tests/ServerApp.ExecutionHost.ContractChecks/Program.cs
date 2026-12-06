@@ -303,6 +303,24 @@ internal static class Program
             "the in-process component should become Ready only after its explicit readiness task completes");
         Assert(component.StartCount == 1 && component.ReadinessWaitCount == 1,
             "the adapter must start the component and await its readiness signal");
+
+        var assembly = host.GetRuntimeAssembly(submission.RunId)
+            ?? throw new InvalidOperationException("The ready role must retain its runtime assembly.");
+        var wrongRoleRejected = false;
+        try
+        {
+            await adapter.DrainAsync(
+                CreateManifest("instance-hosted", "contract.other"),
+                assembly,
+                CancellationToken.None);
+        }
+        catch (InvalidOperationException)
+        {
+            wrongRoleRejected = true;
+        }
+        Assert(wrongRoleRejected,
+            "the hosted adapter must reject a lifecycle request whose manifest RoleId does not match its host-registered factory");
+
         await host.DrainRoleAsync(submission.RunId);
         await host.StopRoleAsync(submission.RunId);
         Assert(component.DrainCount == 1 && component.StopCount == 1 && component.DisposeCount == 1,
