@@ -164,9 +164,30 @@ A dependency-free contract-check executable is under `tests/ServerApp.ContractCh
 
 This is only an in-memory placement calculation. It does not reserve hardware, mutate host records, provision infrastructure, schedule distributed workloads, or account for GPU, network, storage, tenancy isolation, locality, or migration cost. Those signals belong in later measured scheduling contracts.
 
+### 8.2 Composed-role lifecycle and in-process hosted component
+
+The Execution-composed host now retains the `InstanceId` reservation and live `RuntimeAssembly` after provisioning succeeds. Provisioning readiness and role lifetime are separate: a successful workflow does not release the role or its reservation.
+
+Lifecycle-capable adapters implement `IServerRoleLifecycleAdapter` and expose an explicit sequence:
+
+```text
+Running → Draining → Drained → Stopping → Stopped
+```
+
+- Drain stops admission of new role work and waits for the adapter's drain contract.
+- Stop drains first when necessary and requires an explicit successful stop result.
+- A failed drain returns to Running; a failed stop remains Drained and can be retried.
+- The assembly and instance reservation remain held until stop is confirmed.
+- Only after confirmation does the host remove FSM_COS registry metadata and release the pending instance reservation.
+- Adapters without the lifecycle capability do not receive an invented stop operation.
+
+The first reusable adapter, `InProcessServerRoleRuntimeAdapter`, accepts exactly one host-registered `IServerRoleHostedComponentFactory` for its `RoleId`. Components are precompiled and run in the ServerApp process. Startup requires an explicit readiness signal and configured deadline; drain and stop are bounded (30 seconds by default). Startup failure and cancellation trigger cleanup; failed cleanup retains the lifecycle handle and reservation for retry. Stop confirmation is tracked separately from disposal so a disposal retry does not stop the component twice.
+
+This is not OS child-process supervision, durable active-role recovery, arbitrary downloaded assembly loading, or a production listener. The active-component registry is in memory and does not survive host restart. The exact-head lifecycle contract suite must pass before this slice is described as CI-verified. See [Execution Integration Boundary](EXECUTION_INTEGRATION.md) and [ServerApp Domain Charter](SERVERAPP_DOMAIN_CHARTER.md).
+
 ## 9. Maturity and open engineering questions
 
-Current status: **architecture bootstrap with a source-pinned Execution → FSM_COS → role-adapter workflow**. Local manifest/placement proofs and the composed workflow are source-implemented with deterministic in-memory fixtures; production server hosting is not. No network server, API, authentication authority, token protocol, trusted repository artifact resolver, database, distributed scheduler, rendering transport, deployment workflow, or production security posture is established yet.
+Current status: **architecture bootstrap with source-pinned Execution → FSM_COS → role-adapter composition and a source-implemented in-process role lifecycle**. Local manifest/placement proofs, composed workflow, and lifecycle contracts are source-implemented with deterministic fixtures; exact-head CI validation of the lifecycle addition remains pending. Production server hosting is not. No network server, API, authentication authority, token protocol, trusted repository artifact resolver, database, distributed scheduler, rendering transport, deployment workflow, or production security posture is established yet.
 
 Key questions to resolve through design and small proofs:
 - What is the first manifest schema and versioning/compatibility policy?
