@@ -5,11 +5,11 @@
 
 ## 1. Purpose
 
-ServerApp is the Workshop's **manifest-driven server fleet and host platform**. It is intended to turn a declared computational role and its dependencies into a provisioned, observable server capability, using available hardware and the Workshop runtime rather than requiring each server role to be engineered as a bespoke application.
+ServerApp is the Workshop's **host platform for the operations, persistence, and governance of approved server roles and remote-compute sessions**. It turns host-approved intent into observable, controlled capability: validate bounded requests, resolve role definitions and dependencies, plan capacity, coordinate composition and workflow execution through their owning systems, activate approved adapters, establish readiness, and own the host-side operational and persistence boundary. The manifest-driven fleet is the long-range product direction; current maturity and evidence are recorded in the [ServerApp Domain Charter](SERVERAPP_DOMAIN_CHARTER.md).
 
 The target is rapid, repeatable provisioning: provide a validated manifest, resolve its dependencies and resource requirements, place it on suitable capacity, activate it, and report readiness. "Instantaneous" is a design aspiration to quantify, not a performance claim. Startup, placement, warm-pool reuse, dependency readiness, and time-to-first-use must be measured independently.
 
-ServerApp is not one monolithic backend. It coordinates a fleet of distinct server roles with explicit ownership and trust boundaries.
+ServerApp is not one monolithic backend. It coordinates a fleet of distinct server roles with explicit ownership and trust boundaries. The domain charter is authoritative for the current capability/evidence matrix; this architecture document describes the broader model and proof sequence.
 
 ## 2. System responsibilities
 
@@ -20,7 +20,7 @@ ServerApp is not one monolithic backend. It coordinates a fleet of distinct serv
 | FSM_Execution | Owns the ServerApp provisioning workflow lifecycle through the source-pinned host integration. It does not compose FSM_COS runtimes. |
 | AnyApp | Desktop host and desktop presentation. |
 | WebApp | Browser-facing host and browser presentation; independent of desktop AnyApp. |
-| ServerApp | Server fleet provisioning, role hosting, routing/coordination boundaries, capacity placement, and server operational lifecycle. |
+| ServerApp | Host-side provisioning, policy, persistence, role operations, capacity planning, and bounded routing; production hosting and distributed fleet operation remain future capabilities. |
 | Renderer | Reduce the amount of server-side work required to communicate visual state; exact protocol and ownership must be proven against the Renderer implementation. |
 | Domains | Provide external-facing domain facades for Experiences, including creator-selected presentation such as a shop-like facade. A domain is not merely a server address. |
 | Experience | The hosted interactive content/stateful world. It must remain distinct from the infrastructure that hosts it. |
