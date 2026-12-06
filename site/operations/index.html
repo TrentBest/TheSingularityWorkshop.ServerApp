@@ -13,16 +13,46 @@
 @media(max-width:560px){.brand img{width:130px}.brand-mark{padding-left:9px}.brand h1{font-size:.82rem}.signal{display:none}.topbar{align-items:flex-start}.theatre{min-height:450px;padding:14px}.theatre-head p{max-width:260px}.node{width:85px;padding:8px 5px}.node span{font-size:.55rem}.node.n5{right:2%}.node.n6{left:2%}.core{width:135px}.console{padding:12px}.status{padding:9px;min-height:78px}.status strong{font-size:.78rem}.checks{grid-template-columns:1fr}.dock-links a{font-size:.59rem;padding:7px 8px}}
 @media(max-height:760px) and (min-width:981px){.shell{grid-template-rows:56px minmax(0,1fr) 58px;gap:8px;padding:9px 14px}.theatre{padding:12px 15px}.console{padding:12px;gap:8px}.status{min-height:70px;padding:8px}.evidence{padding:9px}.check{padding:6px}.core{width:150px}.node{padding:7px}.theatre-head h2{font-size:1.8rem}}
 @media(max-height:680px) and (min-width:981px){body{overflow:auto}.shell{height:auto;min-height:100svh;grid-template-rows:56px auto 58px}.main{min-height:560px}.theatre,.console{min-height:560px}}
+
+/* Repository-specific opening: a short, silent, skippable evidence story. */
+.cinematic{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 45%,#123b52 0,#071522 48%,#03070d 100%);opacity:1;transition:opacity .65s ease}
+.cinematic[hidden]{display:none}.cinematic:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(transparent 49.8%,#6bdcff12 50%,transparent 50.2%),linear-gradient(90deg,transparent 49.8%,#6bdcff0b 50%,transparent 50.2%);background-size:52px 52px;mask-image:radial-gradient(ellipse,#000,transparent 78%)}
+.cine-frame{position:relative;width:min(900px,100%);text-align:center;border:1px solid #6bdcff55;background:#071421d9;padding:clamp(24px,5vw,58px);box-shadow:0 30px 120px #000b,inset 0 0 80px #6bdcff0a}
+.cine-kicker{color:var(--mint);font-size:.68rem;font-weight:900;letter-spacing:.24em;text-transform:uppercase}.cine-title{font-size:clamp(2.2rem,6vw,5.4rem);line-height:.94;letter-spacing:-.065em;margin:20px auto;max-width:780px}.cine-title em{color:var(--cyan);font-style:normal}.cine-copy{max-width:650px;margin:0 auto;color:#b5cad9;font-size:clamp(.95rem,1.5vw,1.15rem);line-height:1.7}.cine-visual{height:112px;display:grid;place-items:center;margin:25px 0 18px;position:relative}.cine-orbit{width:94px;height:94px;border:1px solid #74f0c2a0;border-radius:50%;box-shadow:0 0 40px #65d9ff33,inset 0 0 30px #74f0c21c;position:relative}.cine-orbit:before,.cine-orbit:after{content:"";position:absolute;inset:12px;border:1px dashed #65d9ff99;border-radius:50%;transform:rotate(35deg) scaleX(1.7)}.cine-orbit:after{transform:rotate(-35deg) scaleX(1.7);border-color:#ffc36e88}.cine-core{position:absolute;inset:0;display:grid;place-items:center;font-size:.62rem;font-weight:900;letter-spacing:.18em;color:var(--mint)}
+.cine-progress{height:2px;background:#274258;margin:28px 0 15px;overflow:hidden}.cine-progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--mint),var(--cyan));transition:width .4s ease}.cine-meta{display:flex;justify-content:space-between;gap:14px;color:#7795aa;font-size:.65rem;letter-spacing:.12em;text-transform:uppercase}.cine-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:25px}.cine-actions button,.replay-intro{border:1px solid #4d718a;background:#0a1b2a;color:#d8efff;padding:10px 15px;font-size:.7rem;font-weight:900;letter-spacing:.1em;text-transform:uppercase}.cine-actions button.primary{background:var(--mint);border-color:var(--mint);color:#06130f}.cine-disclaimer{color:#6e8ba0;font-size:.66rem;margin:18px 0 0}.cine-static{display:none}.replay-intro{padding:7px 10px}
+@media(prefers-reduced-motion:reduce){.cinematic{transition:none}.cine-progress span{transition:none}.cine-visual{display:none}.cine-static{display:block;text-align:left;max-width:620px;margin:24px auto;color:#a9c1d2;font-size:.82rem;line-height:1.8}.cine-static li{padding:3px 0}.cine-title{font-size:clamp(2rem,5vw,3.7rem)}}
+
 </style>
 </head>
 <body>
+
+<section class="cinematic" id="cinematic" role="dialog" aria-modal="true" aria-labelledby="cine-title" aria-describedby="cine-copy">
+ <div class="cine-frame">
+  <div class="cine-kicker" id="cine-kicker">THE SINGULARITY WORKSHOP · ARRIVAL SEQUENCE</div>
+  <h2 class="cine-title" id="cine-title">A request is <em>not yet authority.</em></h2>
+  <div class="cine-visual" aria-hidden="true"><div class="cine-orbit"><div class="cine-core">SERVERAPP</div></div></div>
+  <p class="cine-copy" id="cine-copy">A host receives a request to bring a capability to life. Before anything runs, the boundary must be made explicit.</p>
+  <ol class="cine-static">
+   <li>Validate the role manifest and its declared dependencies.</li>
+   <li>Calculate placement against a supplied capacity snapshot; a plan is not a reservation.</li>
+   <li>Coordinate workflow execution and trusted runtime composition.</li>
+   <li>Activate only a host-approved role adapter and wait for its readiness signal.</li>
+   <li>Keep evidence, policy, and human authority visible at every step.</li>
+  </ol>
+  <div class="cine-progress" aria-hidden="true"><span id="cine-progress"></span></div>
+  <div class="cine-meta"><span id="cine-step">01 / 05 · THRESHOLD</span><span>Silent by design · sound is never required</span></div>
+  <div class="cine-actions"><button type="button" id="cine-skip">Skip opening</button><button type="button" id="cine-replay">Replay sequence</button><button type="button" class="primary" id="cine-enter" hidden>Enter Control Room</button></div>
+  <p class="cine-disclaimer">Illustrative introduction to source-backed contracts — not a live fleet connection or proof of production hosting.</p>
+ </div>
+</section>
+
 <div class="shell">
 <header class="topbar">
   <div class="brand">
     <a href="../" aria-label="ServerApp Fleet Lab"><img src="https://raw.githubusercontent.com/TrentBest/TheSingularityWorkshop.Visualize/development/docs/assets/moniker.svg" alt="The Singularity Workshop"></a>
     <div class="brand-mark"><div class="eyebrow">ServerApp · Operations</div><h1>Control Room</h1></div>
   </div>
-  <div class="top-actions"><span class="signal"><i></i> Development source · review</span><a href="https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/blob/development/docs/SERVERAPP_DOMAIN_CHARTER.md">Inspect domain charter ↗</a></div>
+  <div class="top-actions"><span class="signal"><i></i> Development source · review</span><button class="replay-intro" id="replay-intro" type="button">Replay opening</button><a href="https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/blob/development/docs/SERVERAPP_DOMAIN_CHARTER.md">Inspect domain charter ↗</a></div>
 </header>
 <main class="main">
 <section class="theatre" aria-labelledby="system-title">
@@ -66,5 +96,44 @@
   <div class="fine"><div class="badge-row"><img src="https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/workflows/ci.yml/badge.svg?branch=development" alt="ServerApp development CI status"><img src="https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/workflows/sith-policy.yml/badge.svg?branch=development" alt="ServerApp Sith Policy status"></div><div>Live workflow badges · status may lag the current PR snapshot</div></div>
 </footer>
 </div>
+
+<script>
+(() => {
+ const panel=document.getElementById("cinematic");
+ const title=document.getElementById("cine-title");
+ const kicker=document.getElementById("cine-kicker");
+ const copy=document.getElementById("cine-copy");
+ const step=document.getElementById("cine-step");
+ const progress=document.getElementById("cine-progress");
+ const skip=document.getElementById("cine-skip");
+ const replay=document.getElementById("cine-replay");
+ const enter=document.getElementById("cine-enter");
+ const replayTop=document.getElementById("replay-intro");
+ const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ const beats=[
+  ["01 / 05 · THRESHOLD","A request is <em>not yet authority.</em>","A host receives a request to bring a capability to life. Before anything runs, the boundary must be made explicit.","THE ARRIVAL"],
+  ["02 / 05 · VALIDATE","Intent becomes a <em>bounded manifest.</em>","ServerApp validates the role definition and dependencies. The host—not an untrusted client—owns the adapter and execution choices.","THE CONTRACT"],
+  ["03 / 05 · PLACE","A plan is not a <em>reservation.</em>","A deterministic calculation considers declared CPU and memory against a supplied capacity snapshot. It does not reserve real hardware.","THE PLAN"],
+  ["04 / 05 · COMPOSE","Workflow meets <em>runtime.</em>","Execution coordinates the workflow. FSM_COS composes the approved runtime. ServerApp hands the result to a host-registered role adapter.","THE HANDOFF"],
+  ["05 / 05 · OPERATE","Readiness must be <em>earned.</em>","The adapter must report ready. Evidence stays visible, operational claims stay bounded, and privileged authority remains human-owned.","THE INVITATION"]
+ ];
+ let timer=null,index=0;
+ function stop(){if(timer){clearInterval(timer);timer=null;}}
+ function close(){stop();panel.hidden=true;document.body.style.overflow="";}
+ function show(i){
+  index=i;const b=beats[i];step.textContent=b[0];title.innerHTML=b[1];copy.textContent=b[2];kicker.textContent="SERVERAPP · "+b[3];progress.style.width=((i+1)/beats.length*100)+"%";
+  enter.hidden=i!==beats.length-1;
+ }
+ function start(){
+  stop();panel.hidden=false;document.body.style.overflow="hidden";enter.hidden=true;skip.hidden=false;replay.hidden=false;
+  show(0);
+  if(!reduced){timer=setInterval(()=>{if(index<beats.length-1)show(index+1);else{stop();enter.hidden=false;}},4600);}
+  else {show(4);step.textContent="STATIC INTRODUCTION · REDUCED MOTION";title.innerHTML="ServerApp is the <em>host operations boundary.</em>";copy.textContent="Explore how approved intent becomes a bounded, composed, and governed server role. The sequence is summarized below; no motion or audio is required.";enter.hidden=false;}
+ }
+ skip.addEventListener("click",close);enter.addEventListener("click",close);replay.addEventListener("click",start);replayTop.addEventListener("click",start);
+ document.addEventListener("keydown",e=>{if(!panel.hidden&&e.key==="Escape")close();});
+ start();
+})();
+</script>
 </body>
 </html>
