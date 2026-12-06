@@ -8,5 +8,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../ServerApp.Core/ServerApp.Core.csproj" />
+    <ProjectReference Include="../../_deps/Profiles/TheSingularityWorkshop.Profiles.csproj" />
   </ItemGroup>
 </Project>
