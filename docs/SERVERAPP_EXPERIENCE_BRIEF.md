@@ -12,7 +12,7 @@ This brief is a technical/story coordination draft. It is not approval to publis
 - **Intended visitor:** Developers and operators evaluating how approved capabilities become provisioned, composed, operated, persisted, and governed.
 - **What the visitor should understand after the opening:** ServerApp is the operational boundary around hosted roles; it coordinates FSM_COS composition and FSM_Execution workflows without replacing either, and its current evidence is bounded rather than a live production fleet.
 - **Current Pages destination:** [ServerApp Fleet Lab](https://trentbest.github.io/TheSingularityWorkshop.ServerApp/) — an illustrative browser simulation, not a real host connection.
-- **Operations Control Room candidate:** [PR #28](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/pull/28) — draft and not deployed.
+- **Operations Control Room source:** [site/operations/index.html](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/blob/development/site/operations/index.html) — implemented on `development`; public route not yet deployed. Original candidate history remains in [PR #28](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/pull/28).
 - **Return path to the Workshop:** Link to StoryBuilder's [shared visitor contract](https://github.com/TrentBest/StoryBuilder/blob/development/docs/REPOSITORY_CINEMATIC_AND_NAVIGATION_CONTRACT.md); canonical public Workshop front-door URL still needs confirmation.
 
 ## Opening cinematic
@@ -33,7 +33,7 @@ This brief is a technical/story coordination draft. It is not approval to publis
 - **Replay:** Not implemented in the current candidate; required before an opening is accepted.
 - **Sound-off equivalent:** The intended opening must be fully understandable without audio; no voice or sound is required.
 - **Captions / transcript:** If voice is later added, captions/transcript must carry all essential information.
-- **Reduced-motion behavior:** Must be implemented and tested before cinematic acceptance; respect `prefers-reduced-motion`.
+- **Reduced-motion behavior:** The page CSS disables animation and transitions under `prefers-reduced-motion`; browser behavior still needs verification before cinematic acceptance.
 - **Media sources and rights/provenance:** No external media or audio is approved by this brief. Use authored/owned assets or assets with recorded rights and provenance.
 - **Autoplay audio:** Must remain off. Sound, if later added, begins only after an intentional visitor action.
 
