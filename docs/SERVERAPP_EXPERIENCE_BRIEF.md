@@ -1,0 +1,110 @@
+# ServerApp Repository Experience Brief
+
+<badge>Draft — owner review pending</badge>
+
+This brief is a technical/story coordination draft. It is not approval to publish the Operations Control Room or to claim live fleet behavior.
+
+## Identity
+
+- **Repository:** [TheSingularityWorkshop.ServerApp](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp)
+- **Accountable owner:** ServerApp repository owner / implementation workstream
+- **Purpose in one sentence:** ServerApp is the Workshop's host platform for the operations, persistence, and governance of approved server roles and remote-compute sessions.
+- **Intended visitor:** Developers and operators evaluating how approved capabilities become provisioned, composed, operated, persisted, and governed.
+- **What the visitor should understand after the opening:** ServerApp is the operational boundary around hosted roles; it coordinates FSM_COS composition and FSM_Execution workflows without replacing either, and its current evidence is bounded rather than a live production fleet.
+- **Current Pages destination:** [ServerApp Fleet Lab](https://trentbest.github.io/TheSingularityWorkshop.ServerApp/) — an illustrative browser simulation, not a real host connection.
+- **Operations Control Room candidate:** [PR #28](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/pull/28) — draft and not deployed.
+- **Return path to the Workshop:** Link to StoryBuilder's [shared visitor contract](https://github.com/TrentBest/StoryBuilder/blob/development/docs/REPOSITORY_CINEMATIC_AND_NAVIGATION_CONTRACT.md); canonical public Workshop front-door URL still needs confirmation.
+
+## Opening cinematic
+
+**Premise:** The visitor arrives at a quiet operations station. A server role appears first as a bounded request, then becomes a validated plan, a composition handoff, and an evidence-gated operational capability. The scene reveals the difference between intent, placement, composition, readiness, and governed operation. The scene must not imply that the static page is connected to a live fleet.
+
+**Target duration:** 20–45 seconds.
+
+| Beat | Visitor sees / hears | Purpose | Evidence classification |
+|---|---|---|---|
+| Threshold | A quiet host station with several distinct role silhouettes and an empty operations board | Establish the operator's problem: turn approved intent into a reliable capability | Planned / illustrative |
+| Reveal | A role manifest is validated; dependency and capacity planning appear as separate stages | Show ServerApp's host responsibility without implying a hardware reservation | Planned cinematic over source-backed concepts |
+| Demonstration | A deterministic example moves through manifest validation, in-memory placement, FSM_COS composition, and explicit readiness evidence | Explain the implemented vertical slice and its fixture boundaries | Simulated illustration of CI-verified contracts |
+| Identity | ServerApp identity and the operations / persistence / governance purpose appear | Make the repository's role memorable and precise | Factual statement |
+| Invitation | The visitor opens the Operations Control Room panels, then follows source/test evidence or enters the Fleet Lab | Hand control to the visitor | Operations scene is a draft Pages candidate; Fleet Lab is an illustrative browser simulation |
+
+- **Skip:** Not implemented in the current Operations Control Room candidate; required before an opening is accepted.
+- **Replay:** Not implemented in the current candidate; required before an opening is accepted.
+- **Sound-off equivalent:** The intended opening must be fully understandable without audio; no voice or sound is required.
+- **Captions / transcript:** If voice is later added, captions/transcript must carry all essential information.
+- **Reduced-motion behavior:** Must be implemented and tested before cinematic acceptance; respect `prefers-reduced-motion`.
+- **Media sources and rights/provenance:** No external media or audio is approved by this brief. Use authored/owned assets or assets with recorded rights and provenance.
+- **Autoplay audio:** Must remain off. Sound, if later added, begins only after an intentional visitor action.
+
+## Navigation model
+
+- [ ] FPS / first-person
+- [ ] RPG / point-and-click
+- [x] Domain-specific controls — an operations cockpit/control room fits ServerApp's actual subject; forcing FPS or RPG navigation would be cosmetic and misleading.
+- [ ] Static / guided authoring journey
+
+### Shared interaction checks
+
+- [ ] Status, evidence, and source links are reachable without animation.
+- [ ] Keyboard navigation and visible focus are verified.
+- [ ] Narrow-screen and touch behavior are verified.
+- [ ] Wide/short viewport and browser zoom behavior are verified.
+- [ ] Reduced-motion behavior is verified.
+- [ ] Any simulated topology or placement is labelled illustrative/simulated.
+- [ ] Decorative overlays do not intercept controls.
+
+## Technical truth and evidence
+
+| Claim shown to visitor | Classification | Implementation location | Test / source evidence | Last verified SHA |
+|---|---|---|---|---|
+| Manifest validation and local provisioning | Source-implemented / CI-verified bounded slice | `src/ServerApp.Core`, `src/ServerApp.Cli`, `docs/SERVER_ROLE_MANIFEST.md` | [ServerApp CI #816](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/47688417872) passed on current development | `4d6f6f67cd8fd3945b58858db187d0a7d9f68308` |
+| Dependency planning and first-fit host-capacity calculation | Source-implemented / CI-verified in-memory proof | `ProvisioningPlanBuilder`, `HostPlacementPlanner`, Core contract checks | [ServerApp CI #816](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/47688417872) | `4d6f6f67cd8fd3945b58858db187d0a7d9f68308` |
+| Execution → FSM_COS → role-adapter workflow | Source-implemented / CI-verified in-process fixture | `src/ServerApp.ExecutionHost/ExecutionComposedProvisioningHost.cs`, `docs/EXECUTION_INTEGRATION.md` | [ServerApp CI #816](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/47688417872) | `4d6f6f67cd8fd3945b58858db187d0a7d9f68308` |
+| Durable bot-build registry store | Source-implemented / CI-verified contract | `src/ServerApp.FileStore`, `src/ServerApp.DataWarehouse` | File-store and DataWarehouse contract checks in [ServerApp CI #816](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/47688417872) | `4d6f6f67cd8fd3945b58858db187d0a7d9f68308` |
+| Fleet placement map and workload sliders | Simulated / illustrative | Current Fleet Lab Pages artifact | Browser simulation; no real host connection or provisioning | Not a live runtime revision |
+| Operations Control Room scene | Draft static Pages candidate | `site/operations/index.html` on PR #28 | [ServerApp CI #814](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/47627639731) and [Pages #18](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/47627639803) passed on PR head `929d66835a89eae70c14f0f13a85faab869e50c1`; PR deploy was skipped | `929d66835a89eae70c14f0f13a85faab869e50c1` |
+| Live fleet topology, remote host health, authenticated operations, distributed routing | Planned / unverified | No production host/listener currently established | No live operational evidence | None |
+
+Keep these separate:
+
+- **Live:** executes in the current experience and is supported by source/test evidence.
+- **Simulated:** behavior is generated by a simplified model rather than the production subsystem.
+- **Illustrative:** visual or narrative representation; no operational claim.
+- **Planned:** intended future behavior, not currently available.
+
+## Visual and audio ownership
+
+- **Visualization source / owner:** Visualize owns visualization capabilities; no integration is claimed by the current static Operations Control Room.
+- **Rendering source / owner:** Renderer owns rendering representations and behavior; the Pages scene is not a Renderer integration proof.
+- **Audio or score source / owner:** No audio integration is claimed.
+- **Asset provenance and approval:** Must be recorded for every external or generated asset before use.
+- **Fallback when an optional provider is unavailable:** The scene must remain understandable and operable without audio or remote media.
+- **Unverified integrations that must not be implied:** Live ServerApp telemetry, remote host control, FSM_REST listener, production identity provider, CiAi live artifact receipt, Renderer, Visualize, and live multi-host scheduling.
+
+## Status and visitor handoff
+
+- **Build status source:** [ServerApp CI workflow](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/workflows/ci.yml); current development run #816 is green for SHA `4d6f6f67cd8fd3945b58858db187d0a7d9f68308`.
+- **Test status source:** Core, DataWarehouse, file-store, and Execution host contract checks in the same CI run.
+- **Pages artifact / workflow evidence:** PR #28's exact-head Pages build passed, but deployment was skipped; the candidate is not published.
+- **Known limitations:** No production listener, live telemetry, remote process supervision, distributed broker/scheduler, live OIDC exchange, or production role fleet. The Operations page has not yet received browser-rendered wide/short, zoomed, and mobile validation.
+- **Next meaningful action for the visitor:** Inspect the deterministic Fleet Lab, then inspect source, tests, and the domain charter to see which host capabilities are real today.
+- **Related repository handoffs and why they matter:** FSM_COS composes; FSM_Execution executes workflows; DataWarehouse supplies hot data structures; CiAi owns CI evidence and governed development/deployment; StoryBuilder coordinates the shared visitor journey. These are ownership relationships, not all proven live runtime integrations.
+
+## Acceptance record
+
+- [ ] Opening explains this repository's actual purpose.
+- [ ] Skip and Replay are available.
+- [ ] Essential meaning survives sound-off and reduced-motion settings.
+- [ ] Navigation model is introduced before required interaction.
+- [ ] Controls behave as described, or prototype status is explicit.
+- [ ] Status and source evidence are visible.
+- [ ] Live, simulated, illustrative, and planned claims are distinguishable.
+- [ ] Return-to-Workshop path works.
+- [ ] Owning repository build and tests pass at the exact revision presented.
+- [ ] Browser-rendered wide/short, zoomed, and narrow/mobile checks are complete.
+
+**Reviewed by repository owner:** Pending  
+**Review date (UTC):** Pending  
+**Source revision:** ServerApp development `4d6f6f67cd8fd3945b58858db187d0a7d9f68308`; Operations Control Room PR #28 `929d66835a89eae70c14f0f13a85faab869e50c1`  
+**Outstanding decisions:** Confirm the canonical Workshop front-door URL; approve the cinematic premise and whether the control-room scene should be the primary entry; complete responsive browser review; decide when the static Operations candidate is ready for owner-authorized publication.
