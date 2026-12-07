@@ -20,6 +20,7 @@ internal static class Program
         await ActiveInstanceReservationIsReleasedOnlyAfterConfirmedStop();
         await InProcessHostedComponentRequiresExplicitReadinessAndStopsCleanly();
         await InProcessHostedComponentHealthIsSeparateFromReadinessAndLifecycle();
+        await InProcessHostedComponentHealthTimeoutDoesNotBlockDrainOrStop();
         await InProcessHostedComponentReadinessTimeoutCleansUp();
         await InProcessHostedComponentDrainAndStopTimeoutsRemainRetryable();
         await InProcessHostedComponentStartFailureCleansUp();
@@ -381,6 +382,36 @@ internal static class Program
             "a stopped component must not continue to report healthy");
     }
 
+    private static async Task InProcessHostedComponentHealthTimeoutDoesNotBlockDrainOrStop()
+    {
+        var bundle = new TestBundle(407, "1.0.0", new List<ulong>());
+        var definition = new ServerRoleCompositionDefinition(
+            "contract.hosted-health-timeout",
+            new[] { new MicroBundleManifestEntry(407, "1.0.0") });
+        var composer = new ServerRoleRuntimeComposer(
+            new FsmCos(new TestBundleCatalog(bundle)),
+            new TestRoleCompositionCatalog(definition));
+        var component = new RecordingHealthyHostedComponent { BlockHealth = true };
+        var factory = new RecordingHealthyHostedComponentFactory("contract.hosted-health-timeout", component);
+        var adapter = new InProcessServerRoleRuntimeAdapter(
+            factory,
+            TimeSpan.FromSeconds(1),
+            healthTimeout: TimeSpan.FromMilliseconds(20));
+        await using var host = new ExecutionComposedProvisioningHost(composer, new[] { adapter });
+        var submission = host.Submit(CreateManifest("instance-hosted-health-timeout", "contract.hosted-health-timeout"));
+        var started = await host.StartAsync(submission.RunId);
+        Assert(started.Status == WorkflowStatus.Succeeded, "the health-timeout component should first become Ready");
+
+        var health = await host.GetRoleHealthAsync(submission.RunId);
+        Assert(health.Status == ServerRoleHostedComponentHealthStatus.Unhealthy &&
+            health.Detail.Contains("timed out", StringComparison.OrdinalIgnoreCase),
+            "a health provider that exceeds its deadline must report an unhealthy timeout observation");
+        await host.DrainRoleAsync(submission.RunId);
+        await host.StopRoleAsync(submission.RunId);
+        Assert(host.GetLifecycleController(submission.RunId)?.State == ServerRoleLifecycleState.Stopped,
+            "a timed-out cooperative health observation must release the lifecycle gate for drain and stop");
+    }
+
     private static async Task InProcessHostedComponentReadinessTimeoutCleansUp()
     {
         var bundle = new TestBundle(402, "1.0.0", new List<ulong>());
@@ -694,6 +725,7 @@ internal static class Program
         public ServerRoleHostedComponentHealth Health { get; set; } =
             new(ServerRoleHostedComponentHealthStatus.Healthy, "All fixture checks are healthy.");
         public int HealthObservationCount { get; private set; }
+        public bool BlockHealth { get; set; }
 
         public ValueTask StartAsync(ServerRoleHostedComponentContext context, CancellationToken cancellationToken)
         {
@@ -719,11 +751,13 @@ internal static class Program
 
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
-        public ValueTask<ServerRoleHostedComponentHealth> GetHealthAsync(CancellationToken cancellationToken)
+        public async ValueTask<ServerRoleHostedComponentHealth> GetHealthAsync(CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
             HealthObservationCount++;
-            return ValueTask.FromResult(Health);
+            if (BlockHealth)
+                await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            return Health;
         }
     }
 
