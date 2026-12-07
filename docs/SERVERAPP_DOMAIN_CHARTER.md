@@ -25,6 +25,7 @@ The long-range fleet vision includes landing-experience hosts, platform services
 | Governance | Enforce host policy, identity binding, authorization, approval, provenance, and bounded capabilities before privileged work. |
 | Operational routing | Route only authenticated and authorized messages to the correct role/session; preserve correlation and bounded delivery semantics. |
 | Evidence and status | Expose truthful, revision-correlated operational observations without presenting simulations or static pages as live telemetry. |
+| Role health | Query current health through a host-registered adapter and preserve the distinction between readiness, health, workflow outcome, and lifecycle state. |
 
 ## 3. Explicit ownership handoffs
 
