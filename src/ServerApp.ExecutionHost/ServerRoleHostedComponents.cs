@@ -53,7 +53,7 @@ public interface IServerRoleHostedComponentFactory
 /// It starts only one pre-registered component factory; it never launches shells, scripts,
 /// arbitrary executable paths, or assemblies from downloaded artifact bytes.
 /// </summary>
-public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdapter
+public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleHealthAdapter
 {
     private readonly IServerRoleHostedComponentFactory _factory;
     private readonly ConcurrentDictionary<string, ActiveComponent> _active = new(StringComparer.Ordinal);
