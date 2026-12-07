@@ -352,14 +352,14 @@ internal static class Program
         var assembly = host.GetRuntimeAssembly(submission.RunId)
             ?? throw new InvalidOperationException("The ready role must retain its runtime assembly.");
 
-        var healthy = await adapter.GetHealthAsync(manifest, assembly, CancellationToken.None);
+        var healthy = await host.GetRoleHealthAsync(submission.RunId);
         Assert(healthy.Status == ServerRoleHostedComponentHealthStatus.Healthy,
             "the health provider should report its current healthy observation");
 
         component.Health = new ServerRoleHostedComponentHealth(
             ServerRoleHostedComponentHealthStatus.Unhealthy,
             "Injected subsystem failure.");
-        var unhealthy = await adapter.GetHealthAsync(manifest, assembly, CancellationToken.None);
+        var unhealthy = await host.GetRoleHealthAsync(submission.RunId);
         Assert(unhealthy.Status == ServerRoleHostedComponentHealthStatus.Unhealthy,
             "the adapter must expose a later unhealthy observation");
         Assert(host.GetProvisioningResult(submission.RunId)?.IsReady == true,
@@ -371,7 +371,7 @@ internal static class Program
 
         await host.DrainRoleAsync(submission.RunId);
         await host.StopRoleAsync(submission.RunId);
-        var stopped = await adapter.GetHealthAsync(manifest, assembly, CancellationToken.None);
+        var stopped = await host.GetRoleHealthAsync(submission.RunId);
         Assert(stopped.Status == ServerRoleHostedComponentHealthStatus.Unhealthy,
             "a stopped component must not continue to report healthy");
     }
