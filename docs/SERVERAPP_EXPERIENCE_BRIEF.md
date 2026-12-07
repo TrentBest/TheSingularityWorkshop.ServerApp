@@ -111,5 +111,5 @@ Keep these separate:
 
 **Reviewed by repository owner:** Pending  
 **Review date (UTC):** Pending  
-**Source revision:** ServerApp development health-surface revision `d170b4072e3d272d9428eff4558a00e116afaaaf`; exact-head CI #920 passed, including host-queryable health and correlated observations; lifecycle contract evidence #868 passed at `9229ca4378c247b35587b0be5758f1a10e8eb8c6`; Pages artifact #27 passed for site revision `9f83d79285d54b39955913a7a90fdd2e35151fd2` with deployment skipped; Operations Control Room donor PR #28 `929d66835a89eae70c14f0f13a85faab869e50c1`  
+**Source revision:** ServerApp development health-surface revision `6d9a4af9c06e98a7b71e04ac2fb1da949cac4428`; exact-head CI #922 passed, including host-queryable health and correlated observations/g; lifecycle contract evidence #868 passed at `9229ca4378c247b35587b0be5758f1a10e8eb8c6`; Pages artifact #27 passed for site revision `9f83d79285d54b39955913a7a90fdd2e35151fd2` with deployment skipped; Operations Control Room donor PR #28 `929d66835a89eae70c14f0f13a85faab869e50c1`  
 **Outstanding decisions:** Confirm the canonical Workshop front-door URL; approve the cinematic premise and whether the control-room scene should be the primary entry; complete responsive browser review; decide when the static Operations candidate is ready for owner-authorized publication.
