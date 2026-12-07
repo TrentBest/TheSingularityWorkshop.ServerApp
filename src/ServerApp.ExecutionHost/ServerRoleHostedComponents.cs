@@ -212,7 +212,7 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
             using var deadline = CreateDeadline(cancellationToken, _drainTimeout);
             try
             {
-                await active.Component.DrainAsync(deadline.Token).ConfigureAwait(false);
+                await DrainComponentAsync(active.Component, deadline.Token).ConfigureAwait(false);
                 active.Drained = true;
                 return new RoleLifecycleResult(true, "Hosted component drained.");
             }
@@ -255,7 +255,7 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
                     using var drainDeadline = CreateDeadline(cancellationToken, _drainTimeout);
                     try
                     {
-                        await active.Component.DrainAsync(drainDeadline.Token).ConfigureAwait(false);
+                        await DrainComponentAsync(active.Component, drainDeadline.Token).ConfigureAwait(false);
                         active.Drained = true;
                     }
                     catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -311,6 +311,16 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
         {
             active.Gate.Release();
         }
+    }
+
+    private static async ValueTask DrainComponentAsync(
+        IServerRoleHostedComponent component,
+        CancellationToken cancellationToken)
+    {
+        if (component is IServerRoleHostedWorkComponent workComponent)
+            await workComponent.CloseAdmissionAndDrainAsync(cancellationToken).ConfigureAwait(false);
+
+        await component.DrainAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private void ValidateLifecycleArguments(ServerRoleManifest manifest, RuntimeAssembly assembly)
