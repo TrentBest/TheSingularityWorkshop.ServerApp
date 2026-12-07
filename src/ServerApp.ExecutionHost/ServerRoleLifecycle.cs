@@ -8,7 +8,7 @@ namespace ServerApp.ExecutionHost;
 /// It is deliberately separate from FSM_COS composition and RuntimeAssembly lifetime.
 /// </summary>
 /// <summary>Optional role capability for host-queried health observations.</summary>
-public interface IServerRoleHealthAdapter : IServerRoleLifecycleAdapter
+public interface IServerRoleHealthAdapter : IServerRoleRuntimeAdapter
 {
     ValueTask<ServerRoleHostedComponentHealth> GetHealthAsync(
         ServerRoleManifest manifest,
