@@ -80,7 +80,7 @@
     <article class="status warn"><h3>External host / listener</h3><strong class="rose">Not live</strong><p>No public authenticated host or production listener claimed</p></article>
     <article class="status good"><h3>Role lifecycle</h3><strong class="mint">CI #942 verified</strong><p>Readiness, drain, stop, and retry-safe cleanup</p></article>
     <article class="status good"><h3>Host-queryable role health</h3><strong class="mint">CI #942 verified</strong><p>Five-second cooperative deadline; separate from readiness</p></article>
-    <article class="status good"><h3>Bounded work admission</h3><strong class="mint">CI #942 verified</strong><p>Finite leases; close admission, drain in-flight work, then stop</p></article>
+    <article class="status good"><h3>Bounded work admission</h3><strong class="mint">CI #972 verified</strong><p>Host snapshot: open, in-flight, accepted, rejected; close, drain, then stop</p></article>
   </div>
   <div class="work-flow" aria-label="Bounded hosted-work lifecycle: admit, close admission, drain in-flight work, stop">
     <div class="work-step"><b>01 · ADMIT</b><span>Finite work leases</span></div>
@@ -96,7 +96,7 @@
       <div class="check"><i></i>File-store durability contract</div>
       <div class="check"><i></i>Role lifecycle · exact-head CI #942</div>
       <div class="check"><i></i>Host-queryable role health · CI #942</div>
-      <div class="check"><i></i>Bounded work admission + drain · CI #942</div>
+      <div class="check"><i></i>Host-queryable work snapshot + drain · CI #972</div>
       <div class="check pending"><i></i>Live notice → artifact → lifecycle proof</div>
       <div class="check pending"><i></i>Authenticated public host configuration</div>
     </div>
