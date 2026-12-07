@@ -181,6 +181,57 @@ public sealed class ExecutionComposedProvisioningHost : IAsyncDisposable
     public ServerRoleLifecycleController? GetLifecycleController(Guid runId) =>
         TryGetOperation(runId, out var state) ? state.Lifecycle : null;
 
+    /// <summary>
+    /// Queries current role health through the host-registered adapter. Health is an observation,
+    /// not a rewrite of readiness, workflow outcome, or lifecycle state.
+    /// </summary>
+    public async ValueTask<ServerRoleHostedComponentHealth> GetRoleHealthAsync(
+        Guid runId,
+        CancellationToken cancellationToken = default)
+    {
+        if (!TryGetOperation(runId, out var state))
+            throw new KeyNotFoundException($"No provisioning operation exists for run '{runId}'.");
+
+        cancellationToken.ThrowIfCancellationRequested();
+        var assembly = state.Assembly;
+        if (assembly is null || state.Lifecycle?.State == ServerRoleLifecycleState.Stopped)
+            return new ServerRoleHostedComponentHealth(
+                ServerRoleHostedComponentHealthStatus.Unhealthy,
+                "The role has no active runtime assembly.");
+
+        var adapter = _adapters[state.Manifest.RoleId];
+        if (adapter is not IServerRoleHealthAdapter healthAdapter)
+            return new ServerRoleHostedComponentHealth(
+                ServerRoleHostedComponentHealthStatus.Unknown,
+                "The host-registered role adapter does not expose health observations.");
+
+        try
+        {
+            var health = await healthAdapter.GetHealthAsync(
+                state.Manifest, assembly, cancellationToken).ConfigureAwait(false);
+            if (health is null || !Enum.IsDefined(health.Status) || string.IsNullOrWhiteSpace(health.Detail))
+                health = new ServerRoleHostedComponentHealth(
+                    ServerRoleHostedComponentHealthStatus.Unhealthy,
+                    "The role adapter returned an invalid health observation.");
+
+            Observe(runId, state, "role-health", health.Status.ToString().ToLowerInvariant(),
+                assembly.RuntimeId, detail: health.Detail);
+            return health;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            var failed = new ServerRoleHostedComponentHealth(
+                ServerRoleHostedComponentHealthStatus.Unhealthy,
+                $"Role health observation failed: {exception.GetType().Name}: {exception.Message}");
+            Observe(runId, state, "role-health", "unhealthy", assembly.RuntimeId, detail: failed.Detail);
+            return failed;
+        }
+    }
+
     /// <summary>Stops new work for an active role and waits for its adapter to drain.</summary>
     public ValueTask DrainRoleAsync(Guid runId, CancellationToken cancellationToken = default)
     {
