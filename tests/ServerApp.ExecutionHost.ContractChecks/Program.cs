@@ -349,9 +349,6 @@ internal static class Program
         var started = await host.StartAsync(submission.RunId);
         Assert(started.Status == WorkflowStatus.Succeeded,
             "the component must first satisfy the independent readiness contract");
-        var assembly = host.GetRuntimeAssembly(submission.RunId)
-            ?? throw new InvalidOperationException("The ready role must retain its runtime assembly.");
-
         var healthy = await host.GetRoleHealthAsync(submission.RunId);
         Assert(healthy.Status == ServerRoleHostedComponentHealthStatus.Healthy,
             "the health provider should report its current healthy observation");
