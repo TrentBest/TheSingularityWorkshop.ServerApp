@@ -53,7 +53,7 @@ public interface IServerRoleHostedComponentFactory
 /// It starts only one pre-registered component factory; it never launches shells, scripts,
 /// arbitrary executable paths, or assemblies from downloaded artifact bytes.
 /// </summary>
-public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdapter, IServerRoleHealthAdapter
+public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdapter, IServerRoleHealthAdapter, IServerRoleWorkAdmissionAdapter
 {
     private readonly IServerRoleHostedComponentFactory _factory;
     private readonly ConcurrentDictionary<string, ActiveComponent> _active = new(StringComparer.Ordinal);
@@ -192,6 +192,20 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
         {
             active.Gate.Release();
         }
+    }
+
+    /// <summary>Returns the active component's bounded-work counters without taking its lifecycle gate.</summary>
+    public ServerRoleHostedWorkSnapshot? GetWorkSnapshot(
+        ServerRoleManifest manifest,
+        RuntimeAssembly assembly)
+    {
+        ValidateLifecycleArguments(manifest, assembly);
+        if (!_active.TryGetValue(manifest.InstanceId, out var active) || active.StopConfirmed || active.Disposed)
+            return null;
+
+        return active.Component is IServerRoleHostedWorkComponent workComponent
+            ? workComponent.GetWorkSnapshot()
+            : null;
     }
 
     public async ValueTask<RoleLifecycleResult> DrainAsync(
