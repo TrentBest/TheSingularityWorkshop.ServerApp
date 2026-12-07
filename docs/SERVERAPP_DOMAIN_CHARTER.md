@@ -97,7 +97,7 @@ No merge, release, package publication, production deployment, public listener e
 
 ## 8. Next proof sequence
 
-1. Supply the first real host-registered role component with meaningful bounded work; prove admission closure, in-flight drain, explicit health/readiness, observable failure, stop, retry, and cleanup against the now CI-verified lifecycle and health contracts.
+1. Implement the first meaningful host-registered role component on the bounded-work gate; connect real domain work, explicit resource ownership, diagnostic capture, observable failure, health/readiness, and stop/retry cleanup. The reusable admission, in-flight drain, and timeout/retry mechanics are already CI-verified.
 2. Reconcile the ADP host from PR #24 against current CiAi/Execution contracts, including the missing positive end-to-end notice → provider observation → immutable packet → accepted evidence → durable lifecycle path.
 3. Compare the candidate-scoped composition donor PR #3 with current FSM_COS and MicroBundleDomain contracts; preserve its useful isolation/hash/closure properties without wholesale merging retired host APIs.
 4. Design durable operational observations and bounded routing separately from the volatile simulation fabric.
