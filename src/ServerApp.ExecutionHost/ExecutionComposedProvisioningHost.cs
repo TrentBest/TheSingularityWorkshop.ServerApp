@@ -232,6 +232,25 @@ public sealed class ExecutionComposedProvisioningHost : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// Returns a point-in-time bounded-work admission snapshot for an active role. Null means
+    /// the role is inactive or its host-registered adapter/component does not expose this capability.
+    /// The snapshot is observational and does not change admission or lifecycle state.
+    /// </summary>
+    public ServerRoleHostedWorkSnapshot? GetRoleWorkSnapshot(Guid runId)
+    {
+        if (!TryGetOperation(runId, out var state))
+            throw new KeyNotFoundException($"No provisioning operation exists for run '{runId}'.");
+
+        var assembly = state.Assembly;
+        if (assembly is null || state.Lifecycle?.State == ServerRoleLifecycleState.Stopped)
+            return null;
+
+        return _adapters[state.Manifest.RoleId] is IServerRoleWorkAdmissionAdapter workAdapter
+            ? workAdapter.GetWorkSnapshot(state.Manifest, assembly)
+            : null;
+    }
+
     /// <summary>Stops new work for an active role and waits for its adapter to drain.</summary>
     public ValueTask DrainRoleAsync(Guid runId, CancellationToken cancellationToken = default)
     {
