@@ -70,12 +70,13 @@
   <div class="theatre-foot"><span>Architecture view · not a live topology feed</span><strong>AGENT AUTHORITY: BOUNDED</strong></div>
 </section>
 <aside class="console" aria-label="Operational status and evidence">
-  <div class="console-head"><h2>Current posture / evidence first</h2><span>Snapshot · 2026-12-06 UTC</span></div>
+  <div class="console-head"><h2>Current posture / evidence first</h2><span>Snapshot · 2026-12-07 UTC</span></div>
   <div class="status-grid">
-    <article class="status good"><h3>Build gate · development</h3><strong class="mint">Base CI #816 passed</strong><p>Lifecycle source added later · exact-head CI pending</p></article>
-    <article class="status warn"><h3>Permanent branch policy</h3><strong class="amber">Needs cleanup</strong><p>7 branches present · target is 2</p></article>
-    <article class="status warn"><h3>External host / listener</h3><strong class="rose">Not live</strong><p>No public authenticated host claimed</p></article>
-    <article class="status warn"><h3>Role lifecycle</h3><strong class="amber">Source implemented</strong><p>Readiness, drain, stop · exact-head CI pending</p></article>
+    <article class="status good"><h3>Verified baseline · development</h3><strong class="mint"><a href="https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/47754172061">CI #908 passed</a></strong><p>Exact source: 800be7d · all build and contract checks</p></article>
+    <article class="status warn"><h3>Permanent branch policy</h3><strong class="amber"><a href="https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/47754172087">Needs owner cleanup</a></strong><p>7 branches present · permanent target is 2</p></article>
+    <article class="status warn"><h3>External host / listener</h3><strong class="rose">Not live</strong><p>No public authenticated host or production listener claimed</p></article>
+    <article class="status good"><h3>Role lifecycle</h3><strong class="mint">CI #908 verified</strong><p>In-process readiness, drain, stop, and retry-safe cleanup</p></article>
+    <article class="status warn"><h3>Host-queryable role health</h3><strong class="amber">Source implemented</strong><p>Exact-head CI pending · health stays distinct from readiness</p></article>
   </div>
   <section class="evidence" aria-labelledby="evidence-title">
     <div class="evidence-head"><h3 id="evidence-title">Evidence gates</h3><span>Exact source · bounded authority</span></div>
@@ -83,7 +84,8 @@
       <div class="check"><i></i>Manifest + placement contracts</div>
       <div class="check"><i></i>Execution → FSM_COS composition</div>
       <div class="check"><i></i>File-store durability contract</div>
-      <div class="check pending"><i></i>Role lifecycle exact-head CI pending</div>
+      <div class="check"><i></i>Role lifecycle · exact-head CI #908</div>
+      <div class="check pending"><i></i>Host-queryable role health · CI pending</div>
       <div class="check pending"><i></i>Live notice → artifact → lifecycle proof</div>
       <div class="check pending"><i></i>Authenticated public host configuration</div>
     </div>
@@ -115,7 +117,7 @@
   ["02 / 05 · VALIDATE","Intent becomes a <em>bounded manifest.</em>","ServerApp validates the role definition and dependencies. The host—not an untrusted client—owns the adapter and execution choices.","THE CONTRACT"],
   ["03 / 05 · PLACE","A plan is not a <em>reservation.</em>","A deterministic calculation considers declared CPU and memory against a supplied capacity snapshot. It does not reserve real hardware.","THE PLAN"],
   ["04 / 05 · COMPOSE","Workflow meets <em>runtime.</em>","Execution coordinates the workflow. FSM_COS composes the approved runtime. ServerApp hands the result to a host-registered role adapter.","THE HANDOFF"],
-  ["05 / 05 · OPERATE","Readiness must be <em>earned.</em>","The adapter must report ready. Evidence stays visible, operational claims stay bounded, and privileged authority remains human-owned.","THE INVITATION"]
+  ["05 / 05 · OPERATE","Readiness must be <em>earned.</em>","The adapter must report ready. Ongoing health is a separate observation—not a rewrite of readiness or workflow outcome. Evidence stays visible, operational claims stay bounded, and privileged authority remains human-owned.","THE INVITATION"]
  ];
  let timer=null,index=0;
  function stop(){if(timer){clearInterval(timer);timer=null;}}
