@@ -100,7 +100,7 @@ No merge, release, package publication, production deployment, public listener e
 2. Reconcile the ADP host from PR #24 against current CiAi/Execution contracts, including the missing positive end-to-end notice → provider observation → immutable packet → accepted evidence → durable lifecycle path.
 3. Compare the candidate-scoped composition donor PR #3 with current FSM_COS and MicroBundleDomain contracts; preserve its useful isolation/hash/closure properties without wholesale merging retired host APIs.
 4. Design durable operational observations and bounded routing separately from the volatile simulation fabric.
-6. Complete StoryBuilder's owner-reviewed ServerApp experience brief and browser-level Pages review before considering the Operations Control Room ready for publication.
+5. Complete StoryBuilder's owner-reviewed ServerApp experience brief and browser-level Pages review before considering the Operations Control Room ready for publication.
 
 ---
 
