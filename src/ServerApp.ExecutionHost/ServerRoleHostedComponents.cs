@@ -60,12 +60,14 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
     private readonly TimeSpan _readinessTimeout;
     private readonly TimeSpan _drainTimeout;
     private readonly TimeSpan _stopTimeout;
+    private readonly TimeSpan _healthTimeout;
 
     public InProcessServerRoleRuntimeAdapter(
         IServerRoleHostedComponentFactory factory,
         TimeSpan readinessTimeout,
         TimeSpan? drainTimeout = null,
-        TimeSpan? stopTimeout = null)
+        TimeSpan? stopTimeout = null,
+        TimeSpan? healthTimeout = null)
     {
         _factory = factory ?? throw new ArgumentNullException(nameof(factory));
         if (string.IsNullOrWhiteSpace(factory.RoleId))
@@ -73,6 +75,7 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
         _readinessTimeout = ValidateTimeout(readinessTimeout, nameof(readinessTimeout));
         _drainTimeout = ValidateTimeout(drainTimeout ?? TimeSpan.FromSeconds(30), nameof(drainTimeout));
         _stopTimeout = ValidateTimeout(stopTimeout ?? TimeSpan.FromSeconds(30), nameof(stopTimeout));
+        _healthTimeout = ValidateTimeout(healthTimeout ?? TimeSpan.FromSeconds(5), nameof(healthTimeout));
     }
 
     public string RoleId => _factory.RoleId;
@@ -159,7 +162,8 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
 
             try
             {
-                var health = await provider.GetHealthAsync(cancellationToken).ConfigureAwait(false);
+                using var deadline = CreateDeadline(cancellationToken, _healthTimeout);
+                var health = await provider.GetHealthAsync(deadline.Token).ConfigureAwait(false);
                 if (health is null || !Enum.IsDefined(health.Status) || string.IsNullOrWhiteSpace(health.Detail))
                     return new ServerRoleHostedComponentHealth(
                         ServerRoleHostedComponentHealthStatus.Unhealthy,
@@ -170,6 +174,12 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
                 throw;
+            }
+            catch (OperationCanceledException)
+            {
+                return new ServerRoleHostedComponentHealth(
+                    ServerRoleHostedComponentHealthStatus.Unhealthy,
+                    $"Hosted component health observation timed out after {_healthTimeout}.");
             }
             catch (Exception exception)
             {
