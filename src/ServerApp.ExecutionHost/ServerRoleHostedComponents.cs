@@ -22,6 +22,26 @@ public interface IServerRoleHostedComponent : IAsyncDisposable
 }
 
 /// <summary>Host-owned allowlist entry; factories must never be selected from client manifest data.</summary>
+/// <summary>Health is an observation of component behavior, separate from readiness and workflow outcome.</summary>
+public enum ServerRoleHostedComponentHealthStatus
+{
+    Unknown,
+    Healthy,
+    Degraded,
+    Unhealthy
+}
+
+/// <summary>A component-reported health observation; it does not change lifecycle state.</summary>
+public sealed record ServerRoleHostedComponentHealth(
+    ServerRoleHostedComponentHealthStatus Status,
+    string Detail);
+
+/// <summary>Optional health surface for hosted components that can report ongoing health.</summary>
+public interface IServerRoleHostedComponentHealthProvider
+{
+    ValueTask<ServerRoleHostedComponentHealth> GetHealthAsync(CancellationToken cancellationToken);
+}
+
 public interface IServerRoleHostedComponentFactory
 {
     string RoleId { get; }
@@ -105,6 +125,62 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
             }
 
             throw;
+        }
+    }
+
+    /// <summary>
+    /// Observes component health without changing readiness, workflow outcome, or lifecycle state.
+    /// Components without a health provider report Unknown; missing/stopped instances report Unhealthy.
+    /// </summary>
+    public async ValueTask<ServerRoleHostedComponentHealth> GetHealthAsync(
+        ServerRoleManifest manifest,
+        RuntimeAssembly assembly,
+        CancellationToken cancellationToken)
+    {
+        ValidateLifecycleArguments(manifest, assembly);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!_active.TryGetValue(manifest.InstanceId, out var active))
+            return new ServerRoleHostedComponentHealth(
+                ServerRoleHostedComponentHealthStatus.Unhealthy,
+                "No active hosted component exists for this instance.");
+
+        await active.Gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (active.StopConfirmed || active.Disposed)
+                return new ServerRoleHostedComponentHealth(
+                    ServerRoleHostedComponentHealthStatus.Unhealthy,
+                    "The hosted component has stopped.");
+
+            if (active.Component is not IServerRoleHostedComponentHealthProvider provider)
+                return new ServerRoleHostedComponentHealth(
+                    ServerRoleHostedComponentHealthStatus.Unknown,
+                    "The hosted component does not expose a health provider.");
+
+            try
+            {
+                var health = await provider.GetHealthAsync(cancellationToken).ConfigureAwait(false);
+                if (health is null || !Enum.IsDefined(health.Status) || string.IsNullOrWhiteSpace(health.Detail))
+                    return new ServerRoleHostedComponentHealth(
+                        ServerRoleHostedComponentHealthStatus.Unhealthy,
+                        "The hosted component returned an invalid health observation.");
+
+                return health;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception exception)
+            {
+                return new ServerRoleHostedComponentHealth(
+                    ServerRoleHostedComponentHealthStatus.Unhealthy,
+                    $"Hosted component health observation failed: {exception.GetType().Name}: {exception.Message}");
+            }
+        }
+        finally
+        {
+            active.Gate.Release();
         }
     }
 
