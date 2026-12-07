@@ -342,7 +342,8 @@ internal static class Program
         var component = new RecordingHealthyHostedComponent();
         var factory = new RecordingHealthyHostedComponentFactory("contract.hosted-health", component);
         var adapter = new InProcessServerRoleRuntimeAdapter(factory, TimeSpan.FromSeconds(1));
-        await using var host = new ExecutionComposedProvisioningHost(composer, new[] { adapter });
+        var observer = new RecordingExecutionObserver();
+        await using var host = new ExecutionComposedProvisioningHost(composer, new[] { adapter }, observer);
         var manifest = CreateManifest("instance-hosted-health", "contract.hosted-health");
 
         var submission = host.Submit(manifest);
@@ -365,6 +366,13 @@ internal static class Program
             "component health must remain distinct from the completed Execution workflow outcome");
         Assert(component.HealthObservationCount == 2,
             "each health query should invoke the host-registered component provider exactly once");
+        var healthObservations = observer.Observations
+            .Where(item => item.Phase == "role-health")
+            .ToArray();
+        Assert(healthObservations.Length == 2 &&
+            healthObservations.Any(item => item.Status == "healthy") &&
+            healthObservations.Any(item => item.Status == "unhealthy"),
+            "the host should emit correlated observations for the current role-health result");
 
         await host.DrainRoleAsync(submission.RunId);
         await host.StopRoleAsync(submission.RunId);
