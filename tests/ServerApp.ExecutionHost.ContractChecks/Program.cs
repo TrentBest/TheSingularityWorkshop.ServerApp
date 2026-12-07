@@ -437,6 +437,9 @@ internal static class Program
 
         Assert(component.TryBeginWork(out var lease), "the first operation should acquire the sole work slot");
         Assert(!component.TryBeginWork(out _), "the component must reject work when its in-flight limit is full");
+        var admittedSnapshot = host.GetRoleWorkSnapshot(submission.RunId);
+        Assert(admittedSnapshot is { AdmissionOpen: true, InFlight: 1, Accepted: 1, Rejected: 1 },
+            "the host should expose the active role's bounded-work counters without mutating admission");
         var draining = host.DrainRoleAsync(submission.RunId).AsTask();
         await component.AdmissionCloseRequested.Task.WaitAsync(TimeSpan.FromSeconds(1));
         Assert(!component.TryBeginWork(out _), "drain must close admission before waiting for active work");
@@ -449,8 +452,13 @@ internal static class Program
             "successful drain must leave admission closed with no in-flight work");
         Assert(snapshot.Accepted == 1 && snapshot.Rejected == 2,
             "the admission snapshot must account for accepted, capacity-rejected, and drain-rejected work");
+        var drainedSnapshot = host.GetRoleWorkSnapshot(submission.RunId);
+        Assert(drainedSnapshot is { AdmissionOpen: false, InFlight: 0, Accepted: 1, Rejected: 2 },
+            "the host should expose the closed, idle admission state after a successful drain");
 
         await host.StopRoleAsync(submission.RunId);
+        Assert(host.GetRoleWorkSnapshot(submission.RunId) is null,
+            "a stopped role must no longer expose an active work-admission snapshot");
         Assert(host.GetLifecycleController(submission.RunId)?.State == ServerRoleLifecycleState.Stopped,
             "the host should stop the component after admitted work drains");
     }
@@ -826,6 +834,8 @@ internal static class Program
             new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public ServerRoleHostedWorkSnapshot WorkSnapshot => _admission.GetSnapshot();
+
+        public ServerRoleHostedWorkSnapshot GetWorkSnapshot() => _admission.GetSnapshot();
 
         public bool TryBeginWork(out ServerRoleHostedWorkAdmission.WorkLease? lease) =>
             _admission.TryAcquire(out lease);
