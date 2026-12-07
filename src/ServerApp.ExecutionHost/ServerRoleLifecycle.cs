@@ -16,6 +16,12 @@ public interface IServerRoleHealthAdapter : IServerRoleRuntimeAdapter
         CancellationToken cancellationToken);
 }
 
+/// <summary>Optional host capability for querying bounded work admission without changing lifecycle.</summary>
+public interface IServerRoleWorkAdmissionAdapter : IServerRoleRuntimeAdapter
+{
+    ServerRoleHostedWorkSnapshot? GetWorkSnapshot(ServerRoleManifest manifest, RuntimeAssembly assembly);
+}
+
 public interface IServerRoleLifecycleAdapter : IServerRoleRuntimeAdapter
 {
     ValueTask<RoleLifecycleResult> DrainAsync(
