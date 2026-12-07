@@ -3,9 +3,9 @@
 
 # ServerApp Pause Point
 
-## Current checkpoint — 2026-12-06
+## Current checkpoint — 2026-12-07
 
-- Latest exact-head CI-verified development revision: `be03c41d16b06bfab980ee6ca2ee3c65b5dbbe8d`. ServerApp CI [#882](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/47705270263) passed on that exact revision, revalidating the current source and documentation tip. Earlier CI #876 passed the expanded Core, Economy, DataWarehouse, file-store, and Execution host contract checks; lifecycle-specific expansion passed in #868. Run #816 remains historical baseline evidence.
+- Latest exact-head CI-verified development revision: `d5e5272e2cd4a73bce0a60fbce8540baf2f63dfd`. ServerApp CI [#888](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/47707981234) passed on that exact revision, revalidating the current source and documentation tip. Earlier CI #876 passed the expanded Core, Economy, DataWarehouse, file-store, and Execution host contract checks; lifecycle-specific expansion passed in #868. Run #816 remains historical baseline evidence.
 - The current Operations Control Room Pages artifact validation [#26](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/47693585962) passed for site revision `a6ea58ad70e9b54d8b871c2610b005c118c58e95`. This verifies static-site build and artifact upload, not public deployment. Browser responsive/zoom review and owner approval remain open; publication remains explicit manual dispatch only.
 - Sith Policy currently fails because five noncanonical branches remain in addition to `development` + `master`. The five extra refs are `feature/adp-approval-queue-host`, `feature/adp-oidc-host-auth`, `feature/serverapp-operations-control-room-pages`, `fix/prevent-duplicate-active-role-instances`, and `work/candidate-scoped-composition-sessions`. Preserve them for selective reconciliation; the owner controls deletion.
 - The current development source includes bounded manifest validation/provisioning, in-memory dependency/capacity planning, Execution → FSM_COS composition, a file-backed bot-build registry, deterministic process-local simulation messaging, hosted Economy/swarm simulations, game-neutral competition/session contracts, and a source-implemented in-process role lifecycle with a host-allowlisted component adapter. Production hosting, durable restart/reconciliation, OS process supervision, distributed routing/scheduling, and a live listener are not established.
@@ -18,7 +18,7 @@
 
 ## Immediate resume sequence
 
-1. Exact-head ServerApp CI #882 is green on `be03c41d16b06bfab980ee6ca2ee3c65b5dbbe8d`; the current branch-policy run #698 fails only because five surplus branches remain. Re-run the Pages artifact after any page-source change; the existing artifact #26 is a static build, not browser acceptance.
+1. Exact-head ServerApp CI #888 is green on `d5e5272e2cd4a73bce0a60fbce8540baf2f63dfd`; the current branch-policy run #704 fails only because five surplus branches remain. Re-run the Pages artifact after any page-source change; the existing artifact #26 is a static build, not browser acceptance.
 2. Complete browser review at wide/short, zoomed, and narrow/mobile sizes; verify Skip/Replay, reduced motion, keyboard focus, and status/evidence reachability.
 3. Supply the first real host-registered role component and prove health, drain, stop, retry, and cleanup without implying OS process supervision or distributed operation.
 4. Reconcile PR #24 against current CiAi/Execution contracts; prove the positive authenticated notice → independent provider observation → immutable packet acceptance → durable lifecycle transition before claiming live ADP.
