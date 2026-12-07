@@ -7,6 +7,15 @@ namespace ServerApp.ExecutionHost;
 /// Optional host capability for roles that support graceful drain and stop.
 /// It is deliberately separate from FSM_COS composition and RuntimeAssembly lifetime.
 /// </summary>
+/// <summary>Optional role capability for host-queried health observations.</summary>
+public interface IServerRoleHealthAdapter : IServerRoleLifecycleAdapter
+{
+    ValueTask<ServerRoleHostedComponentHealth> GetHealthAsync(
+        ServerRoleManifest manifest,
+        RuntimeAssembly assembly,
+        CancellationToken cancellationToken);
+}
+
 public interface IServerRoleLifecycleAdapter : IServerRoleRuntimeAdapter
 {
     ValueTask<RoleLifecycleResult> DrainAsync(
