@@ -13,6 +13,9 @@ public sealed record ServerRoleHostedWorkSnapshot(
 /// </summary>
 public interface IServerRoleHostedWorkComponent
 {
+    /// <summary>Returns a thread-safe point-in-time view of this component's admission gate.</summary>
+    ServerRoleHostedWorkSnapshot GetWorkSnapshot();
+
     ValueTask CloseAdmissionAndDrainAsync(CancellationToken cancellationToken);
 }
 
