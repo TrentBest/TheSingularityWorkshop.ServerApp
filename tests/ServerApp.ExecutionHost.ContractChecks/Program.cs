@@ -21,6 +21,8 @@ internal static class Program
         await InProcessHostedComponentRequiresExplicitReadinessAndStopsCleanly();
         await InProcessHostedComponentHealthIsSeparateFromReadinessAndLifecycle();
         await InProcessHostedComponentHealthTimeoutDoesNotBlockDrainOrStop();
+        await InProcessHostedComponentWorkAdmissionIsBoundedAndDrainWaitsForInflightWork();
+        await InProcessHostedComponentWorkDrainTimeoutIsRetryable();
         await InProcessHostedComponentReadinessTimeoutCleansUp();
         await InProcessHostedComponentDrainAndStopTimeoutsRemainRetryable();
         await InProcessHostedComponentStartFailureCleansUp();
@@ -412,6 +414,93 @@ internal static class Program
             "a timed-out cooperative health observation must release the lifecycle gate for drain and stop");
     }
 
+    private static async Task InProcessHostedComponentWorkAdmissionIsBoundedAndDrainWaitsForInflightWork()
+    {
+        var bundle = new TestBundle(408, "1.0.0", new List<ulong>());
+        var definition = new ServerRoleCompositionDefinition(
+            "contract.hosted-work",
+            new[] { new MicroBundleManifestEntry(408, "1.0.0") });
+        var composer = new ServerRoleRuntimeComposer(
+            new FsmCos(new TestBundleCatalog(bundle)),
+            new TestRoleCompositionCatalog(definition));
+        var component = new RecordingWorkHostedComponent();
+        var factory = new RecordingWorkHostedComponentFactory("contract.hosted-work", component);
+        var adapter = new InProcessServerRoleRuntimeAdapter(
+            factory,
+            TimeSpan.FromSeconds(1),
+            drainTimeout: TimeSpan.FromSeconds(1),
+            stopTimeout: TimeSpan.FromSeconds(1));
+        await using var host = new ExecutionComposedProvisioningHost(composer, new[] { adapter });
+        var submission = host.Submit(CreateManifest("instance-hosted-work", "contract.hosted-work"));
+        var started = await host.StartAsync(submission.RunId);
+        Assert(started.Status == WorkflowStatus.Succeeded, "the bounded-work component should become Ready");
+
+        Assert(component.TryBeginWork(out var lease), "the first operation should acquire the sole work slot");
+        Assert(!component.TryBeginWork(out _), "the component must reject work when its in-flight limit is full");
+        var draining = host.DrainRoleAsync(submission.RunId).AsTask();
+        await component.AdmissionCloseRequested.Task.WaitAsync(TimeSpan.FromSeconds(1));
+        Assert(!component.TryBeginWork(out _), "drain must close admission before waiting for active work");
+        Assert(!draining.IsCompleted, "drain must wait while an admitted operation still owns its lease");
+
+        lease!.Dispose();
+        await draining.WaitAsync(TimeSpan.FromSeconds(1));
+        var snapshot = component.WorkSnapshot;
+        Assert(!snapshot.AdmissionOpen && snapshot.InFlight == 0,
+            "successful drain must leave admission closed with no in-flight work");
+        Assert(snapshot.Accepted == 1 && snapshot.Rejected == 2,
+            "the admission snapshot must account for accepted, capacity-rejected, and drain-rejected work");
+
+        await host.StopRoleAsync(submission.RunId);
+        Assert(host.GetLifecycleController(submission.RunId)?.State == ServerRoleLifecycleState.Stopped,
+            "the host should stop the component after admitted work drains");
+    }
+
+    private static async Task InProcessHostedComponentWorkDrainTimeoutIsRetryable()
+    {
+        var bundle = new TestBundle(409, "1.0.0", new List<ulong>());
+        var definition = new ServerRoleCompositionDefinition(
+            "contract.hosted-work-timeout",
+            new[] { new MicroBundleManifestEntry(409, "1.0.0") });
+        var composer = new ServerRoleRuntimeComposer(
+            new FsmCos(new TestBundleCatalog(bundle)),
+            new TestRoleCompositionCatalog(definition));
+        var component = new RecordingWorkHostedComponent();
+        var factory = new RecordingWorkHostedComponentFactory("contract.hosted-work-timeout", component);
+        var adapter = new InProcessServerRoleRuntimeAdapter(
+            factory,
+            TimeSpan.FromSeconds(1),
+            drainTimeout: TimeSpan.FromMilliseconds(20),
+            stopTimeout: TimeSpan.FromSeconds(1));
+        await using var host = new ExecutionComposedProvisioningHost(composer, new[] { adapter });
+        var submission = host.Submit(CreateManifest("instance-hosted-work-timeout", "contract.hosted-work-timeout"));
+        var started = await host.StartAsync(submission.RunId);
+        Assert(started.Status == WorkflowStatus.Succeeded, "the work-timeout component should become Ready");
+        Assert(component.TryBeginWork(out var lease), "the operation should acquire its work lease");
+
+        var timedOut = false;
+        try
+        {
+            await host.DrainRoleAsync(submission.RunId);
+        }
+        catch (InvalidOperationException)
+        {
+            timedOut = true;
+        }
+        Assert(timedOut, "drain must report timeout while admitted work remains in flight");
+        Assert(host.GetLifecycleController(submission.RunId)?.State == ServerRoleLifecycleState.Running,
+            "a timed-out work drain must leave the role Running and retryable");
+        Assert(!component.TryBeginWork(out _),
+            "a timed-out drain must keep admission closed rather than accepting new work");
+
+        lease!.Dispose();
+        await host.DrainRoleAsync(submission.RunId);
+        Assert(component.WorkSnapshot.InFlight == 0,
+            "a retried drain must complete after the outstanding work lease is released");
+        await host.StopRoleAsync(submission.RunId);
+        Assert(host.GetLifecycleController(submission.RunId)?.State == ServerRoleLifecycleState.Stopped,
+            "the role should stop after the retried work drain succeeds");
+    }
+
     private static async Task InProcessHostedComponentReadinessTimeoutCleansUp()
     {
         var bundle = new TestBundle(402, "1.0.0", new List<ulong>());
@@ -714,6 +803,62 @@ internal static class Program
     {
         public string RoleId { get; } = roleId;
         public IServerRoleHostedComponent Create(ServerRoleHostedComponentContext context) => component;
+    }
+
+    private sealed class RecordingWorkHostedComponentFactory(
+        string roleId,
+        RecordingWorkHostedComponent component) : IServerRoleHostedComponentFactory
+    {
+        public string RoleId { get; } = roleId;
+        public IServerRoleHostedComponent Create(ServerRoleHostedComponentContext context) => component;
+    }
+
+    private sealed class RecordingWorkHostedComponent :
+        IServerRoleHostedComponent,
+        IServerRoleHostedWorkComponent
+    {
+        private readonly TaskCompletionSource _ready =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        private readonly ServerRoleHostedWorkAdmission _admission = new(1);
+
+        public TaskCompletionSource AdmissionCloseRequested { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public ServerRoleHostedWorkSnapshot WorkSnapshot => _admission.GetSnapshot();
+
+        public bool TryBeginWork(out ServerRoleHostedWorkAdmission.WorkLease? lease) =>
+            _admission.TryAcquire(out lease);
+
+        public ValueTask StartAsync(ServerRoleHostedComponentContext context, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            _ready.TrySetResult();
+            return ValueTask.CompletedTask;
+        }
+
+        public async ValueTask WaitForReadyAsync(CancellationToken cancellationToken) =>
+            await _ready.Task.WaitAsync(cancellationToken);
+
+        public async ValueTask CloseAdmissionAndDrainAsync(CancellationToken cancellationToken)
+        {
+            AdmissionCloseRequested.TrySetResult();
+            await _admission.CloseAdmissionAndDrainAsync(cancellationToken);
+        }
+
+        public ValueTask DrainAsync(CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return ValueTask.CompletedTask;
+        }
+
+        public ValueTask StopAsync(CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return ValueTask.CompletedTask;
+        }
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
     private sealed class RecordingHealthyHostedComponent :
