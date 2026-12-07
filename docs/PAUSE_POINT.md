@@ -10,7 +10,7 @@
 - Health observation defaults to a five-second deadline and reports timed-out providers as `Unhealthy`. Both health and work-drain timeouts depend on cooperative cancellation; neither can terminate an uncooperative in-process component or process.
 - Operations Control Room Pages artifact [#28](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/47943893232) passed build/upload for site revision `a935408923eeab5a5647ac6271862a32335e673c`; deployment was skipped. The refreshed cockpit shows health, bounded work admission, and the Admit → Close → Drain → Stop sequence. Browser responsive/zoom/keyboard review and owner approval remain open.
 - Latest ServerApp Sith Policy [#759](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/47943141957) failed: seven branches remain (`development`, `master`, and five noncanonical refs). Preserve all five for selective reconciliation; branch deletion remains owner-controlled.
-- StoryBuilder roster revision `d2eef36d5d4c8beae40dccf3b84cf82912b29f58` passed Pages artifact validation [#481](https://github.com/TrentBest/StoryBuilder/actions/runs/47944241995), with deployment skipped. .NET #1746 remained in progress and Sith Policy #994 failed because the required branch pair is not satisfied.
+- StoryBuilder roster revision `d2eef36d5d4c8beae40dccf3b84cf82912b29f58` passed Pages artifact validation [#481](https://github.com/TrentBest/StoryBuilder/actions/runs/47944241995), with deployment skipped. .NET CI [#1746](https://github.com/TrentBest/StoryBuilder/actions/runs/47944241648) passed and Sith Policy #994 failed because the required branch pair is not satisfied.
 - Issue #7's next runtime milestone is now to apply the bounded-work contract to a meaningful host-registered component with real domain work, explicit resource ownership, diagnostic capture, and observable failure. Current components remain deterministic in-process contract fixtures, not a live production service.
 ## Verified source and experience boundaries
 
@@ -24,7 +24,7 @@
 
 ## Immediate resume sequence
 
-1. StoryBuilder's ServerApp roster row now records exact-head CI #942 and Pages artifact #28. Verify the latest roster revision `d2eef36d5d4c8beae40dccf3b84cf82912b29f58` against Pages #481, .NET #1746, and Sith #994.
+1. StoryBuilder's ServerApp roster row now records exact-head CI #942 and Pages artifact #28. Its latest roster revision `d2eef36d5d4c8beae40dccf3b84cf82912b29f58` passed Pages #481 and .NET #1746; Sith #994 remains noncompliant.
 2. Complete browser review at wide/short, zoomed, and narrow/mobile sizes; verify Skip/Replay, reduced motion, keyboard focus, and status/evidence reachability.
 3. Supply the first meaningful host-registered role component and prove health, drain, stop, retry, and cleanup without implying OS process supervision or distributed operation.
 4. Reconcile PR #24 against current CiAi/Execution contracts; prove the authenticated notice → independent provider observation → immutable packet acceptance → durable lifecycle transition before claiming live ADP.
