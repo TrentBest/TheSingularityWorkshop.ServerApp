@@ -12,7 +12,7 @@ This document follows the Workshop's [Documentation Standard](https://github.com
 
 ## Pages and runtime boundary
 
-GitHub Pages currently serves a static client; it does not run ServerApp. The Operations Control Room now begins a manifest-driven path through `site/operations/experience.manifest.json`: its opening sequence is data-driven, and the Pages workflow validates the manifest and stamps exact build provenance. No live ServerApp listener, authenticated API, or fleet telemetry is claimed. See [the experience brief](docs/SERVERAPP_EXPERIENCE_BRIEF.md) and [domain charter](docs/SERVERAPP_DOMAIN_CHARTER.md).
+GitHub Pages currently serves a static client; it does not run ServerApp. The Operations Control Room now begins a manifest-driven path through `site/operations/experience.manifest.json`: its opening sequence, topology, status/evidence panels, work lifecycle, authority panel, and navigation are data-driven, and the Pages workflow validates the manifest and stamps exact build provenance. No live ServerApp listener, authenticated API, or fleet telemetry is claimed. See [the experience brief](docs/SERVERAPP_EXPERIENCE_BRIEF.md) and [domain charter](docs/SERVERAPP_DOMAIN_CHARTER.md).
 
 ## 🟦 01 — What is ServerApp?
 
