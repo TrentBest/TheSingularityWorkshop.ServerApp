@@ -400,6 +400,18 @@ static async Task HostedBotBuildRegistryRolePersistsAndDrains()
         Resources = new ResourceRequirements { CpuCores = 1, MemoryMiB = 64 }
     };
     var context = new ServerRoleHostedComponentContext(manifest, null!);
+    var unapprovedManifest = manifest with { RoleId = "client-selected.role" };
+    var factoryRejectedUnapprovedRole = false;
+    try
+    {
+        factory.Create(new ServerRoleHostedComponentContext(unapprovedManifest, null!));
+    }
+    catch (InvalidOperationException)
+    {
+        factoryRejectedUnapprovedRole = true;
+    }
+    Assert(factoryRejectedUnapprovedRole,
+        "A client-selected role identifier must not select a hosted component factory.");
 
     try
     {
