@@ -97,14 +97,23 @@ As checked on 2026-12-07, the repository has seven branches: `development`, `mas
 
 No merge, release, package publication, production deployment, public listener exposure, secret/credential configuration, force-push, or branch deletion is authorized by this documentation work.
 
-## 8. Next proof sequence
+## 8. Pages runtime and manifest boundary
 
-1. Implement the first meaningful host-registered role component on the bounded-work gate; connect real domain work, explicit resource ownership, diagnostic capture, observable failure, health/readiness, and stop/retry cleanup. The reusable admission, in-flight drain, and timeout/retry mechanics are already CI-verified.
-2. Reconcile the ADP host from PR #24 against current CiAi/Execution contracts, including the missing positive end-to-end notice → provider observation → immutable packet → accepted evidence → durable lifecycle path.
-3. Compare the candidate-scoped composition donor PR #3 with current FSM_COS and MicroBundleDomain contracts; preserve its useful isolation/hash/closure properties without wholesale merging retired host APIs.
-4. Complete review of the City-validated aggregate/event persistence design in [DOMAIN_AGGREGATE_STORE_DESIGN.md](DOMAIN_AGGREGATE_STORE_DESIGN.md); settle the host-command/store split, immutable audit envelope, idempotency recovery, snapshot ownership, cursor retention, and authorization on reads before implementing any generic contract.
-5. Design durable operational observations and bounded routing separately from the volatile simulation fabric.
-6. Complete StoryBuilder's owner-reviewed ServerApp experience brief and browser-level Pages review before considering the Operations Control Room ready for publication.
+GitHub Pages is a static artifact host. The current ServerApp Pages workflow builds and uploads `site/`; it does not launch `ServerApp.Cli`, `ServerApp.ExecutionHost`, a web server, or an authenticated ServerApp listener. The current CLI is a one-shot manifest-driven diagnostic provisioner, while `ServerApp.ExecutionHost` is a library integration rather than a web-host executable. Therefore the public Pages route has not been using ServerApp as a running backend.
+
+The Operations Control Room now has an initial declarative experience manifest at `site/operations/experience.manifest.json`. It drives the five-beat opening sequence and explicitly declares that the page is static, no ServerApp process is hosted by Pages, and live telemetry/authenticated operations are unavailable. The Pages workflow validates the manifest and stamps a build provenance record (`site/build.json`) with the source revision and workflow run. This is a static manifest-driven client slice, not a live ServerApp API.
+
+A future hosted topology should keep the Pages client static and place ServerApp on a separately provisioned host (for example, a second desktop used as an isolated acceptance host), exposing only explicitly designed authenticated APIs. The client may then consume a versioned runtime manifest/API, with CORS, identity, authorization, TLS, health, shutdown, and deployment ownership defined before connecting. A local static HTTP server can test the current Pages artifact but does not test ServerApp hosting. Do not configure a public listener or expose a desktop to the internet as part of this work.
+
+## 9. Next proof sequence
+
+1. Expand the Pages experience manifest from the opening-sequence vertical slice into the single source for page identity, status/evidence cards, navigation, feature maturity, and build provenance; coordinate a versioned shared contract with StoryBuilder before propagating it to other repositories.
+2. Implement the first meaningful host-registered role component on the bounded-work gate; connect real domain work, explicit resource ownership, diagnostic capture, observable failure, health/readiness, and stop/retry cleanup. The reusable admission, in-flight drain, and timeout/retry mechanics are already CI-verified.
+3. Reconcile the ADP host from PR #24 against current CiAi/Execution contracts, including the missing positive end-to-end notice → provider observation → immutable packet → accepted evidence → durable lifecycle path.
+4. Compare the candidate-scoped composition donor PR #3 with current FSM_COS and MicroBundleDomain contracts; preserve its useful isolation/hash/closure properties without wholesale merging retired host APIs.
+5. Complete review of the City-validated aggregate/event persistence design in [DOMAIN_AGGREGATE_STORE_DESIGN.md](DOMAIN_AGGREGATE_STORE_DESIGN.md); settle the host-command/store split, immutable audit envelope, idempotency recovery, snapshot ownership, cursor retention, and authorization on reads before implementing any generic contract.
+6. Design durable operational observations and bounded routing separately from the volatile simulation fabric.
+7. Complete StoryBuilder's owner-reviewed ServerApp experience brief and browser-level Pages review before considering the Operations Control Room ready for publication.
 
 ---
 
