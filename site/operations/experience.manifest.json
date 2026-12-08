@@ -94,5 +94,169 @@
     "The manifest is declarative build output, not a live operational API.",
     "No public listener, authenticated operations endpoint, or live fleet telemetry is claimed.",
     "Merge, release, publication, deployment, privileged dispatch, and branch deletion remain human-authorized."
+  ],
+  "snapshot": {
+    "date": "2026-12-08",
+    "sourceRevision": "ea996ba1c73fee6c1539a33ceeccc341be2e4309",
+    "label": "Development evidence snapshot"
+  },
+  "statusCards": [
+    {
+      "title": "Verified baseline · development",
+      "value": "CI #995 passed",
+      "detail": "Exact-head build + Core, DataWarehouse, file-store, and Execution-host contract checks",
+      "state": "good",
+      "tone": "mint",
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/47983145818"
+    },
+    {
+      "title": "Permanent branch policy",
+      "value": "Owner review required",
+      "detail": "7 refs present · permanent target is exactly 2",
+      "state": "warn",
+      "tone": "amber",
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/47983145827"
+    },
+    {
+      "title": "External host / listener",
+      "value": "Not live",
+      "detail": "No public authenticated host or production listener claimed",
+      "state": "warn",
+      "tone": "rose"
+    },
+    {
+      "title": "Role lifecycle",
+      "value": "CI verified",
+      "detail": "Readiness, drain, stop, and retry-safe cleanup",
+      "state": "good",
+      "tone": "mint",
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/47946929304"
+    },
+    {
+      "title": "Host-queryable role health",
+      "value": "CI verified",
+      "detail": "Five-second cooperative deadline; separate from readiness",
+      "state": "good",
+      "tone": "mint",
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/47946929304"
+    },
+    {
+      "title": "Bounded work admission",
+      "value": "CI verified",
+      "detail": "Snapshot: open, in-flight, accepted, rejected; close, drain, then stop",
+      "state": "good",
+      "tone": "mint",
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/47946929304"
+    }
+  ],
+  "topology": [
+    {
+      "title": "01 · CiAi",
+      "detail": "Evidence intake"
+    },
+    {
+      "title": "02 · EXECUTION",
+      "detail": "Lifecycle & workflow"
+    },
+    {
+      "title": "03 · FSM_COS",
+      "detail": "Runtime composition"
+    },
+    {
+      "title": "04 · DOMAINS",
+      "detail": "Persistent experiences"
+    },
+    {
+      "title": "05 · HUMAN",
+      "detail": "Approval authority"
+    },
+    {
+      "title": "06 · FLEET",
+      "detail": "Capacity & placement"
+    },
+    {
+      "title": "07 · WORK GATE",
+      "detail": "Bounded admission & drain"
+    }
+  ],
+  "workFlow": [
+    {
+      "title": "01 · ADMIT",
+      "detail": "Finite work leases"
+    },
+    {
+      "title": "02 · CLOSE",
+      "detail": "Reject new work"
+    },
+    {
+      "title": "03 · DRAIN",
+      "detail": "Wait for active leases"
+    },
+    {
+      "title": "04 · STOP",
+      "detail": "Release after confirmation"
+    }
+  ],
+  "evidenceChecks": [
+    {
+      "label": "Manifest + placement contracts",
+      "state": "verified"
+    },
+    {
+      "label": "Execution → FSM_COS composition",
+      "state": "verified"
+    },
+    {
+      "label": "File-store durability contract",
+      "state": "verified"
+    },
+    {
+      "label": "Role lifecycle · exact-head CI",
+      "state": "verified"
+    },
+    {
+      "label": "Host-queryable role health",
+      "state": "verified"
+    },
+    {
+      "label": "Host-queryable work snapshot + drain",
+      "state": "verified"
+    },
+    {
+      "label": "Live notice → artifact → lifecycle proof",
+      "state": "pending"
+    },
+    {
+      "label": "Authenticated public host configuration",
+      "state": "pending"
+    }
+  ],
+  "authority": {
+    "title": "Authority stays human-owned",
+    "detail": "Agents may prepare evidence and proposals. Merge, release, publication, deployment, and branch cleanup remain outside agent authority.",
+    "linkTitle": "Manifest integration issue ↗",
+    "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/issues/29"
+  },
+  "navigation": [
+    {
+      "title": "Fleet Lab ↗",
+      "href": "../"
+    },
+    {
+      "title": "Competitive Ladder ↗",
+      "href": "../competitive-ladder/"
+    },
+    {
+      "title": "Domain Charter ↗",
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/blob/development/docs/SERVERAPP_DOMAIN_CHARTER.md"
+    },
+    {
+      "title": "StoryBuilder ↗",
+      "href": "https://github.com/TrentBest/StoryBuilder/blob/development/docs/REPOSITORY_EXPERIENCE_ROSTER.md"
+    },
+    {
+      "title": "Source ↗",
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp"
+    }
   ]
 }
