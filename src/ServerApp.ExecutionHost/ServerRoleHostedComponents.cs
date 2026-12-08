@@ -21,7 +21,6 @@ public interface IServerRoleHostedComponent : IAsyncDisposable
     ValueTask StopAsync(CancellationToken cancellationToken);
 }
 
-/// <summary>Host-owned allowlist entry; factories must never be selected from client manifest data.</summary>
 /// <summary>Health is an observation of component behavior, separate from readiness and workflow outcome.</summary>
 public enum ServerRoleHostedComponentHealthStatus
 {
@@ -42,6 +41,7 @@ public interface IServerRoleHostedComponentHealthProvider
     ValueTask<ServerRoleHostedComponentHealth> GetHealthAsync(CancellationToken cancellationToken);
 }
 
+/// <summary>Host-owned allowlist entry; factories must never be selected from client manifest data.</summary>
 public interface IServerRoleHostedComponentFactory
 {
     string RoleId { get; }
