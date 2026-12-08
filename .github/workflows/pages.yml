@@ -62,8 +62,26 @@ jobs:
           beats = manifest.get("opening", {}).get("beats", [])
           if len(beats) != 5 or any(not all(beat.get(k) for k in ("step", "titleLead", "titleAccent", "copy", "kicker")) for beat in beats):
               raise SystemExit("The five-beat opening sequence is incomplete")
-          if not (root / "index.html").is_file():
+          required_lists = {
+              "topology": ("title", "detail", 7),
+              "statusCards": ("title", "value", 6),
+              "workFlow": ("title", "detail", 4),
+              "evidenceChecks": ("label", "state", 8),
+              "navigation": ("title", "href", 5)
+          }
+          for key, (first, second, expected_count) in required_lists.items():
+              values = manifest.get(key, [])
+              if len(values) != expected_count or any(not item.get(first) or not item.get(second) for item in values):
+                  raise SystemExit(f"Manifest collection {key} is incomplete")
+          if not all(manifest.get("authority", {}).get(key) for key in ("title", "detail", "linkTitle", "href")):
+              raise SystemExit("Authority panel data is incomplete")
+          page = root / "index.html"
+          if not page.is_file():
               raise SystemExit("Operations Control Room HTML is missing")
+          page_html = page.read_text(encoding="utf-8")
+          for anchor in ("status-grid", "work-flow", "evidence-checks", "authority-panel", "navigation-links", "topology-map"):
+              if f'id="{anchor}"' not in page_html:
+                  raise SystemExit(f"Manifest-driven page container missing: {anchor}")
           build = {
               "schema": "serverapp.pages-build.v1",
               "repository": os.environ["REPOSITORY"],
