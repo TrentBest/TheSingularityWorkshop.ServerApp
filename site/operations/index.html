@@ -58,54 +58,26 @@
 <main class="main">
 <section class="theatre" aria-labelledby="system-title">
   <div class="theatre-head"><div><div class="eyebrow">01 / Governed hosting plane</div><h2 id="system-title">One host.<br>Many bounded roles.</h2><p>ServerApp coordinates the operational boundary. Domain services keep their own identity, policy, state, and runtime responsibilities.</p></div><div class="coordinate">WS / SERVERAPP<br>CONTROL SURFACE<br>MODE: REVIEW</div></div>
-  <div class="map" role="img" aria-label="ServerApp connected to evidence intake, execution, runtime composition, persistent worlds, human authority, fleet capacity, and bounded work admission">
+  <div class="map" id="topology-map" role="img" aria-label="ServerApp connected to evidence intake, execution, runtime composition, persistent worlds, human authority, fleet capacity, and bounded work admission">
     <svg viewBox="0 0 720 500" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><circle class="orbit" cx="360" cy="250" r="205"/><circle class="orbit dash" cx="360" cy="250" r="155"/><circle class="orbit" cx="360" cy="250" r="95"/><path class="route" d="M360 250 L120 90 M360 250 L600 90 M360 250 L120 410 M360 250 L600 410 M360 250 L30 250 M360 250 L690 250 M360 250 L360 485"/><path class="route" d="M120 90 Q360 -30 600 90 M120 410 Q360 530 600 410"/></svg>
     <div class="core"><strong>SERVER<br>APP<small>OPERATIONS CORE</small></strong></div>
-    <div class="node n1"><b>01 · CiAi</b><span>Evidence intake</span></div>
-    <div class="node n2"><b>02 · EXECUTION</b><span>Lifecycle & workflow</span></div>
-    <div class="node n3"><b>03 · FSM_COS</b><span>Runtime composition</span></div>
-    <div class="node n4"><b>04 · DOMAINS</b><span>Persistent experiences</span></div>
-    <div class="node n5"><b>05 · HUMAN</b><span>Approval authority</span></div>
-    <div class="node n6"><b>06 · FLEET</b><span>Capacity & placement</span></div>
-    <div class="node n7"><b>07 · WORK GATE</b><span>Bounded admission & drain</span></div>
   </div>
   <div class="theatre-foot"><span>Architecture view · not a live topology feed</span><strong>AGENT AUTHORITY: BOUNDED</strong></div>
 </section>
 <aside class="console" aria-label="Operational status and evidence">
-  <div class="console-head"><h2>Current posture / evidence first</h2><span>Snapshot · 2026-12-07 UTC</span></div>
+  <div class="console-head"><h2>Current posture / evidence first</h2><span id="snapshot-label">Loading evidence snapshot…</span></div>
 
-  <div class="status-grid">
-    <article class="status good"><h3>Verified baseline · development</h3><strong class="mint"><a href="https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/47943141984">CI #942 passed</a></strong><p>Exact source: 6afbe35 · full build + contract checks</p></article>
-    <article class="status warn"><h3>Permanent branch policy</h3><strong class="amber"><a href="https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/47943141957">Owner review required</a></strong><p>7 refs present · permanent target is 2</p></article>
-    <article class="status warn"><h3>External host / listener</h3><strong class="rose">Not live</strong><p>No public authenticated host or production listener claimed</p></article>
-    <article class="status good"><h3>Role lifecycle</h3><strong class="mint">CI #942 verified</strong><p>Readiness, drain, stop, and retry-safe cleanup</p></article>
-    <article class="status good"><h3>Host-queryable role health</h3><strong class="mint">CI #942 verified</strong><p>Five-second cooperative deadline; separate from readiness</p></article>
-    <article class="status good"><h3>Bounded work admission</h3><strong class="mint">CI #972 verified</strong><p>Host snapshot: open, in-flight, accepted, rejected; close, drain, then stop</p></article>
-  </div>
-  <div class="work-flow" aria-label="Bounded hosted-work lifecycle: admit, close admission, drain in-flight work, stop">
-    <div class="work-step"><b>01 · ADMIT</b><span>Finite work leases</span></div>
-    <div class="work-step"><b>02 · CLOSE</b><span>Reject new work</span></div>
-    <div class="work-step"><b>03 · DRAIN</b><span>Wait for active leases</span></div>
-    <div class="work-step"><b>04 · STOP</b><span>Release after confirmation</span></div>
-  </div>
+  <div class="status-grid" id="status-grid" aria-live="polite"></div>
+  <div class="work-flow" id="work-flow" aria-label="Bounded hosted-work lifecycle"></div>
   <section class="evidence" aria-labelledby="evidence-title">
     <div class="evidence-head"><h3 id="evidence-title">Evidence gates</h3><span>Exact source · bounded authority</span></div>
-    <div class="checks">
-      <div class="check"><i></i>Manifest + placement contracts</div>
-      <div class="check"><i></i>Execution → FSM_COS composition</div>
-      <div class="check"><i></i>File-store durability contract</div>
-      <div class="check"><i></i>Role lifecycle · exact-head CI #942</div>
-      <div class="check"><i></i>Host-queryable role health · CI #942</div>
-      <div class="check"><i></i>Host-queryable work snapshot + drain · CI #972</div>
-      <div class="check pending"><i></i>Live notice → artifact → lifecycle proof</div>
-      <div class="check pending"><i></i>Authenticated public host configuration</div>
-    </div>
+    <div class="checks" id="evidence-checks" aria-live="polite"></div>
   </section>
-  <div class="authority"><div><b>Authority stays human-owned</b><p>Agents may prepare evidence and proposals. Merge, release, publication, deployment, and branch cleanup remain outside agent authority.</p></div><a href="https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/issues/7">Role lifecycle issue ↗</a></div>
+  <div class="authority" id="authority-panel"></div>
 </aside>
 </main>
 <footer class="dock">
-  <div><div class="dock-label">Workshop navigation / server systems</div><div class="dock-links"><a href="../">Fleet Lab ↗</a><a href="../competitive-ladder/">Competitive Ladder ↗</a><a href="https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/blob/development/docs/SERVERAPP_DOMAIN_CHARTER.md">Domain Charter ↗</a><a href="https://github.com/TrentBest/StoryBuilder/blob/development/docs/REPOSITORY_EXPERIENCE_ROSTER.md">StoryBuilder ↗</a><a href="https://github.com/TrentBest/TheSingularityWorkshop.ServerApp">Source ↗</a></div></div>
+  <div><div class="dock-label">Workshop navigation / server systems</div><div class="dock-links" id="navigation-links"></div></div></div>
   <div class="fine"><div class="badge-row"><img src="https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/workflows/ci.yml/badge.svg?branch=development" alt="ServerApp development CI status"><img src="https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/workflows/sith-policy.yml/badge.svg?branch=development" alt="ServerApp Sith Policy status"></div><div>Live workflow badges · status may lag the current PR snapshot</div></div>
 </footer>
 </div>
@@ -131,24 +103,47 @@
   ["05 / 05 · OPERATE","Control is <em>earned, then drained.</em>","The adapter must report ready. Ongoing health is a separate observation—not a rewrite of readiness or workflow outcome. New work is admitted only through a bounded gate; drain closes that gate and waits for existing leases before stop. Evidence stays visible and privileged authority remains human-owned.","THE INVITATION"]
  ];
  let beats=fallbackBeats;
+ function node(tag,cls,text){
+  const element=document.createElement(tag);
+  if(cls)element.className=cls;
+  if(text!==undefined)element.textContent=text;
+  return element;
+ }
+ function renderManifest(manifest){
+  beats=manifest.opening.beats.map(beat=>[beat.step,beat.titleLead+" <em>"+beat.titleAccent+"</em>",beat.copy,beat.kicker]);
+  document.documentElement.dataset.experienceManifest="loaded";
+  const runtime=document.querySelector(".signal");
+  if(runtime)runtime.textContent=manifest.runtime.pageMode+" · "+manifest.runtime.serverAppConnection;
+  document.getElementById("snapshot-label").textContent=manifest.snapshot.label+" · "+manifest.snapshot.date+" UTC";
+  const map=document.getElementById("topology-map");
+  for(const [index,item] of manifest.topology.entries()){
+   const box=node("div","node n"+(index+1));box.append(node("b","",item.title),node("span","",item.detail));map.append(box);
+  }
+  const cards=document.getElementById("status-grid");
+  for(const item of manifest.statusCards){
+   const card=node("article","status "+item.state);card.append(node("h3","",item.title));
+   const value=node("strong",item.tone);
+   if(item.href){const link=node("a","",item.value);link.href=item.href;value.append(link);}else value.textContent=item.value;
+   card.append(value,node("p","",item.detail));cards.append(card);
+  }
+  const flow=document.getElementById("work-flow");
+  for(const item of manifest.workFlow){const step=node("div","work-step");step.append(node("b","",item.title),node("span","",item.detail));flow.append(step);}
+  const checks=document.getElementById("evidence-checks");
+  for(const item of manifest.evidenceChecks){const check=node("div","check"+(item.state==="pending"?" pending":""));check.append(node("i",""),document.createTextNode(item.label));checks.append(check);}
+  const authority=document.getElementById("authority-panel"),copy=node("div","");
+  copy.append(node("b","",manifest.authority.title),node("p","",manifest.authority.detail));
+  const authorityLink=node("a","",manifest.authority.linkTitle);authorityLink.href=manifest.authority.href;authority.append(copy,authorityLink);
+  const navigation=document.getElementById("navigation-links");
+  for(const item of manifest.navigation){const link=node("a","",item.title);link.href=item.href;navigation.append(link);}
+ }
  async function loadExperienceManifest(){
   try{
    const response=await fetch("./experience.manifest.json",{cache:"no-store"});
    if(!response.ok)throw new Error("Manifest unavailable");
    const manifest=await response.json();
    if(manifest.schema!=="serverapp.pages-experience.v1"||!Array.isArray(manifest.opening?.beats)||manifest.opening.beats.length!==5)throw new Error("Unsupported experience manifest");
-   beats=manifest.opening.beats.map((beat,i)=>[
-    beat.step,
-    beat.titleLead+" <em>"+beat.titleAccent+"</em>",
-    beat.copy,
-    beat.kicker
-   ]);
-   document.documentElement.dataset.experienceManifest="loaded";
-   const runtime=document.querySelector(".signal");
-   if(runtime)runtime.textContent=manifest.runtime.pageMode+" · "+manifest.runtime.serverAppConnection;
-  }catch(error){
-   document.documentElement.dataset.experienceManifest="fallback";
-  }
+   renderManifest(manifest);
+  }catch(error){document.documentElement.dataset.experienceManifest="fallback";}
  }
  let timer=null,index=0;
  function stop(){if(timer){clearInterval(timer);timer=null;}}
