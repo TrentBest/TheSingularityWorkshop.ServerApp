@@ -5,13 +5,14 @@
 
 ## Current checkpoint — 2026-12-08
 
-- ServerApp CI #1015 passed on exact development revision `fb4f8a61fcf49f14d9ace001218243ace4dad92d`; it covers the current solution and Core, DataWarehouse, file-store, and Execution-host contract checks.
-- ServerApp Pages #42 passed manifest validation, Jazz Hands stamping, and static artifact upload on the same exact source revision. The deploy job was skipped by design.
-- A follow-on Control Room change now reads generated `site/build.json` and displays the exact Pages workflow run plus the 12-character source revision, linking both to GitHub. This avoids a hand-maintained evidence label that can drift from the artifact actually being reviewed. Exact-head ServerApp CI #1008 and Pages #42 both passed on the corrected page revision `8a9be308f2df56043cd0e077be3ab8ebefbbebfa`; deployment was skipped. The downloaded Pages #40 artifact was inspected: `build.json` contains that exact source SHA and run ID `47998829160`, the Operations page contains the provenance loader, and its JavaScript passed `node --check`.
+- ServerApp CI #1021 passed on exact development revision `a6ff307da4e50eb90081cbf65d2e0b2083ab37eb`; the DataWarehouse integration build and contract checks, file-store durability checks, and Execution-host checks all passed, including the new hosted registry role.
+- ServerApp Pages #42 passed manifest validation, Jazz Hands stamping, and static artifact upload for page revision `fb4f8a61fcf49f14d9ace001218243ace4dad92d`; no site source changed in the subsequent role integration. The deploy job was skipped by design.
+- A follow-on Control Room change reads generated `site/build.json` after manifest rendering and displays the exact Pages workflow run plus the 12-character source revision, linking both to GitHub. The downloaded Pages #42 artifact was inspected: `build.json` contains page source SHA `fb4f8a61fcf49f14d9ace001218243ace4dad92d` and run ID `47998829160`; the Operations page contains the provenance loader, the string-form run-ID validation passed against the generated JSON, and its JavaScript passed `node --check`.
 - The Control Room manifest owns the five-beat opening, topology, status/evidence cards, work lifecycle, authority panel, and navigation. The page remains a static client; the CLI is a one-shot diagnostic tool and ExecutionHost is a library integration, not a web-host executable.
 - Sith Policy #832 failed closed because seven refs remain. Preserve the five noncanonical refs for owner-led selective reconciliation; do not delete or rewrite branches.
+- `BotBuildRegistryRoleComponentFactory` now provides the first meaningful host-registered role: `serverapp.bot-build-registry`. It opens the existing durable file store, reconstructs the DataWarehouse hot catalogue, exposes exact-build lookup/register/eligibility operations through bounded leases, reports health, and closes/drains before stop. The DataWarehouse contract suite proves persistence across component restart. This is not a listener or OS process supervisor.
 - PR #23, #24, and #28 remain open draft/history candidates. No wholesale merge is appropriate. ADP approval/OIDC hosting is not integrated into development.
-- StoryBuilder's roster already records ServerApp's domain-specific Operations Control Room, static-hosting boundary, and navigation direction. StoryBuilder's roster row was refreshed with ServerApp CI #1015, Pages #42, and Sith Policy #832 evidence; the StoryBuilder roster update is on its own `development` branch.
+- StoryBuilder's roster records ServerApp's domain-specific Operations Control Room, static-hosting boundary, and navigation direction. Its latest ServerApp row was refreshed with CI #1021, Pages #42, and Sith Policy #838 evidence on StoryBuilder `development`.
 - No public listener, authenticated operations endpoint, live fleet telemetry, generic aggregate store, production hosting, or Pages deployment is claimed. Browser acceptance and owner review remain open.
 - No merge, release, package publication, deployment, privileged dispatch, secret/credential setup, force-push, or branch deletion is authorized by this checkpoint.
 
@@ -19,7 +20,7 @@
 
 1. Inspect the generated Pages artifact's `build.json` and verify the displayed source/run links in a browser.
 2. Complete browser review at wide/short, zoomed, and narrow/mobile sizes; verify Skip/Replay, reduced motion, keyboard focus, status/evidence reachability, and the build-provenance links.
-3. Continue issue #7 with a meaningful host-registered role component and prove health, drain, stop, retry, and cleanup without implying OS process supervision or distributed operation.
+3. Extend issue #7's first role with bounded diagnostic capture, observable failure/exit reasons, and explicit component-owned resource cleanup; keep active-role recovery separate from the registry's durable data recovery.
 4. Reconcile ADP host approval/OIDC work against current CiAi/Execution contracts; prove the complete authenticated notice → independent provider observation → immutable packet acceptance → durable lifecycle path before claiming live ADP.
 5. Keep production listener, identity provider, provider credentials, public exposure, publication, and branch deletion as explicit owner decisions.
 
