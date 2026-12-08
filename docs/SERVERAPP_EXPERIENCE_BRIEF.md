@@ -1,7 +1,7 @@
 # ServerApp Repository Experience Brief
 
 **Draft — owner review pending**  
-**Evidence refresh:** 2026-12-08 — full manifest-driven Operations Control Room is on `development`; exact-head ServerApp CI #1002 passed at `17e3310bb3efc3e4caeccb0d9f49650e65272571`, and Pages #37 passed static manifest validation/artifact upload with deployment skipped.
+**Evidence refresh:** 2026-12-08 — the full manifest-driven Operations Control Room is on `development`. ServerApp CI #1004 passed at `d385bd663d285cf2169bc8346a64262407ea8d7a`; Pages #38 passed manifest validation, Jazz Hands stamping, and static artifact upload (deployment skipped). A follow-on page change now reads the generated `site/build.json` and exposes its exact Pages run and source SHA in the Control Room; exact-head CI #1005 and Pages #39 are pending.
 
 This brief is a technical/story coordination draft. It is not approval to publish the Operations Control Room or to claim live fleet behavior.
 
@@ -13,7 +13,7 @@ This brief is a technical/story coordination draft. It is not approval to publis
 - **Intended visitor:** Developers and operators evaluating how approved capabilities become provisioned, composed, operated, persisted, and governed.
 - **What the visitor should understand after the opening:** ServerApp is the operational boundary around hosted roles; it coordinates FSM_COS composition and FSM_Execution workflows without replacing either, and its current evidence is bounded rather than a live production fleet.
 - **Current Pages destination:** [ServerApp Fleet Lab](https://trentbest.github.io/TheSingularityWorkshop.ServerApp/) — a static GitHub Pages client, not a ServerApp process or live host connection.
-- **Manifest-driven Operations route:** `site/operations/experience.manifest.json` declares the experience identity, static-runtime boundary, five-beat opening, source references, evidence links, and guardrails. `site/operations/index.html` loads its opening sequence from this manifest; the Pages workflow validates the schema and stamps `site/build.json` with the exact source SHA and workflow run. This is an initial vertical slice, not yet a fully manifest-rendered page.
+- **Manifest-driven Operations route:** `site/operations/experience.manifest.json` owns the experience identity, static-runtime boundary, five-beat opening, source references, evidence links, topology, status cards, work lifecycle, evidence checks, authority panel, and navigation. `site/operations/index.html` renders those collections as the visitor-facing Control Room. The Pages workflow validates required collections, stamps `site/build.json` with the exact source SHA and workflow run, and the page now surfaces that generated provenance as direct links. This remains a static client, not a live ServerApp connection.
 - **Operations Control Room source:** [site/operations/index.html](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/blob/development/site/operations/index.html) — implemented on `development`; public route not yet deployed. Original candidate history remains in [PR #28](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/pull/28).
 - **Return path to the Workshop:** Link to StoryBuilder's [shared visitor contract](https://github.com/TrentBest/StoryBuilder/blob/development/docs/REPOSITORY_CINEMATIC_AND_NAVIGATION_CONTRACT.md); canonical public Workshop front-door URL still needs confirmation.
 
