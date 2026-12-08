@@ -123,7 +123,7 @@ public sealed class BotBuildRegistryRoleComponent :
         {
             return ValueTask.FromResult(new ServerRoleHostedComponentHealth(
                 ServerRoleHostedComponentHealthStatus.Healthy,
-                $"The durable bot-build registry is open at revision {registry.Revision}."));
+                $"The in-memory DataWarehouse catalogue is available at revision {registry.Revision}; backing-store health is observed through operation results, not this probe."));
         }
         catch (ObjectDisposedException)
         {
