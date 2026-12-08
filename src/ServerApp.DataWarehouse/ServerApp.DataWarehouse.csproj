@@ -8,6 +8,8 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../ServerApp.Core/ServerApp.Core.csproj" />
+    <ProjectReference Include="../ServerApp.ExecutionHost/ServerApp.ExecutionHost.csproj" />
+    <ProjectReference Include="../ServerApp.FileStore/ServerApp.FileStore.csproj" />
     <ProjectReference Include="../../_deps/TheSingularityWorkshop.DataWarehouse/src/TheSingularityWorkshop.DataWarehouse/TheSingularityWorkshop.DataWarehouse.csproj" />
   </ItemGroup>
 </Project>

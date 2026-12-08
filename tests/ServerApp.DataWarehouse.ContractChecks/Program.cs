@@ -1,6 +1,7 @@
 using ServerApp.Core;
 using ServerApp.DataWarehouse;
 using ServerApp.FileStore;
+using ServerApp.ExecutionHost;
 
 var checks = new (string Name, Func<Task> Run)[]
 {
@@ -17,7 +18,8 @@ var checks = new (string Name, Func<Task> Run)[]
     ("durable registry persists eligibility before changing admission state", DurableRegistryPersistsEligibility),
     ("durable registry fails closed on a stale store revision", DurableRegistryRejectsStaleRevision),
     ("durable registry snapshots reject unknown schema versions", DurableRegistryRejectsUnknownSchemaVersion),
-    ("separate registry instances arbitrate concurrent durable commits", DurableRegistryArbitratesConcurrentInstances)
+    ("separate registry instances arbitrate concurrent durable commits", DurableRegistryArbitratesConcurrentInstances),
+    ("hosted bot-build registry role persists work and drains admission", HostedBotBuildRegistryRolePersistsAndDrains)
 };
 
 var failures = new List<string>();
@@ -383,6 +385,95 @@ static async Task DurableRegistryRejectsStaleRevision()
         "The registry did not reload the authoritative revision before retrying.");
 }
 
+
+
+static async Task HostedBotBuildRegistryRolePersistsAndDrains()
+{
+    var directory = Path.Combine(Path.GetTempPath(), "serverapp-hosted-registry-" + Guid.NewGuid().ToString("N"));
+    var factory = new BotBuildRegistryRoleComponentFactory(
+        directory, capacity: 8, pageSize: 64, maximumInFlight: 2);
+    var manifest = new ServerRoleManifest
+    {
+        SchemaVersion = 1,
+        InstanceId = "registry-role-instance",
+        RoleId = BotBuildRegistryRoleComponentFactory.DefaultRoleId,
+        Resources = new ResourceRequirements { CpuCores = 1, MemoryMiB = 64 }
+    };
+    var context = new ServerRoleHostedComponentContext(manifest, null!);
+
+    try
+    {
+        var component = (BotBuildRegistryRoleComponent)factory.Create(context);
+        try
+        {
+            await component.StartAsync(context, CancellationToken.None);
+            await component.WaitForReadyAsync(CancellationToken.None);
+            var health = await component.GetHealthAsync(CancellationToken.None);
+            Assert(health.Status == ServerRoleHostedComponentHealthStatus.Healthy,
+                "The durable registry role should report healthy after opening its store.");
+
+            var build = new BotBuildReference("hosted-bot", "build-001", new string('a', 64));
+            var registered = await component.RegisterBuildAsync(
+                build, BotBuildEligibilityStatus.PendingReview);
+            Assert(registered.Committed, "The hosted role should durably register a build.");
+
+            var eligibility = await component.SetEligibilityAsync(
+                "hosted-bot", "build-001", BotBuildEligibilityStatus.Eligible);
+            Assert(eligibility.Committed, "The hosted role should durably update eligibility.");
+
+            var found = await component.FindBuildAsync("hosted-bot", "build-001");
+            Assert(found?.Eligibility == BotBuildEligibilityStatus.Eligible,
+                "The hosted role should serve the committed hot-catalogue value.");
+
+            await component.CloseAdmissionAndDrainAsync(CancellationToken.None);
+            var snapshot = component.GetWorkSnapshot();
+            Assert(!snapshot.AdmissionOpen && snapshot.InFlight == 0 && snapshot.Accepted == 3,
+                "Drain should close admission after all three admitted operations complete.");
+
+            var rejected = false;
+            try
+            {
+                await component.FindBuildAsync("hosted-bot", "build-001");
+            }
+            catch (InvalidOperationException)
+            {
+                rejected = true;
+            }
+            Assert(rejected && component.GetWorkSnapshot().Rejected == 1,
+                "The drained role should reject new work and record the rejection.");
+
+            await component.StopAsync(CancellationToken.None);
+            await component.StopAsync(CancellationToken.None);
+            var stoppedHealth = await component.GetHealthAsync(CancellationToken.None);
+            Assert(stoppedHealth.Status == ServerRoleHostedComponentHealthStatus.Unhealthy,
+                "A stopped registry role must no longer report healthy.");
+        }
+        finally
+        {
+            await component.DisposeAsync();
+        }
+
+        var restarted = (BotBuildRegistryRoleComponent)factory.Create(context);
+        try
+        {
+            await restarted.StartAsync(context, CancellationToken.None);
+            await restarted.WaitForReadyAsync(CancellationToken.None);
+            var restored = await restarted.FindBuildAsync("hosted-bot", "build-001");
+            Assert(restored?.Eligibility == BotBuildEligibilityStatus.Eligible,
+                "A restarted hosted role should recover the durable registry state.");
+            await restarted.StopAsync(CancellationToken.None);
+        }
+        finally
+        {
+            await restarted.DisposeAsync();
+        }
+    }
+    finally
+    {
+        if (Directory.Exists(directory))
+            Directory.Delete(directory, recursive: true);
+    }
+}
 
 static void Assert(bool condition, string message)
 {

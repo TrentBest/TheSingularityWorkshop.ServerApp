@@ -10,5 +10,6 @@
     <ProjectReference Include="../../src/ServerApp.Core/ServerApp.Core.csproj" />
     <ProjectReference Include="../../src/ServerApp.DataWarehouse/ServerApp.DataWarehouse.csproj" />
     <ProjectReference Include="../../src/ServerApp.FileStore/ServerApp.FileStore.csproj" />
+    <ProjectReference Include="../../src/ServerApp.ExecutionHost/ServerApp.ExecutionHost.csproj" />
   </ItemGroup>
 </Project>
