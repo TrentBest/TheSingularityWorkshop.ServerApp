@@ -7,22 +7,21 @@
 
 - ServerApp CI #1004 passed on exact development revision `d385bd663d285cf2169bc8346a64262407ea8d7a`; it covers the current solution and Core, DataWarehouse, file-store, and Execution-host contract checks.
 - ServerApp Pages #38 passed the manifest-driven Operations Control Room validation, Jazz Hands stamping, and static artifact upload. Deployment was skipped by design.
-- A follow-on Control Room change now reads generated `site/build.json` and displays the exact Pages workflow run plus the 12-character source revision, linking both to GitHub. This avoids a hand-maintained evidence label that can drift from the artifact actually being reviewed. Exact-head ServerApp CI #1005 and Pages #39 are pending for the new page revision.
+- A follow-on Control Room change now reads generated `site/build.json` and displays the exact Pages workflow run plus the 12-character source revision, linking both to GitHub. This avoids a hand-maintained evidence label that can drift from the artifact actually being reviewed. Exact-head ServerApp CI #1008 passed on the corrected page revision `8a9be308f2df56043cd0e077be3ab8ebefbbebfa`; Pages #40 passed manifest validation, Jazz Hands stamping, and artifact upload on that same SHA, with deployment skipped.
 - The Control Room manifest owns the five-beat opening, topology, status/evidence cards, work lifecycle, authority panel, and navigation. The page remains a static client; the CLI is a one-shot diagnostic tool and ExecutionHost is a library integration, not a web-host executable.
 - Sith Policy #821 failed closed because seven refs remain. Preserve the five noncanonical refs for owner-led selective reconciliation; do not delete or rewrite branches.
 - PR #23, #24, and #28 remain open draft/history candidates. No wholesale merge is appropriate. ADP approval/OIDC hosting is not integrated into development.
-- StoryBuilder's roster already records ServerApp's domain-specific Operations Control Room, static-hosting boundary, and navigation direction. Refresh its row only after the new exact-head CI and Pages results are final.
+- StoryBuilder's roster already records ServerApp's domain-specific Operations Control Room, static-hosting boundary, and navigation direction. StoryBuilder's roster row was refreshed with ServerApp CI #1007, Pages #40, and Sith Policy #825 evidence; the StoryBuilder roster update is on its own `development` branch.
 - No public listener, authenticated operations endpoint, live fleet telemetry, generic aggregate store, production hosting, or Pages deployment is claimed. Browser acceptance and owner review remain open.
 - No merge, release, package publication, deployment, privileged dispatch, secret/credential setup, force-push, or branch deletion is authorized by this checkpoint.
 
 ## Immediate resume sequence
 
-1. Confirm exact-head CI #1005 and Pages #39 for the build-provenance display; inspect the generated artifact's `build.json` and verify the source/run links.
-2. Refresh StoryBuilder's ServerApp roster row with the final exact-head CI, Pages artifact, and current Sith Policy evidence.
-3. Complete browser review at wide/short, zoomed, and narrow/mobile sizes; verify Skip/Replay, reduced motion, keyboard focus, status/evidence reachability, and the build-provenance links.
-4. Continue issue #7 with a meaningful host-registered role component and prove health, drain, stop, retry, and cleanup without implying OS process supervision or distributed operation.
-5. Reconcile ADP host approval/OIDC work against current CiAi/Execution contracts; prove the complete authenticated notice → independent provider observation → immutable packet acceptance → durable lifecycle path before claiming live ADP.
-6. Keep production listener, identity provider, provider credentials, public exposure, publication, and branch deletion as explicit owner decisions.
+1. Inspect the generated Pages artifact's `build.json` and verify the displayed source/run links in a browser.
+2. Complete browser review at wide/short, zoomed, and narrow/mobile sizes; verify Skip/Replay, reduced motion, keyboard focus, status/evidence reachability, and the build-provenance links.
+3. Continue issue #7 with a meaningful host-registered role component and prove health, drain, stop, retry, and cleanup without implying OS process supervision or distributed operation.
+4. Reconcile ADP host approval/OIDC work against current CiAi/Execution contracts; prove the complete authenticated notice → independent provider observation → immutable packet acceptance → durable lifecycle path before claiming live ADP.
+5. Keep production listener, identity provider, provider credentials, public exposure, publication, and branch deletion as explicit owner decisions.
 
 ## Historical checkpoint — 2026-12-07
 
