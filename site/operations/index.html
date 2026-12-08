@@ -169,7 +169,7 @@
    if(build.schema!=="serverapp.pages-build.v1"||
       build.repository!=="TrentBest/TheSingularityWorkshop.ServerApp"||
       !/^[a-f0-9]{40}$/i.test(build.sourceSha||"")||
-      !Number.isInteger(build.runId)||build.runUrl!==expectedRunUrl)throw new Error("Invalid build provenance");
+      !/^[0-9]+$/.test(build.runId||"")||build.runUrl!==expectedRunUrl)throw new Error("Invalid build provenance");
    const label=document.getElementById("snapshot-label");
    const run=node("a","","Pages build "+build.runId+" ↗");
    run.href=build.runUrl;
