@@ -34,6 +34,52 @@ jobs:
         uses: actions/checkout@v4
       - name: Configure Pages
         uses: actions/configure-pages@v5
+      - name: Validate the ServerApp experience manifest and stamp build provenance
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+          SOURCE_REF: ${{ github.ref }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          SERVER_URL: ${{ github.server_url }}
+          REPOSITORY: ${{ github.repository }}
+          WORKFLOW: ${{ github.workflow }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          root = Path("site/operations")
+          manifest_path = root / "experience.manifest.json"
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          if manifest.get("schema") != "serverapp.pages-experience.v1":
+              raise SystemExit("Unsupported ServerApp experience manifest schema")
+          runtime = manifest.get("runtime", {})
+          if runtime.get("hosting") != "github-pages-static" or runtime.get("serverAppProcessHostedHere") is not False:
+              raise SystemExit("Pages manifest must explicitly identify static hosting and no hosted ServerApp process")
+          if runtime.get("liveFleetTelemetry") is not False or runtime.get("authenticatedOperations") is not False:
+              raise SystemExit("Pages manifest cannot imply unverified live operations")
+          beats = manifest.get("opening", {}).get("beats", [])
+          if len(beats) != 5 or any(not all(beat.get(k) for k in ("step", "titleLead", "titleAccent", "copy", "kicker")) for beat in beats):
+              raise SystemExit("The five-beat opening sequence is incomplete")
+          if not (root / "index.html").is_file():
+              raise SystemExit("Operations Control Room HTML is missing")
+          build = {
+              "schema": "serverapp.pages-build.v1",
+              "repository": os.environ["REPOSITORY"],
+              "sourceRef": os.environ["SOURCE_REF"],
+              "sourceSha": os.environ["SOURCE_SHA"],
+              "workflow": os.environ["WORKFLOW"],
+              "runId": os.environ["RUN_ID"],
+              "runAttempt": int(os.environ["RUN_ATTEMPT"]),
+              "runUrl": f'{os.environ["SERVER_URL"]}/{os.environ["REPOSITORY"]}/actions/runs/{os.environ["RUN_ID"]}',
+              "experienceManifest": "operations/experience.manifest.json",
+              "experienceSchema": manifest["schema"]
+          }
+          Path("site/build.json").write_text(json.dumps(build, indent=2) + "\\n", encoding="utf-8")
+          print("ServerApp experience manifest validated; static build provenance stamped.")
+          PY
+
       - name: Stamp Jazz Hands onto every published HTML page
         shell: bash
         run: |
