@@ -1,0 +1,130 @@
+# Domain-Neutral Durable Aggregate Store — Design Exploration
+
+**Status:** Proposed contract; not implemented or production-ready  
+**Owner:** ServerApp owns host-side persistence orchestration and storage policy. Each domain owns its aggregate identity, event vocabulary, validation, and state projection.  
+**Related:** [ServerApp issue #26](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/issues/26)
+
+## 1. Decision to preserve
+
+ServerApp needs a reusable persistence boundary for domain hosts, but it must not turn ServerApp into the owner of every domain's data model.
+
+The existing `IBotBuildRegistryStore` is a useful durability reference: expected-revision compare-and-swap, durable acknowledgement, append-only journal frames, checksums, torn-tail recovery, schema versioning, and cross-process locking. It is deliberately specific to bot-build registrations. Do not rename or stretch it into a generic database abstraction.
+
+The existing `FileBotBuildRegistryStore` is likewise a proven bot-build registry store, not yet a general aggregate/event store. Its file format and recovery policy should inform a separate implementation, not leak into the domain-neutral contract.
+
+## 2. Ownership boundaries
+
+| Concern | Owner |
+|---|---|
+| Aggregate identity, invariants, event meaning, event schema, reducer/projection | Domain repository |
+| Authenticated principal, tenant/domain scope, authorization decision, policy | Hosting application / ServerApp host |
+| Durable append, revision compare-and-swap, idempotency enforcement, replay, snapshots, cursor retention | ServerApp persistence adapter |
+| Hot read models and query projections | Domain or DataWarehouse consumer; rebuildable from durable history |
+| Network replication, cross-region consistency, conflict resolution | Explicit future capability; not implied by this contract |
+
+A storage adapter must never infer authorization from an aggregate ID, tenant string, client claim, or event payload. The host authorizes before calling the store and passes only the already-authorized scope.
+
+## 3. Proposed minimum vocabulary
+
+- **Aggregate key:** stable, opaque tuple `(scope, aggregateType, aggregateId)`. Scope is supplied by the trusted host, not accepted as proof of authorization.
+- **Revision:** monotonically increasing per aggregate, starting at zero for an absent aggregate. A successful append advances it exactly once.
+- **Event envelope:** immutable event ID, aggregate key, aggregate revision, schema identifier/version, occurrence timestamp, and opaque domain payload bytes.
+- **Idempotency key:** stable caller-generated operation identity scoped to the aggregate. Repeating the same key and same canonical request returns the original committed outcome; reusing it for different content fails closed.
+- **Expected revision:** compare-and-swap precondition supplied by the domain/host. A mismatch produces a conflict and no append.
+- **Durable acknowledgement:** success is returned only after the adapter's documented durability barrier. An adapter must not report failure after the append is known to have committed.
+- **Change cursor:** opaque, adapter-issued continuation token for bounded history reads. It is not an authorization token and must be bound to the requested scope by the host.
+
+## 4. Candidate API shape
+
+This is a discussion shape, not a committed public API. Exact names, payload representation, and cancellation semantics require review before implementation.
+
+```csharp
+public sealed record AggregateKey(
+    string Scope,
+    string AggregateType,
+    string AggregateId);
+
+public sealed record AggregateEvent(
+    string EventId,
+    string SchemaId,
+    int SchemaVersion,
+    DateTimeOffset OccurredAt,
+    ReadOnlyMemory<byte> Payload);
+
+public sealed record AggregateSnapshot(
+    AggregateKey Key,
+    long Revision,
+    int SnapshotSchemaVersion,
+    ReadOnlyMemory<byte> State);
+
+public enum AggregateAppendStatus
+{
+    Committed,
+    RevisionConflict,
+    IdempotencyConflict
+}
+
+public sealed record AggregateAppendResult(
+    AggregateAppendStatus Status,
+    long CurrentRevision,
+    string? CommitId);
+
+public interface IDurableAggregateStore
+{
+    ValueTask<AggregateSnapshot?> LoadAsync(
+        AggregateKey key,
+        CancellationToken cancellationToken = default);
+
+    ValueTask<AggregateAppendResult> AppendAsync(
+        AggregateKey key,
+        long expectedRevision,
+        string idempotencyKey,
+        IReadOnlyList<AggregateEvent> events,
+        CancellationToken cancellationToken = default);
+
+    ValueTask<AggregateHistoryPage> ReadHistoryAsync(
+        AggregateKey key,
+        string? cursor,
+        int pageSize,
+        CancellationToken cancellationToken = default);
+}
+```
+
+The shape intentionally omits a generic `SaveAsync(state)`: replacing arbitrary state without expected revision and event history would erase the concurrency and audit guarantees this abstraction is meant to provide.
+
+A production contract will need a precise answer for atomic multi-event batches, empty batches, duplicate event IDs, idempotency-key retention, unknown schema versions, cursor expiry, and whether snapshots are materialized by the adapter or by a domain projector.
+
+## 5. Required semantics before implementation
+
+1. **Atomic append:** one call commits all events or none. Event revisions are contiguous and deterministic.
+2. **Optimistic concurrency:** append succeeds only when the aggregate's current revision equals `expectedRevision`.
+3. **Idempotency:** a retry after an ambiguous network/process outcome can recover the original commit result without duplicating events.
+4. **Durable acknowledgement:** specify the exact flush/transaction barrier per adapter. Cancellation before the barrier may abort; after the barrier it must not turn a committed write into a reported failure.
+5. **Replay:** history is ordered by aggregate revision. A checkpoint is only an optimization; it cannot change event meaning or skip validation of later records.
+6. **Schema evolution:** each event and snapshot carries explicit schema identity/version. Supported older versions migrate deterministically; unknown major versions fail closed.
+7. **Corruption handling:** distinguish a torn final append from a complete malformed record. Only the former may be repaired automatically, under a documented recovery rule.
+8. **Concurrency:** independent processes must not append stale revisions or interleave records. Lock/transaction behavior and timeout outcomes are testable.
+9. **Bounded reads:** page sizes and payload/frame sizes are bounded. Cursors are opaque and resumable within their documented retention window.
+10. **Failure clarity:** storage unavailable, lock timeout, revision conflict, idempotency conflict, unsupported schema, corruption, and cancellation are distinct outcomes.
+
+## 6. Security and tenancy
+
+- Authorization is performed by the host before store access; storage is not an authorization engine.
+- The host derives scope from authenticated context and an approved domain binding. A request body cannot choose a privileged scope.
+- Every lookup, append, and history read is keyed by the complete aggregate key; no fallback to another scope or aggregate is permitted.
+- Event payloads are opaque to the store. The store must not deserialize arbitrary CLR types or load assemblies based on payload content.
+- Encryption at rest, key rotation, retention, erasure/legal hold, and backup policy are adapter/deployment decisions that must be explicit before sensitive production data is stored.
+
+## 7. Implementation sequence
+
+1. Review this contract against City persistence requirements and the existing file-store implementation; settle aggregate key and event-envelope semantics.
+2. Add Core contracts and deterministic in-memory contract adapter only after the semantics are accepted.
+3. Add contract tests for revision conflicts, idempotent retry, multi-event atomicity, ordered replay, schema rejection/migration, bounded cursors, and concurrent writers.
+4. Implement a separate file-backed adapter only after process-level lock, crash, torn-tail, and recovery tests are in place. Reuse proven low-level patterns without inheriting bot-build-specific framing.
+5. Add a domain-owned sample aggregate and reducer in a separate integration/test assembly. ServerApp must not invent City events or own City state transitions.
+6. Evaluate DataWarehouse as a rebuildable projection, not the durable source of truth.
+7. Consider replication or multi-host consistency only as a separate design with explicit guarantees and failure modes.
+
+## 8. Evidence boundary
+
+At this stage, ServerApp has a durable file-backed bot-build registry with revision checks, journal/checkpoint recovery, and file-store contract tests. This document proposes a separate general aggregate boundary; it does **not** claim that ServerApp currently provides general aggregate persistence, event sourcing for arbitrary domains, shared-world saves, multi-process proof for every scenario, replication, or production storage operations.
