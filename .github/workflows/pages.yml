@@ -76,7 +76,7 @@ jobs:
               "experienceManifest": "operations/experience.manifest.json",
               "experienceSchema": manifest["schema"]
           }
-          Path("site/build.json").write_text(json.dumps(build, indent=2) + "\\n", encoding="utf-8")
+          Path("site/build.json").write_text(json.dumps(build, indent=2) + chr(10), encoding="utf-8")
           print("ServerApp experience manifest validated; static build provenance stamped.")
           PY
 
