@@ -128,3 +128,57 @@ A production contract will need a precise answer for atomic multi-event batches,
 ## 8. Evidence boundary
 
 At this stage, ServerApp has a durable file-backed bot-build registry with revision checks, journal/checkpoint recovery, and file-store contract tests. This document proposes a separate general aggregate boundary; it does **not** claim that ServerApp currently provides general aggregate persistence, event sourcing for arbitrary domains, shared-world saves, multi-process proof for every scenario, replication, or production storage operations.
+
+
+## 9. City contract validation — 2026-12-08
+
+Reviewed against SingularityCity `development` revision `ea93455688ca7ab2ddc3cf65ccafc23824e28fcf`, especially `docs/PERSISTENCE_AND_WORLD_CONTINUITY.md`, `assets/js/city-notebook.mjs`, `schemas/visitor-notebook.schema.json`, and `tests/city-notebook-contract.test.mjs`.
+
+### What the City contract confirms
+
+The proposed boundary is directionally correct: City owns spatial identity and domain invariants; the trusted host owns authenticated sessions, authorization enforcement, durable commit, concurrency, recovery, and replication; projections remain rebuildable. City explicitly separates:
+- version-controlled world definitions;
+- visitor-local notebook continuity (browser localStorage, versioned, bounded, exportable);
+- shared authoritative world state (not implemented);
+- derived presentation state.
+
+The notebook is intentionally not a host persistence example. Its browser-local revision counter, notes, and visit history are not authoritative aggregate revisions, authenticated identity, or shared state. The host contract must not absorb or reinterpret that local schema.
+
+### Required refinement before a public contract
+
+The initial candidate API is too small to represent the full host/domain seam on its own. Preserve the store as a low-level durable aggregate/event primitive, and define a separate host-facing command boundary above it. The responsibilities should be explicit:
+
+| Concern | Host command boundary | Durable store |
+|---|---|---|
+| Authenticated principal and session | Resolve and authenticate; reject missing/expired identity | Persist only the trusted actor reference required by the audit contract |
+| Scope and authorization | Derive scope from trusted session and authorize every command/read | Treat scope as an opaque key; never authorize |
+| Domain validation | Invoke the owning domain's validator/invariant policy before append | Treat payload as opaque bytes; enforce framing and store invariants only |
+| Revision and idempotency | Require expected revision and stable command identity | Enforce atomic CAS and idempotent commit outcome |
+| Event audit envelope | Bind host timestamp, actor, correlation, provenance and validated event identity | Persist immutable envelope fields and payload atomically |
+| Cross-domain work | Coordinate explicit workflow/saga and compensation | Guarantee atomicity only within one aggregate append/batch |
+| Projections and observers | Publish only after durable commit; rebuild/reconcile by cursor | Provide ordered history and documented cursor/snapshot semantics |
+
+### Envelope and operation decisions
+
+Before implementing Core interfaces, revise the candidate event envelope to carry (or unambiguously bind) event type, aggregate revision, host-assigned occurrence time, trusted actor reference, correlation/causation reference, schema identity/version, provenance/dependency revisions, and opaque canonical payload. The aggregate key carries the host-derived scope. Client claims must never populate trusted actor, scope, timestamp, or revision fields directly.
+
+Keep the store API free of City nouns such as parcel, building, district, mayor, zoning, or resident. A City adapter/domain layer maps its own commands and invariants into the generic envelope. Physics terrain revisions, Economy ledger references, and Experience state remain foreign references, not nested mutable records.
+
+The contract still needs normative answers for:
+- whether one append contains exactly one aggregate revision even when it carries multiple events;
+- how a duplicate idempotency key returns the original commit result, and how key reuse with different canonical request bytes fails;
+- how duplicate event IDs are handled independently of command idempotency;
+- whether a snapshot is a store primitive or a domain projector artifact, and how its covered revision is verified;
+- cursor scope binding, expiry/retention, ordering, and behavior after compaction;
+- storage failure versus ambiguous commit outcomes, including how callers query an idempotency key after a lost response;
+- host authorization on every history/snapshot read, not just writes.
+
+### Reusable evidence and gaps
+
+The current `FileBotBuildRegistryStore` already demonstrates a bounded append journal, expected-revision compare-and-swap, checksummed frames, checkpoint compaction, durable flush, torn-final-frame repair, malformed-frame rejection, and an exclusive sidecar lock. Issue #27 records separate-process tests for competing transitions, process termination while holding the lock, replay after durable append, and bounded lock timeout on the Ubuntu runner's local filesystem.
+
+That evidence is a pattern inventory, not a reusable general store implementation. The current store's replacement-snapshot contract and bot-build-specific serialization do not supply event identity, idempotency, multi-event semantics, generic snapshots, resumable cursors, schema migration, host authorization, or network-filesystem guarantees. Do not copy its framing wholesale or relabel it as a general store.
+
+### Decision
+
+**Proceed with design validation only. Do not add Core contracts or an adapter yet.** The City document establishes a useful target, but the envelope, command/store split, idempotency recovery, cursor retention, snapshot ownership, and failure model must be settled first. The City Notebook remains local-only; shared authoritative world state remains unimplemented. The next implementation gate is a reviewed contract and deterministic in-memory adapter with contract tests, followed by a separate file adapter only after those semantics are stable.
