@@ -1,7 +1,7 @@
 # ServerApp Repository Experience Brief
 
 **Draft — owner review pending**  
-**Evidence refresh:** 2026-12-08 — ServerApp Pages manifest prototype is on `development` at `3396dfd00e3aaf2cb326f178dfeaaf7a5515fd1e`; exact-head Pages validation is pending.
+**Evidence refresh:** 2026-12-08 — full manifest-driven Operations Control Room is on `development`; exact-head ServerApp CI #1002 passed at `17e3310bb3efc3e4caeccb0d9f49650e65272571`, and Pages #37 passed static manifest validation/artifact upload with deployment skipped.
 
 This brief is a technical/story coordination draft. It is not approval to publish the Operations Control Room or to claim live fleet behavior.
 
