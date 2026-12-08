@@ -160,7 +160,26 @@
  }
  skip.addEventListener("click",close);enter.addEventListener("click",close);replay.addEventListener("click",start);replayTop.addEventListener("click",start);
  document.addEventListener("keydown",e=>{if(panel.hidden)return;if(e.key==="Escape"){close();return;}if(e.key==="Tab"){const visible=[skip,replay,enter].filter(x=>!x.hidden);const first=visible[0],last=visible[visible.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}});
+ async function loadBuildProvenance(){
+  try{
+   const response=await fetch("../build.json",{cache:"no-store"});
+   if(!response.ok)throw new Error("Build provenance unavailable");
+   const build=await response.json();
+   const expectedRunUrl="https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/"+build.runId;
+   if(build.schema!=="serverapp.pages-build.v1"||
+      build.repository!=="TrentBest/TheSingularityWorkshop.ServerApp"||
+      !/^[a-f0-9]{40}$/i.test(build.sourceSha||"")||
+      !Number.isInteger(build.runId)||build.runUrl!==expectedRunUrl)throw new Error("Invalid build provenance");
+   const label=document.getElementById("snapshot-label");
+   const run=node("a","","Pages build "+build.runId+" ↗");
+   run.href=build.runUrl;
+   const revision=node("a","",build.sourceSha.slice(0,12));
+   revision.href="https://github.com/"+build.repository+"/commit/"+build.sourceSha;
+   label.append(document.createTextNode(" · "),run,document.createTextNode(" · source "),revision);
+  }catch(error){document.documentElement.dataset.buildProvenance="unavailable";}
+ }
  loadExperienceManifest().finally(start);
+ loadBuildProvenance();
 })();
 </script>
 </body>
