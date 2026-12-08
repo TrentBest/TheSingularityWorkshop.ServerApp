@@ -96,11 +96,11 @@
  const replayTop=document.getElementById("replay-intro");
  const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
  const fallbackBeats=[
-  ["01 / 05 · THRESHOLD","A request is <em>not yet authority.</em>","A host receives a request to bring a capability to life. Before anything runs, the boundary must be made explicit.","THE ARRIVAL"],
-  ["02 / 05 · VALIDATE","Intent becomes a <em>bounded manifest.</em>","ServerApp validates the role definition and dependencies. The host—not an untrusted client—owns the adapter and execution choices.","THE CONTRACT"],
-  ["03 / 05 · PLACE","A plan is not a <em>reservation.</em>","A deterministic calculation considers declared CPU and memory against a supplied capacity snapshot. It does not reserve real hardware.","THE PLAN"],
-  ["04 / 05 · COMPOSE","Workflow meets <em>runtime.</em>","Execution coordinates the workflow. FSM_COS composes the approved runtime. ServerApp hands the result to a host-registered role adapter.","THE HANDOFF"],
-  ["05 / 05 · OPERATE","Control is <em>earned, then drained.</em>","The adapter must report ready. Ongoing health is a separate observation—not a rewrite of readiness or workflow outcome. New work is admitted only through a bounded gate; drain closes that gate and waits for existing leases before stop. Evidence stays visible and privileged authority remains human-owned.","THE INVITATION"]
+  ["01 / 05 · THRESHOLD","A request is","not yet authority.","A host receives a request to bring a capability to life. Before anything runs, the boundary must be made explicit.","THE ARRIVAL"],
+  ["02 / 05 · VALIDATE","Intent becomes a","bounded manifest.","ServerApp validates the role definition and dependencies. The host—not an untrusted client—owns the adapter and execution choices.","THE CONTRACT"],
+  ["03 / 05 · PLACE","A plan is not a","reservation.","A deterministic calculation considers declared CPU and memory against a supplied capacity snapshot. It does not reserve real hardware.","THE PLAN"],
+  ["04 / 05 · COMPOSE","Workflow meets","runtime.","Execution coordinates the workflow. FSM_COS composes the approved runtime. ServerApp hands the result to a host-registered role adapter.","THE HANDOFF"],
+  ["05 / 05 · OPERATE","Control is","earned, then drained.","The adapter must report ready. Ongoing health is a separate observation—not a rewrite of readiness or workflow outcome. New work is admitted only through a bounded gate; drain closes that gate and waits for existing leases before stop. Evidence stays visible and privileged authority remains human-owned.","THE INVITATION"]
  ];
  let beats=fallbackBeats;
  function node(tag,cls,text){
@@ -110,7 +110,7 @@
   return element;
  }
  function renderManifest(manifest){
-  beats=manifest.opening.beats.map(beat=>[beat.step,beat.titleLead+" <em>"+beat.titleAccent+"</em>",beat.copy,beat.kicker]);
+  beats=manifest.opening.beats.map(beat=>[beat.step,beat.titleLead,beat.titleAccent,beat.copy,beat.kicker]);
   document.documentElement.dataset.experienceManifest="loaded";
   const runtime=document.querySelector(".signal");
   if(runtime)runtime.textContent=manifest.runtime.pageMode+" · "+manifest.runtime.serverAppConnection;
@@ -149,14 +149,14 @@
  function stop(){if(timer){clearInterval(timer);timer=null;}}
  function close(){stop();panel.hidden=true;document.body.style.overflow="";replayTop.focus();}
  function show(i){
-  index=i;const b=beats[i];step.textContent=b[0];title.innerHTML=b[1];copy.textContent=b[2];kicker.textContent="SERVERAPP · "+b[3];progress.style.width=((i+1)/beats.length*100)+"%";
+  index=i;const b=beats[i];step.textContent=b[0];const accent=document.createElement("em");accent.textContent=b[2];title.replaceChildren(document.createTextNode(b[1]+" "),accent);copy.textContent=b[3];kicker.textContent="SERVERAPP · "+b[4];progress.style.width=((i+1)/beats.length*100)+"%";
   enter.hidden=i!==beats.length-1;
  }
  function start(){
   stop();panel.hidden=false;document.body.style.overflow="hidden";enter.hidden=true;skip.hidden=false;replay.hidden=false;skip.focus();
   show(0);
   if(!reduced){timer=setInterval(()=>{if(index<beats.length-1)show(index+1);else{stop();enter.hidden=false;}},4600);}
-  else {show(4);step.textContent="STATIC INTRODUCTION · REDUCED MOTION";title.innerHTML="ServerApp is the <em>host operations boundary.</em>";copy.textContent="Explore how approved intent becomes a bounded, composed, and governed server role. The sequence is summarized below; no motion or audio is required.";enter.hidden=false;}
+  else {show(4);step.textContent="STATIC INTRODUCTION · REDUCED MOTION";title.textContent="ServerApp is the host operations boundary.";copy.textContent="Explore how approved intent becomes a bounded, composed, and governed server role. The sequence is summarized below; no motion or audio is required.";enter.hidden=false;}
  }
  skip.addEventListener("click",close);enter.addEventListener("click",close);replay.addEventListener("click",start);replayTop.addEventListener("click",start);
  document.addEventListener("keydown",e=>{if(panel.hidden)return;if(e.key==="Escape"){close();return;}if(e.key==="Tab"){const visible=[skip,replay,enter].filter(x=>!x.hidden);const first=visible[0],last=visible[visible.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}});
