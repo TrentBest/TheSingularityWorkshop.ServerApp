@@ -10,6 +10,10 @@ The current development source contains bounded slices: local manifest provision
 
 This document follows the Workshop's [Documentation Standard](https://github.com/TrentBest/TheSingularityWorkshop.FSM_COS/blob/master/DOCUMENTATION_STANDARD.md). See [Agent Onboarding](AGENTS.md) before contributing.
 
+## Pages and runtime boundary
+
+GitHub Pages currently serves a static client; it does not run ServerApp. The Operations Control Room now begins a manifest-driven path through `site/operations/experience.manifest.json`: its opening sequence is data-driven, and the Pages workflow validates the manifest and stamps exact build provenance. No live ServerApp listener, authenticated API, or fleet telemetry is claimed. See [the experience brief](docs/SERVERAPP_EXPERIENCE_BRIEF.md) and [domain charter](docs/SERVERAPP_DOMAIN_CHARTER.md).
+
 ## 🟦 01 — What is ServerApp?
 
 ServerApp is intended to make server capabilities declarative and repeatable. A validated manifest describes a server role, dependencies, configuration, and resource requirements. ServerApp should resolve trusted artifacts, select capacity, activate the role, and report readiness.
