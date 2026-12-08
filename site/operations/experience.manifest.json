@@ -1,0 +1,98 @@
+{
+  "schema": "serverapp.pages-experience.v1",
+  "experience": {
+    "id": "serverapp.operations-control-room",
+    "title": "ServerApp Operations Control Room",
+    "purpose": "Evidence-first operator view of approved server-role lifecycle, bounded hosted work, persistence boundaries, and human authority.",
+    "audience": [
+      "developers",
+      "operators",
+      "reviewers"
+    ]
+  },
+  "runtime": {
+    "pageMode": "STATIC GITHUB PAGES CLIENT",
+    "serverAppConnection": "NO LIVE SERVERAPP CONNECTION",
+    "hosting": "github-pages-static",
+    "serverAppProcessHostedHere": false,
+    "liveFleetTelemetry": false,
+    "authenticatedOperations": false,
+    "manifestDelivery": "static-json-build-artifact"
+  },
+  "source": {
+    "repository": "TrentBest/TheSingularityWorkshop.ServerApp",
+    "branch": "development",
+    "domainCharter": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/blob/development/docs/SERVERAPP_DOMAIN_CHARTER.md",
+    "experienceBrief": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/blob/development/docs/SERVERAPP_EXPERIENCE_BRIEF.md",
+    "aggregateStoreDesign": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/blob/development/docs/DOMAIN_AGGREGATE_STORE_DESIGN.md"
+  },
+  "opening": {
+    "durationSeconds": 23,
+    "motion": "silent-skippable-reduced-motion-safe",
+    "beats": [
+      {
+        "step": "01 / 05 · THRESHOLD",
+        "titleLead": "A request is",
+        "titleAccent": "not yet authority.",
+        "copy": "A host receives a request to bring a capability to life. Before anything runs, the boundary must be made explicit.",
+        "kicker": "THE ARRIVAL"
+      },
+      {
+        "step": "02 / 05 · VALIDATE",
+        "titleLead": "Intent becomes a",
+        "titleAccent": "bounded manifest.",
+        "copy": "ServerApp validates the role definition and dependencies. The host—not an untrusted client—owns the adapter and execution choices.",
+        "kicker": "THE CONTRACT"
+      },
+      {
+        "step": "03 / 05 · PLACE",
+        "titleLead": "A plan is not a",
+        "titleAccent": "reservation.",
+        "copy": "A deterministic calculation considers declared CPU and memory against a supplied capacity snapshot. It does not reserve real hardware.",
+        "kicker": "THE PLAN"
+      },
+      {
+        "step": "04 / 05 · COMPOSE",
+        "titleLead": "Workflow meets",
+        "titleAccent": "runtime.",
+        "copy": "Execution coordinates the workflow. FSM_COS composes the approved runtime. ServerApp hands the result to a host-registered role adapter.",
+        "kicker": "THE HANDOFF"
+      },
+      {
+        "step": "05 / 05 · OPERATE",
+        "titleLead": "Control is",
+        "titleAccent": "earned, then drained.",
+        "copy": "The adapter must report ready. Ongoing health is a separate observation—not a rewrite of readiness or workflow outcome. New work is admitted only through a bounded gate; drain closes that gate and waits for existing leases before stop. Evidence stays visible and privileged authority remains human-owned.",
+        "kicker": "THE INVITATION"
+      }
+    ]
+  },
+  "evidence": {
+    "latestDocumentationCheckpoint": {
+      "commit": "64140d07b38e8313db5312191bacb59e3473845d",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/47966376990",
+      "status": "passed"
+    },
+    "implementationEvidence": {
+      "commit": "2342212c75b55c023c9433192fc28e4348ab78c0",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/47946929304",
+      "status": "passed",
+      "claims": [
+        "host-queryable-role-health",
+        "bounded-work-admission",
+        "in-flight-drain",
+        "host-queryable-admission-snapshot"
+      ]
+    },
+    "aggregatePersistence": {
+      "status": "design-only",
+      "claim": "No generic aggregate store or shared-world persistence is implemented."
+    }
+  },
+  "guardrails": [
+    "GitHub Pages serves static files and does not host a ServerApp process.",
+    "The manifest is declarative build output, not a live operational API.",
+    "No public listener, authenticated operations endpoint, or live fleet telemetry is claimed.",
+    "Merge, release, publication, deployment, privileged dispatch, and branch deletion remain human-authorized."
+  ]
+}
