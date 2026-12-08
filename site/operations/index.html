@@ -178,8 +178,7 @@
    label.append(document.createTextNode(" · "),run,document.createTextNode(" · source "),revision);
   }catch(error){document.documentElement.dataset.buildProvenance="unavailable";}
  }
- loadExperienceManifest().finally(start);
- loadBuildProvenance();
+ loadExperienceManifest().finally(()=>{loadBuildProvenance();start();});
 })();
 </script>
 </body>
