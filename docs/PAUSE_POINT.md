@@ -3,7 +3,28 @@
 
 # ServerApp Pause Point
 
-## Current checkpoint — 2026-12-07
+## Current checkpoint — 2026-12-08
+
+- ServerApp CI #1004 passed on exact development revision `d385bd663d285cf2169bc8346a64262407ea8d7a`; it covers the current solution and Core, DataWarehouse, file-store, and Execution-host contract checks.
+- ServerApp Pages #38 passed the manifest-driven Operations Control Room validation, Jazz Hands stamping, and static artifact upload. Deployment was skipped by design.
+- A follow-on Control Room change now reads generated `site/build.json` and displays the exact Pages workflow run plus the 12-character source revision, linking both to GitHub. This avoids a hand-maintained evidence label that can drift from the artifact actually being reviewed. Exact-head ServerApp CI #1005 and Pages #39 are pending for the new page revision.
+- The Control Room manifest owns the five-beat opening, topology, status/evidence cards, work lifecycle, authority panel, and navigation. The page remains a static client; the CLI is a one-shot diagnostic tool and ExecutionHost is a library integration, not a web-host executable.
+- Sith Policy #821 failed closed because seven refs remain. Preserve the five noncanonical refs for owner-led selective reconciliation; do not delete or rewrite branches.
+- PR #23, #24, and #28 remain open draft/history candidates. No wholesale merge is appropriate. ADP approval/OIDC hosting is not integrated into development.
+- StoryBuilder's roster already records ServerApp's domain-specific Operations Control Room, static-hosting boundary, and navigation direction. Refresh its row only after the new exact-head CI and Pages results are final.
+- No public listener, authenticated operations endpoint, live fleet telemetry, generic aggregate store, production hosting, or Pages deployment is claimed. Browser acceptance and owner review remain open.
+- No merge, release, package publication, deployment, privileged dispatch, secret/credential setup, force-push, or branch deletion is authorized by this checkpoint.
+
+## Immediate resume sequence
+
+1. Confirm exact-head CI #1005 and Pages #39 for the build-provenance display; inspect the generated artifact's `build.json` and verify the source/run links.
+2. Refresh StoryBuilder's ServerApp roster row with the final exact-head CI, Pages artifact, and current Sith Policy evidence.
+3. Complete browser review at wide/short, zoomed, and narrow/mobile sizes; verify Skip/Replay, reduced motion, keyboard focus, status/evidence reachability, and the build-provenance links.
+4. Continue issue #7 with a meaningful host-registered role component and prove health, drain, stop, retry, and cleanup without implying OS process supervision or distributed operation.
+5. Reconcile ADP host approval/OIDC work against current CiAi/Execution contracts; prove the complete authenticated notice → independent provider observation → immutable packet acceptance → durable lifecycle path before claiming live ADP.
+6. Keep production listener, identity provider, provider credentials, public exposure, publication, and branch deletion as explicit owner decisions.
+
+## Historical checkpoint — 2026-12-07
 
 - Latest exact-head ServerApp CI [#977](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/47946929304) passed on `2342212c75b55c023c9433192fc28e4348ab78c0`. It covers host-queryable role health, correlated observations, cooperative health deadlines, bounded hosted-work admission, host-queryable admission snapshots, admission closure, in-flight drain, and retry after timeout.
 - `ServerRoleHostedWorkAdmission` provides a non-queuing finite concurrency gate with idempotent work leases and accepted/rejected/in-flight snapshots. The composed host now exposes `GetRoleWorkSnapshot(runId)` through an optional adapter contract; it returns admission-open, in-flight, accepted, and rejected counters without mutating the gate. Optional `IServerRoleHostedWorkComponent` implementations are closed to new work and drained by the host adapter before the component's own drain method runs. The timeout test proves the gate remains closed and drain can be retried after the outstanding lease is released.
