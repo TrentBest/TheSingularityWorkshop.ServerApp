@@ -15,12 +15,37 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Checkout Profiles identity contract (pinned)
+        uses: actions/checkout@v4
+        with:
+          repository: TrentBest/TheSingularityWorkshop.Profiles
+          ref: f13d0e79e767b76803dcf3f810416716e7c34c17
+          path: _deps/Profiles
       - name: Checkout FSM_Execution workflow source (pinned)
         uses: actions/checkout@v4
         with:
           repository: TrentBest/TheSingularityWorkshop.FSM_Execution
-          ref: 9907f158b6fa38ab7556bbbc373a0b4097ae53c2
+          ref: 6deb8da6a5aadd20ef9cb53f68ddf3533ac24484
           path: _deps/FSM_Execution
+      - name: Checkout HeadlessAi source required by Execution host transport (pinned)
+        uses: actions/checkout@v4
+        with:
+          repository: TrentBest/TheSingularityWorkshop.HeadlessAi
+          ref: 2f77c517be8093f3cc8a12a3f9455768e4bc321a
+          path: _deps/FSM_Execution/headlessai
+      - name: Checkout FSM_Serialization source required by HeadlessAi (pinned)
+        uses: actions/checkout@v4
+        with:
+          repository: TrentBest/TheSingularityWorkshop.FSM_Serialization
+          ref: da730f0e33239c6031e44fdcc5ee350ac57b385d
+          path: _deps/FSM_Execution/dependencies/FSM_Serialization
+      - name: Checkout CiAi source and its source dependencies (pinned)
+        uses: actions/checkout@v4
+        with:
+          repository: TrentBest/TheSingularityWorkshop.CiAi
+          ref: bd4b04857ef4485a99472a74dd3c5cc05ab83015
+          path: _deps/FSM_Execution/dependencies/CiAi
+          submodules: recursive
       - name: Checkout FSM_COS source (pinned)
         uses: actions/checkout@v4
         with:
@@ -76,6 +101,9 @@ jobs:
       - name: Build Execution host integration
         run: |
           dotnet build src/ServerApp.ExecutionHost/ServerApp.ExecutionHost.csproj --configuration Release -p:WorkshopUseRepositorySources=true
+      - name: Run pinned CiAi contract checks
+        run: |
+          dotnet run --project _deps/FSM_Execution/dependencies/CiAi/tests/TheSingularityWorkshop.CiAi.ContractTests/TheSingularityWorkshop.CiAi.ContractTests.csproj --configuration Release
       - name: Run core contract checks
         run: |
           dotnet run --project tests/ServerApp.ContractChecks/ServerApp.ContractChecks.csproj --configuration Release

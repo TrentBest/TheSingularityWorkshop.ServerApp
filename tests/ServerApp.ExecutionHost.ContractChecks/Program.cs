@@ -6,8 +6,25 @@ using TheSingularityWorkshop.MicroBundleDomain;
 
 internal static class Program
 {
-    private static async Task Main()
+    private static async Task Main(string[] args)
     {
+        if (RepositoryLlmJournalProcessContractChecks.TryRunChild(args, out var childExitCode))
+        {
+            Environment.ExitCode = childExitCode;
+            return;
+        }
+
+        await RunContractChecks();
+    }
+
+    private static async Task RunContractChecks()
+    {
+        ServerAppCiAiEvidenceLifecycleContractChecks.Run();
+        await ServerAppOidcAuthenticationContractChecks.RunAsync();
+        RaWWarDispatchMappingUsesTrustedObserverProfile();
+        RepositoryLlmLifecycleContractChecks.Run();
+        RepositoryLlmJournalProcessContractChecks.Run();
+        ProviderEventShaIsDistinctFromWorkflowDefinitionSha();
         await SuccessfulRoleActivationIsAExecutionWorkflow();
         await FailedRoleActivationFailsTheExecutionWorkflow();
         await DuplicatePendingInstanceIsRejected();
@@ -28,6 +45,76 @@ internal static class Program
         await InProcessHostedComponentStartFailureCleansUp();
         await InProcessHostedComponentCancellationCleansUp();
         Console.WriteLine("All ServerApp Execution host contract checks passed.");
+    }
+
+    private static void RaWWarDispatchMappingUsesTrustedObserverProfile()
+    {
+        var createdAt = DateTimeOffset.Parse("2026-12-02T10:00:00Z");
+        var request = new ServerAppCiAiDispatchMappingRequest(
+            "rawwar-request-1",
+            "rawwar-operation-1",
+            "rawwar-idempotency-1",
+            "rawwar-task-1",
+            "rawwar-correlation-1",
+            "TrentBest/raWWar",
+            "refs/heads/adp/rawwar-diagnostic-evidence-bridge",
+            "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "ciai-production",
+            new Uri("https://artifacts.example.test/"),
+            new Uri("https://serverapp.example.test/api/v1/integrations/ciai/artifact-receipts"),
+            "serverapp-receiver",
+            createdAt,
+            createdAt.AddHours(2),
+            "cccccccccccccccccccccccccccccccccccccccc");
+
+        var mapping = ServerAppCiAiDispatchMappingFactory.CreateRaWWar(request);
+        var profile = TheSingularityWorkshop.CiAi.CiWorkflowObserverProfile.RaWWar;
+        Assert(mapping.WorkflowPath == profile.WorkflowPath &&
+            mapping.JobKey == profile.RequiredJobKey &&
+            mapping.JobName == profile.RequiredJobName &&
+            mapping.SourceArtifactName == profile.TestArtifactNameTemplate,
+            "raWWar mapping must bind the exact workflow, required job, and test artifact template");
+        Assert(mapping.ResolutionStepName == profile.ResolutionStepName &&
+            mapping.VerificationStepName == profile.VerificationStepName,
+            "raWWar mapping must bind both trusted candidate checkout proof steps");
+        Assert(mapping.CandidateRef == request.CandidateRef &&
+            mapping.CandidateSha == request.CandidateSha &&
+            mapping.TrustedWorkflowRef == "refs/heads/development" &&
+            mapping.TrustedWorkflowSha == request.TrustedWorkflowSha,
+            "raWWar mapping must preserve exact candidate and trusted workflow identities");
+    }
+
+    private static void ProviderEventShaIsDistinctFromWorkflowDefinitionSha()
+    {
+        const string repository = "owner/repo";
+        const string workflowSha = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        const string eventSha = "dddddddddddddddddddddddddddddddddddddddd";
+        const string candidateSha = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+        var createdAt = DateTimeOffset.Parse("2026-11-27T10:00:00Z");
+        var mapping = new CiAiRequestTaskMapping(
+            1, "request-1", "operation-1", "idempotency-1", "task-1", "correlation-1",
+            repository, "refs/heads/work/task-1", candidateSha, ".github/workflows/ci.yml",
+            "refs/heads/development", workflowSha, "Build", "Resolve candidate", "Verify candidate",
+            "ciai-production", "https://artifacts.example.test/",
+            "https://ciai.example.test/api/v1/integrations/ciai/artifact-receipts",
+            "ciai-ack-profile", createdAt, createdAt.AddHours(2), TrustedEventSha: eventSha)
+        {
+            JobKey = "build"
+        }.Validate();
+        var binding = new CiAiDispatchRunBinding(
+            123, 1, repository, ".github/workflows/ci.yml", "refs/heads/development",
+            workflowSha, "refs/heads/work/task-1", candidateSha, "workflow_dispatch",
+            createdAt.AddMinutes(1), EventSha: eventSha);
+
+        var resolved = ServerAppCiAiEvidenceIdentity.ResolveProviderEventSha(mapping, binding);
+        Assert(resolved == eventSha && resolved != workflowSha,
+            "provider artifact lookup must use the exact event/head SHA, not the trusted workflow-definition SHA");
+        var deliveryIdentity = ServerAppCiAiEvidenceIdentity.CreateDeliveryIdentity(mapping);
+        Assert(deliveryIdentity.RequestId == mapping.RequestId &&
+            deliveryIdentity.OperationId == mapping.OperationId &&
+            deliveryIdentity.IdempotencyKey == mapping.IdempotencyKey,
+            "CiAi evidence delivery did not preserve the exact pre-dispatch mapping identity");
     }
 
     private static async Task SuccessfulRoleActivationIsAExecutionWorkflow()
