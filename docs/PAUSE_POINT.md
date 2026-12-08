@@ -5,7 +5,7 @@
 
 ## Current checkpoint — 2026-12-08
 
-- ServerApp CI #1021 passed on exact development revision `a6ff307da4e50eb90081cbf65d2e0b2083ab37eb`; the DataWarehouse integration build and contract checks, file-store durability checks, and Execution-host checks all passed, including the new hosted registry role.
+- ServerApp CI #1024 passed on exact development revision `4b45e206d782d15e1c33279d314a7c724884f54a`; the DataWarehouse integration build and contract checks, file-store durability checks, and Execution-host checks all passed, including the hosted registry role, its host-owned factory allowlist check, and the explicit distinction between hot-catalogue health and backing-store health.
 - ServerApp Pages #42 passed manifest validation, Jazz Hands stamping, and static artifact upload for page revision `fb4f8a61fcf49f14d9ace001218243ace4dad92d`; no site source changed in the subsequent role integration. The deploy job was skipped by design.
 - A follow-on Control Room change reads generated `site/build.json` after manifest rendering and displays the exact Pages workflow run plus the 12-character source revision, linking both to GitHub. The downloaded Pages #42 artifact was inspected: `build.json` contains page source SHA `fb4f8a61fcf49f14d9ace001218243ace4dad92d` and run ID `47998829160`; the Operations page contains the provenance loader, the string-form run-ID validation passed against the generated JSON, and its JavaScript passed `node --check`.
 - The Control Room manifest owns the five-beat opening, topology, status/evidence cards, work lifecycle, authority panel, and navigation. The page remains a static client; the CLI is a one-shot diagnostic tool and ExecutionHost is a library integration, not a web-host executable.
