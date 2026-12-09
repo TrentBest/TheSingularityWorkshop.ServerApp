@@ -74,7 +74,7 @@ The sample `diagnostic.ready` adapter is deliberately in-process and non-network
 
 ## Run locally
 
-With .NET 8 SDK installed, from the repository root:
+With the .NET 10 SDK installed (the repository pins SDK `10.0.100` in `global.json`), from the repository root:
 
 ```bash
 dotnet run --project src/ServerApp.Cli/ServerApp.Cli.csproj -- examples/diagnostic-ready.serverapp.json
