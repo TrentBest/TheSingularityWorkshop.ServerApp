@@ -69,8 +69,8 @@
   },
   "evidence": {
     "latestDocumentationCheckpoint": {
-      "commit": "ee9492b77f17aabb9f93885fdaf3304d11d44a68",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48011342348",
+      "commit": "96620e73cc83933a9b728d2eefdc2c8aa8c22763",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48203309063",
       "status": "passed"
     },
     "implementationEvidence": {
@@ -103,11 +103,11 @@
   "statusCards": [
     {
       "title": "Verified baseline · development",
-      "value": "CI #1029 passed",
+      "value": "CI #1033 passed",
       "detail": "Exact-head build + Core, DataWarehouse, file-store, and Execution-host contract checks",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48011342348"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48203309063"
     },
     {
       "title": "Permanent branch policy",
