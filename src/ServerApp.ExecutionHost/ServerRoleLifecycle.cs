@@ -39,9 +39,10 @@ public interface IServerRoleLifecycleAdapter : IServerRoleRuntimeAdapter
 public sealed record RoleLifecycleResult(bool Succeeded, string Detail, string? FailureCode = null);
 
 /// <summary>A lifecycle failure with a bounded, non-secret reason code.</summary>
-public sealed class ServerRoleLifecycleException(string failureCode, string detail) : InvalidOperationException(detail)
+public sealed class ServerRoleLifecycleException(string failureCode, string detail) : InvalidOperationException("A hosted role lifecycle operation failed.")
 {
     public string FailureCode { get; } = failureCode;
+    public string Detail { get; } = detail;
 }
 
 public enum ServerRoleLifecycleState
