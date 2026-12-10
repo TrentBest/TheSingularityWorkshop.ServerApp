@@ -240,7 +240,7 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
             catch (Exception exception)
             {
                 return new RoleLifecycleResult(false,
-                    $"Hosted component drain failed: {ServerRoleDiagnostic.Describe("health", exception)}");
+                    $"Hosted component drain failed: {ServerRoleDiagnostic.Describe("drain", exception)}");
             }
         }
         finally
@@ -282,7 +282,7 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
                     catch (Exception exception)
                     {
                         return new RoleLifecycleResult(false,
-                            $"Hosted component drain before stop failed: {ServerRoleDiagnostic.Describe("health", exception)}");
+                            $"Hosted component drain before stop failed: {ServerRoleDiagnostic.Describe("drain-before-stop", exception)}");
                     }
                 }
 
@@ -303,7 +303,7 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
                 catch (Exception exception)
                 {
                     return new RoleLifecycleResult(false,
-                        $"Hosted component stop failed: {ServerRoleDiagnostic.Describe("health", exception)}");
+                        $"Hosted component stop failed: {ServerRoleDiagnostic.Describe("stop", exception)}");
                 }
             }
 
@@ -317,7 +317,7 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
             catch (Exception exception)
             {
                 return new RoleLifecycleResult(false,
-                    $"Hosted component stopped but disposal cleanup failed: {ServerRoleDiagnostic.Describe("health", exception)}");
+                    $"Hosted component stopped but disposal cleanup failed: {ServerRoleDiagnostic.Describe("dispose", exception)}");
             }
         }
         finally
