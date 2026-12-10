@@ -303,7 +303,7 @@ public sealed class ExecutionComposedProvisioningHost : IAsyncDisposable
         {
             state.Result ??= Failed(state.Manifest,
                 $"Role composition definition validation failed: {ServerRoleDiagnostic.Describe("validate", exception)}");
-            throw;
+            throw new InvalidOperationException(ServerRoleDiagnostic.Describe("validate", exception));
         }
     }
 
@@ -335,7 +335,7 @@ public sealed class ExecutionComposedProvisioningHost : IAsyncDisposable
         {
             Observe(context, state, "composition", "failed", state.Assembly?.RuntimeId, detail: ServerRoleDiagnostic.Describe("compose", exception));
             state.Result = Failed(state.Manifest, $"FSM_COS composition failed: {ServerRoleDiagnostic.Describe("compose", exception)}");
-            throw;
+            throw new InvalidOperationException(ServerRoleDiagnostic.Describe("compose", exception));
         }
     }
 
@@ -364,8 +364,8 @@ public sealed class ExecutionComposedProvisioningHost : IAsyncDisposable
             }
             catch (Exception exception)
             {
-                Observe(context, state, "role-adapter", "failed", assembly.RuntimeId, detail: $"{adapter.RoleId}:{exception.GetType().Name}");
-                throw;
+                Observe(context, state, "role-adapter", "failed", assembly.RuntimeId, detail: $"{adapter.RoleId}:{ServerRoleDiagnostic.Describe("adapter-start", exception)}");
+                throw new InvalidOperationException(ServerRoleDiagnostic.Describe("adapter-start", exception));
             }
             if (!start.IsReady)
                 throw new InvalidOperationException(start.Detail);
@@ -387,7 +387,7 @@ public sealed class ExecutionComposedProvisioningHost : IAsyncDisposable
             catch (Exception cleanupException)
             {
                 state.Result = Failed(state.Manifest,
-                    $"Role activation was cancelled and cleanup remains pending: {cleanupException.GetType().Name}: {cleanupException.Message}");
+                    $"Role activation was cancelled and cleanup remains pending: {ServerRoleDiagnostic.Describe("activation-cleanup", cleanupException)}");
                 throw new InvalidOperationException($"Role activation cancellation cleanup failed: {ServerRoleDiagnostic.Describe("activate", exception)}; {ServerRoleDiagnostic.Describe("cleanup", cleanupException)}");
             }
             throw;
@@ -403,10 +403,10 @@ public sealed class ExecutionComposedProvisioningHost : IAsyncDisposable
             catch (Exception cleanupException)
             {
                 state.Result = Failed(state.Manifest,
-                    $"Role activation failed and cleanup remains pending: {cleanupException.GetType().Name}: {cleanupException.Message}");
+                    $"Role activation failed and cleanup remains pending: {ServerRoleDiagnostic.Describe("activation-cleanup", cleanupException)}");
                 throw new InvalidOperationException($"Role activation and cleanup both failed: {ServerRoleDiagnostic.Describe("activate", exception)}; {ServerRoleDiagnostic.Describe("cleanup", cleanupException)}");
             }
-            throw;
+            throw new InvalidOperationException(ServerRoleDiagnostic.Describe("activate", exception));
         }
     }
 
