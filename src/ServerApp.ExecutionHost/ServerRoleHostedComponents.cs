@@ -122,9 +122,8 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
             }
             catch (Exception cleanupException)
             {
-                throw new AggregateException(
-                    $"Hosted component '{RoleId}' failed to start and cleanup remains pending.",
-                    startException, cleanupException);
+                throw new InvalidOperationException(
+                    $"Hosted component '{RoleId}' failed to start and cleanup remains pending: {ServerRoleDiagnostic.Describe("start", startException)}; {ServerRoleDiagnostic.Describe("cleanup", cleanupException)}");
             }
 
             throw;
@@ -185,7 +184,7 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
             {
                 return new ServerRoleHostedComponentHealth(
                     ServerRoleHostedComponentHealthStatus.Unhealthy,
-                    $"Hosted component health observation failed: {exception.GetType().Name}: {exception.Message}");
+                    $"Hosted component health observation failed: {ServerRoleDiagnostic.Describe("component", exception)}");
             }
         }
         finally
@@ -241,7 +240,7 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
             catch (Exception exception)
             {
                 return new RoleLifecycleResult(false,
-                    $"Hosted component drain failed: {exception.GetType().Name}: {exception.Message}");
+                    $"Hosted component drain failed: {ServerRoleDiagnostic.Describe("component", exception)}");
             }
         }
         finally
@@ -283,7 +282,7 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
                     catch (Exception exception)
                     {
                         return new RoleLifecycleResult(false,
-                            $"Hosted component drain before stop failed: {exception.GetType().Name}: {exception.Message}");
+                            $"Hosted component drain before stop failed: {ServerRoleDiagnostic.Describe("component", exception)}");
                     }
                 }
 
@@ -304,7 +303,7 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
                 catch (Exception exception)
                 {
                     return new RoleLifecycleResult(false,
-                        $"Hosted component stop failed: {exception.GetType().Name}: {exception.Message}");
+                        $"Hosted component stop failed: {ServerRoleDiagnostic.Describe("component", exception)}");
                 }
             }
 
@@ -318,7 +317,7 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
             catch (Exception exception)
             {
                 return new RoleLifecycleResult(false,
-                    $"Hosted component stopped but disposal cleanup failed: {exception.GetType().Name}: {exception.Message}");
+                    $"Hosted component stopped but disposal cleanup failed: {ServerRoleDiagnostic.Describe("component", exception)}");
             }
         }
         finally
