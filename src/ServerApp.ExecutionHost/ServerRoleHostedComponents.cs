@@ -237,12 +237,12 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
             }
             catch (OperationCanceledException)
             {
-                return new RoleLifecycleResult(false, $"Hosted component drain timed out after {_drainTimeout}.");
+                return new RoleLifecycleResult(false, $"Hosted component drain timed out after {_drainTimeout}.", "drain-timeout");
             }
             catch (Exception exception)
             {
                 return new RoleLifecycleResult(false,
-                    $"Hosted component drain failed: {ServerRoleDiagnostic.Describe("drain", exception)}");
+                    $"Hosted component drain failed: {ServerRoleDiagnostic.Describe("drain", exception)}", "drain-failed");
             }
         }
         finally
@@ -279,12 +279,12 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
                     }
                     catch (OperationCanceledException)
                     {
-                        return new RoleLifecycleResult(false, $"Hosted component drain before stop timed out after {_drainTimeout}.");
+                        return new RoleLifecycleResult(false, $"Hosted component drain before stop timed out after {_drainTimeout}.", "drain-before-stop-timeout");
                     }
                     catch (Exception exception)
                     {
                         return new RoleLifecycleResult(false,
-                            $"Hosted component drain before stop failed: {ServerRoleDiagnostic.Describe("drain-before-stop", exception)}");
+                            $"Hosted component drain before stop failed: {ServerRoleDiagnostic.Describe("drain-before-stop", exception)}", "drain-before-stop-failed");
                     }
                 }
 
@@ -300,12 +300,12 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
                 }
                 catch (OperationCanceledException)
                 {
-                    return new RoleLifecycleResult(false, $"Hosted component stop timed out after {_stopTimeout}.");
+                    return new RoleLifecycleResult(false, $"Hosted component stop timed out after {_stopTimeout}.", "stop-timeout");
                 }
                 catch (Exception exception)
                 {
                     return new RoleLifecycleResult(false,
-                        $"Hosted component stop failed: {ServerRoleDiagnostic.Describe("stop", exception)}");
+                        $"Hosted component stop failed: {ServerRoleDiagnostic.Describe("stop", exception)}", "stop-failed");
                 }
             }
 
@@ -319,7 +319,7 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
             catch (Exception exception)
             {
                 return new RoleLifecycleResult(false,
-                    $"Hosted component stopped but disposal cleanup failed: {ServerRoleDiagnostic.Describe("dispose", exception)}");
+                    $"Hosted component stopped but disposal cleanup failed: {ServerRoleDiagnostic.Describe("dispose", exception)}", "dispose-failed");
             }
         }
         finally
