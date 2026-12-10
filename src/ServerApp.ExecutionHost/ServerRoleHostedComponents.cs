@@ -126,7 +126,9 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
                     $"Hosted component '{RoleId}' failed to start and cleanup remains pending: {ServerRoleDiagnostic.Describe("start", startException)}; {ServerRoleDiagnostic.Describe("cleanup", cleanupException)}");
             }
 
-            throw;
+            if (startException is OperationCanceledException && cancellationToken.IsCancellationRequested)
+                throw new OperationCanceledException(cancellationToken);
+            throw new InvalidOperationException(ServerRoleDiagnostic.Describe("component-start", startException));
         }
     }
 
