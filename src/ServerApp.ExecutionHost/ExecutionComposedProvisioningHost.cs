@@ -333,7 +333,7 @@ public sealed class ExecutionComposedProvisioningHost : IAsyncDisposable
         }
         catch (Exception exception)
         {
-            Observe(context, state, "composition", "failed", state.Assembly?.RuntimeId, detail: ServerRoleDiagnostic.Describe("workflow-start", exception));
+            Observe(context, state, "composition", "failed", state.Assembly?.RuntimeId, detail: ServerRoleDiagnostic.Describe("compose", exception));
             state.Result = Failed(state.Manifest, $"FSM_COS composition failed: {ServerRoleDiagnostic.Describe("compose", exception)}");
             throw;
         }
