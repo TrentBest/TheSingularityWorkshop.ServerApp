@@ -123,7 +123,7 @@ public sealed class ExecutionComposedProvisioningHost : IAsyncDisposable
         catch (Exception exception)
         {
             if (TryGetOperation(runId, out var failedState))
-                Observe(runId, failedState, "workflow", "exception", detail: exception.GetType().Name);
+                Observe(runId, failedState, "workflow", "exception", detail: ServerRoleDiagnostic.Describe("compose", exception));
             throw;
         }
         finally
@@ -226,7 +226,7 @@ public sealed class ExecutionComposedProvisioningHost : IAsyncDisposable
         {
             var failed = new ServerRoleHostedComponentHealth(
                 ServerRoleHostedComponentHealthStatus.Unhealthy,
-                $"Role health observation failed: {exception.GetType().Name}: {exception.Message}");
+                $"Role health observation failed: {ServerRoleDiagnostic.Describe("role-health", exception)}");
             Observe(runId, state, "role-health", "unhealthy", assembly.RuntimeId, detail: failed.Detail);
             return failed;
         }
@@ -302,7 +302,7 @@ public sealed class ExecutionComposedProvisioningHost : IAsyncDisposable
         catch (Exception exception)
         {
             state.Result ??= Failed(state.Manifest,
-                $"Role composition definition validation failed: {exception.GetType().Name}: {exception.Message}");
+                $"Role composition definition validation failed: {ServerRoleDiagnostic.Describe("role-health", exception)}");
             throw;
         }
     }
@@ -333,8 +333,8 @@ public sealed class ExecutionComposedProvisioningHost : IAsyncDisposable
         }
         catch (Exception exception)
         {
-            Observe(context, state, "composition", "failed", state.Assembly?.RuntimeId, detail: exception.GetType().Name);
-            state.Result = Failed(state.Manifest, $"FSM_COS composition failed: {exception.GetType().Name}: {exception.Message}");
+            Observe(context, state, "composition", "failed", state.Assembly?.RuntimeId, detail: ServerRoleDiagnostic.Describe("compose", exception));
+            state.Result = Failed(state.Manifest, $"FSM_COS composition failed: {ServerRoleDiagnostic.Describe("role-health", exception)}");
             throw;
         }
     }
@@ -398,7 +398,7 @@ public sealed class ExecutionComposedProvisioningHost : IAsyncDisposable
             {
                 await CleanupFailedActivationAsync(state, assembly).ConfigureAwait(false);
                 state.Result = Failed(state.Manifest,
-                    $"Role activation failed: {exception.GetType().Name}: {exception.Message}");
+                    $"Role activation failed: {ServerRoleDiagnostic.Describe("role-health", exception)}");
             }
             catch (Exception cleanupException)
             {
