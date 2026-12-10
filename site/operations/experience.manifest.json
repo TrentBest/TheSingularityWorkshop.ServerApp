@@ -96,18 +96,18 @@
     "Merge, release, publication, deployment, privileged dispatch, and branch deletion remain human-authorized."
   ],
   "snapshot": {
-    "date": "2026-12-08",
-    "sourceRevision": "ee9492b77f17aabb9f93885fdaf3304d11d44a68",
+    "date": "2026-12-10",
+    "sourceRevision": "4e217b28fd2e2a4dcc0c80d5ae8a1eaed356b241",
     "label": "Development evidence snapshot"
   },
   "statusCards": [
     {
       "title": "Verified baseline · development",
-      "value": "CI #1033 passed",
-      "detail": "Exact-head build + Core, DataWarehouse, file-store, and Execution-host contract checks",
+      "value": "CI #1059 passed",
+      "detail": "Exact-head build plus Core, Economy, DataWarehouse, file-store, and Execution-host contract checks",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48203309063"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48472522126"
     },
     {
       "title": "Permanent branch policy",
@@ -127,10 +127,18 @@
     {
       "title": "Role lifecycle",
       "value": "CI verified",
-      "detail": "Readiness, drain, stop, and retry-safe cleanup",
+      "detail": "Correlated drain/stop outcomes; disposal retry never repeats confirmed stop",
       "state": "good",
       "tone": "mint",
       "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48011342348"
+    },
+    {
+      "title": "Bounded failure diagnostics",
+      "value": "CI verified",
+      "detail": "Bounded stage, failure code, type, and HRESULT; no arbitrary exception message or stack trace",
+      "state": "good",
+      "tone": "mint",
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48472522126"
     },
     {
       "title": "Host-queryable role health",
