@@ -556,7 +556,8 @@ internal static class Program
             TimeSpan.FromSeconds(1),
             TimeSpan.FromMilliseconds(20),
             TimeSpan.FromMilliseconds(20));
-        await using var host = new ExecutionComposedProvisioningHost(composer, new[] { adapter });
+        var observer = new RecordingExecutionObserver();
+        await using var host = new ExecutionComposedProvisioningHost(composer, new[] { adapter }, observer);
         var manifest = CreateManifest("instance-hosted-timeouts", "contract.hosted-timeouts");
 
         var submission = host.Submit(manifest);
@@ -617,6 +618,9 @@ internal static class Program
             disposeFailed = true;
         }
         Assert(disposeFailed, "a component disposal failure must be surfaced without releasing the lifecycle reservation");
+        Assert(observer.Observations.Any(item => item.Phase == "role-lifecycle" && item.Status == "stop-failed" &&
+            item.Detail?.Contains("dispose", StringComparison.Ordinal) == true),
+            "the host must emit a bounded, correlated failure observation when component disposal fails");
         Assert(host.GetLifecycleController(submission.RunId)?.State == ServerRoleLifecycleState.Drained,
             "a disposal failure after component stop must remain retryable");
         Assert(component.StopCount == 2 && component.DisposeCount == 1,
