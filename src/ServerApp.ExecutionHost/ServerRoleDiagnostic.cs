@@ -16,9 +16,12 @@ public static class ServerRoleDiagnostic
         ArgumentNullException.ThrowIfNull(exception);
 
         var safeStage = Normalize(stage, MaximumStageLength);
+        var failureCode = exception is ServerRoleLifecycleException lifecycleFailure
+            ? Normalize(lifecycleFailure.FailureCode, MaximumStageLength)
+            : safeStage;
         var safeType = Normalize(exception.GetType().Name, MaximumExceptionTypeLength);
         var hresult = unchecked((uint)exception.HResult);
-        var description = $"{safeStage}: {safeType} (HRESULT 0x{hresult:X8})";
+        var description = $"{safeStage}/{failureCode}: {safeType} (HRESULT 0x{hresult:X8})";
         return description.Length <= MaximumDescriptionLength
             ? description
             : description[..MaximumDescriptionLength];
