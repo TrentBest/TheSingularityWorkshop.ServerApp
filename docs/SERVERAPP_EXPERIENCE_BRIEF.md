@@ -1,7 +1,7 @@
 # ServerApp Repository Experience Brief
 
 **Draft — owner review pending**  
-**Evidence refresh:** 2026-12-10 — the manifest-driven Operations Control Room is on `development`. Exact-head ServerApp CI [#1059](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48472522126) passed on `4e217b28fd2e2a4dcc0c80d5ae8a1eaed356b241`, including bounded/redacted failure diagnostics, correlated drain/stop observations, and retry-safe component disposal. The last Pages artifact remains #44; a fresh manifest/evidence artifact is being prepared, with deployment still skipped.
+**Evidence refresh:** 2026-12-10 — the manifest-driven Operations Control Room is on `development`. Exact-head ServerApp CI [#1059](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48472522126) passed on `4e217b28fd2e2a4dcc0c80d5ae8a1eaed356b241`, including bounded/redacted failure diagnostics, correlated drain/stop observations, and retry-safe component disposal. Operations Control Room Pages artifact [#46](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48472942184) passed manifest validation, Jazz Hands stamping, and upload for page revision `852909b0e68e78756b621bc4ba2267c18cdb4b6b`; deployment was skipped.
 
 This brief is a technical/story coordination draft. It is not approval to publish the Operations Control Room or to claim live fleet behavior.
 
