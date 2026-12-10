@@ -9,7 +9,7 @@
 - Execution-host failure descriptions are bounded and structured by stage, failure code, exception type, and HRESULT. Routine diagnostics omit arbitrary exception messages and stack traces. Contract checks prove message redaction, the fixed maximum description length, and retention of the HRESULT.
 - The composed host now emits correlated drain/stop lifecycle observations, including safe failure reasons. Component disposal failure is retryable after stop confirmation; a retry disposes again without invoking the already-confirmed component stop a second time.
 - The first concrete host-registered role remains `serverapp.bot-build-registry`. It performs bounded in-process registry work and reconstructs durable registry data from FileStore on component restart. That is data recovery, not active-role process recovery.
-- The Operations Control Room remains a static Pages client. Its last verified artifact is Pages #44 (build/manifest validation and upload passed; deploy was skipped). The next manifest update will surface the new diagnostic/lifecycle evidence and produce a fresh artifact.
+- The Operations Control Room remains a static Pages client. Its last verified artifact is Pages #44 (build/manifest validation and upload passed; deploy was skipped). Pages [#46](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48472942184) now passes manifest validation, Jazz Hands stamping, and static artifact upload for page revision `852909b0e68e78756b621bc4ba2267c18cdb4b6b`; deploy was skipped.
 - StoryBuilder's ServerApp roster still needs to be refreshed to the new exact-head CI and the next Pages artifact. StoryBuilder coordinates the shared visitor journey; ServerApp remains the authority for its implementation and evidence.
 - Sith Policy #856 failed closed because seven refs remain instead of the canonical `development` + `master` pair. Preserve the five noncanonical refs for owner-led selective reconciliation; do not delete or rewrite branches.
 - Issue #7 is advanced but not closed: bounded diagnostics, correlated lifecycle outcomes, explicit `IAsyncDisposable` cleanup, and retry-safe disposal are now covered. Unexpected component-exit detection, active-role recovery/reconciliation, and resource-specific cleanup proofs remain separate work.
@@ -18,7 +18,7 @@
 
 ## Immediate resume sequence
 
-1. Refresh the Operations Control Room manifest with exact-head CI #1059, the bounded-diagnostics capability, and the retry-safe disposal proof; validate and inspect the next Pages artifact. Deployment remains skipped.
+1. Inspect the Operations Control Room Pages #46 artifact and complete browser acceptance. Its manifest now pairs exact-head CI #1059 with bounded diagnostics and retry-safe disposal evidence; deployment remains skipped.
 2. Update StoryBuilder's ServerApp roster row with the exact CI and Pages artifact evidence, then validate StoryBuilder Pages and .NET workflows.
 3. Continue issue #7 with explicit resource-specific cleanup/failure-injection tests and a separately designed active-role restart/reconciliation policy. Do not conflate registry-data recovery with a running role surviving process restart.
 4. Complete browser acceptance at wide/short, zoomed, and narrow/mobile sizes; verify Skip/Replay, reduced motion, keyboard focus, evidence freshness, and provenance links.
