@@ -36,7 +36,13 @@ public interface IServerRoleLifecycleAdapter : IServerRoleRuntimeAdapter
 }
 
 /// <summary>Explicit outcome from a role drain or stop operation.</summary>
-public sealed record RoleLifecycleResult(bool Succeeded, string Detail);
+public sealed record RoleLifecycleResult(bool Succeeded, string Detail, string? FailureCode = null);
+
+/// <summary>A lifecycle failure with a bounded, non-secret reason code.</summary>
+public sealed class ServerRoleLifecycleException(string failureCode, string detail) : InvalidOperationException(detail)
+{
+    public string FailureCode { get; } = failureCode;
+}
 
 public enum ServerRoleLifecycleState
 {
@@ -123,7 +129,7 @@ public sealed class ServerRoleLifecycleController
                     var result = await _adapter.StopAsync(_manifest, _assembly, cancellationToken)
                         .ConfigureAwait(false);
                     if (!result.Succeeded)
-                        throw new InvalidOperationException(result.Detail);
+                        throw new ServerRoleLifecycleException(result.FailureCode ?? "lifecycle-failed", result.Detail);
                     _roleStopConfirmed = true;
                 }
                 catch
