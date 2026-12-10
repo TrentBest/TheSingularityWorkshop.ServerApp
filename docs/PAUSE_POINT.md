@@ -3,25 +3,25 @@
 
 # ServerApp Pause Point
 
-## Current checkpoint — 2026-12-08
+## Current checkpoint — 2026-12-10
 
-- ServerApp CI #1033 passed on exact development revision `96620e73cc83933a9b728d2eefdc2c8aa8c22763`; the DataWarehouse integration build and contract checks, file-store durability checks, and Execution-host checks all passed, including the hosted registry role, its host-owned factory allowlist check, and the explicit distinction between hot-catalogue health and backing-store health.
-- ServerApp Pages #42 passed manifest validation, Jazz Hands stamping, and static artifact upload for page revision `fb4f8a61fcf49f14d9ace001218243ace4dad92d`; no site source changed in the subsequent role integration. The deploy job was skipped by design.
-- A follow-on Control Room change reads generated `site/build.json` after manifest rendering and displays the exact Pages workflow run plus the 12-character source revision, linking both to GitHub. The downloaded Pages #42 artifact was inspected: `build.json` contains page source SHA `fb4f8a61fcf49f14d9ace001218243ace4dad92d` and run ID `47998829160`; the Operations page contains the provenance loader, the string-form run-ID validation passed against the generated JSON, and its JavaScript passed `node --check`.
-- The Control Room manifest owns the five-beat opening, topology, status/evidence cards, work lifecycle, authority panel, and navigation. The page remains a static client; the CLI is a one-shot diagnostic tool and ExecutionHost is a library integration, not a web-host executable.
-- Sith Policy #851 failed closed because seven refs remain. Preserve the five noncanonical refs for owner-led selective reconciliation; do not delete or rewrite branches.
-- `BotBuildRegistryRoleComponentFactory` now provides the first meaningful host-registered role: `serverapp.bot-build-registry`. It opens the existing durable file store, reconstructs the DataWarehouse hot catalogue, exposes exact-build lookup/register/eligibility operations through bounded leases, reports hot-catalogue availability (not a backing-store health probe), and closes/drains before stop. The DataWarehouse contract suite proves persistence across component restart. This is not a listener or OS process supervisor.
-- PR #23, #24, and #28 remain open draft/history candidates. No wholesale merge is appropriate. ADP approval/OIDC hosting is not integrated into development.
-- StoryBuilder's roster records ServerApp's domain-specific Operations Control Room, static-hosting boundary, and navigation direction. Its latest ServerApp row records exact-head CI #1033, Pages artifact #43, and Sith Policy #851 evidence; StoryBuilder Pages artifact #586 and .NET CI #1851 both passed on roster revision `0c86755ac060e5915c9390b47fe9aee81ec5c76a`.
+- Exact-head ServerApp CI [#1059](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48472522126) passed on development revision `4e217b28fd2e2a4dcc0c80d5ae8a1eaed356b241`. The full solution, Core, Economy, DataWarehouse, file-store durability, and Execution-host contract checks passed.
+- Execution-host failure descriptions are bounded and structured by stage, failure code, exception type, and HRESULT. Routine diagnostics omit arbitrary exception messages and stack traces. Contract checks prove message redaction, the fixed maximum description length, and retention of the HRESULT.
+- The composed host now emits correlated drain/stop lifecycle observations, including safe failure reasons. Component disposal failure is retryable after stop confirmation; a retry disposes again without invoking the already-confirmed component stop a second time.
+- The first concrete host-registered role remains `serverapp.bot-build-registry`. It performs bounded in-process registry work and reconstructs durable registry data from FileStore on component restart. That is data recovery, not active-role process recovery.
+- The Operations Control Room remains a static Pages client. Its last verified artifact is Pages #44 (build/manifest validation and upload passed; deploy was skipped). The next manifest update will surface the new diagnostic/lifecycle evidence and produce a fresh artifact.
+- StoryBuilder's ServerApp roster still needs to be refreshed to the new exact-head CI and the next Pages artifact. StoryBuilder coordinates the shared visitor journey; ServerApp remains the authority for its implementation and evidence.
+- Sith Policy #856 failed closed because seven refs remain instead of the canonical `development` + `master` pair. Preserve the five noncanonical refs for owner-led selective reconciliation; do not delete or rewrite branches.
+- Issue #7 is advanced but not closed: bounded diagnostics, correlated lifecycle outcomes, explicit `IAsyncDisposable` cleanup, and retry-safe disposal are now covered. Unexpected component-exit detection, active-role recovery/reconciliation, and resource-specific cleanup proofs remain separate work.
 - No public listener, authenticated operations endpoint, live fleet telemetry, generic aggregate store, production hosting, or Pages deployment is claimed. Browser acceptance and owner review remain open.
 - No merge, release, package publication, deployment, privileged dispatch, secret/credential setup, force-push, or branch deletion is authorized by this checkpoint.
 
 ## Immediate resume sequence
 
-1. Inspect the generated Pages artifact's `build.json` and verify the displayed source/run links in a browser.
-2. Complete browser review at wide/short, zoomed, and narrow/mobile sizes; verify Skip/Replay, reduced motion, keyboard focus, status/evidence reachability, and the build-provenance links.
-3. Extend issue #7's first role with bounded diagnostic capture, observable failure/exit reasons, and explicit component-owned resource cleanup; keep active-role recovery separate from the registry's durable data recovery.
-4. Reconcile ADP host approval/OIDC work against current CiAi/Execution contracts; prove the complete authenticated notice → independent provider observation → immutable packet acceptance → durable lifecycle path before claiming live ADP.
+1. Refresh the Operations Control Room manifest with exact-head CI #1059, the bounded-diagnostics capability, and the retry-safe disposal proof; validate and inspect the next Pages artifact. Deployment remains skipped.
+2. Update StoryBuilder's ServerApp roster row with the exact CI and Pages artifact evidence, then validate StoryBuilder Pages and .NET workflows.
+3. Continue issue #7 with explicit resource-specific cleanup/failure-injection tests and a separately designed active-role restart/reconciliation policy. Do not conflate registry-data recovery with a running role surviving process restart.
+4. Complete browser acceptance at wide/short, zoomed, and narrow/mobile sizes; verify Skip/Replay, reduced motion, keyboard focus, evidence freshness, and provenance links.
 5. Keep production listener, identity provider, provider credentials, public exposure, publication, and branch deletion as explicit owner decisions.
 
 ## Historical checkpoint — 2026-12-07
