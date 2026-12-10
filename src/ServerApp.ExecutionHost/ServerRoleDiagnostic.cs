@@ -6,8 +6,8 @@ namespace ServerApp.ExecutionHost;
 /// </summary>
 public static class ServerRoleDiagnostic
 {
-    public const int MaximumStageLength = 32;
-    public const int MaximumExceptionTypeLength = 64;
+    public const int MaximumStageLength = 24;
+    public const int MaximumExceptionTypeLength = 48;
     public const int MaximumDescriptionLength = 128;
 
     public static string Describe(string stage, Exception exception)
