@@ -606,11 +606,27 @@ internal static class Program
         Assert(duplicateRejected, "the instance reservation must remain held after a stop timeout");
 
         component.BlockStop = false;
+        component.DisposeFailuresRemaining = 1;
+        var disposeFailed = false;
+        try
+        {
+            await host.StopRoleAsync(submission.RunId);
+        }
+        catch (InvalidOperationException)
+        {
+            disposeFailed = true;
+        }
+        Assert(disposeFailed, "a component disposal failure must be surfaced without releasing the lifecycle reservation");
+        Assert(host.GetLifecycleController(submission.RunId)?.State == ServerRoleLifecycleState.Drained,
+            "a disposal failure after component stop must remain retryable");
+        Assert(component.StopCount == 2 && component.DisposeCount == 1,
+            "a disposal failure must not invoke component stop a second time");
+
         await host.StopRoleAsync(submission.RunId);
         Assert(host.GetLifecycleController(submission.RunId)?.State == ServerRoleLifecycleState.Stopped,
             "the timed-out stop should complete on retry");
-        Assert(component.StopCount == 2 && component.DisposeCount == 1,
-            "the stop retry should terminate and dispose the component exactly once after success");
+        Assert(component.StopCount == 2 && component.DisposeCount == 2,
+            "the stop retry should retry disposal without repeating the already-confirmed component stop");
     }
 
 
@@ -942,6 +958,7 @@ internal static class Program
         public int DrainCount { get; private set; }
         public int StopCount { get; private set; }
         public int DisposeCount { get; private set; }
+        public int DisposeFailuresRemaining { get; set; }
         public bool BlockDrain { get; set; }
         public bool BlockStop { get; set; }
         public bool FailStart { get; set; }
@@ -983,6 +1000,11 @@ internal static class Program
         public ValueTask DisposeAsync()
         {
             DisposeCount++;
+            if (DisposeFailuresRemaining > 0)
+            {
+                DisposeFailuresRemaining--;
+                throw new InvalidOperationException("Injected disposal failure with secret fixture detail.");
+            }
             return ValueTask.CompletedTask;
         }
     }
