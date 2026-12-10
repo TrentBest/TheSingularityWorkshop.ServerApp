@@ -396,10 +396,16 @@ public sealed class ExecutionComposedProvisioningHost : IAsyncDisposable
                 start = await adapter.StartAsync(state.Manifest, assembly, cancellationToken).ConfigureAwait(false);
                 Observe(context, state, "role-adapter", start.IsReady ? "completed-ready" : "completed-not-ready", assembly.RuntimeId, detail: adapter.RoleId);
             }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                Observe(context, state, "role-adapter", "cancelled", assembly.RuntimeId, detail: adapter.RoleId);
+                throw new OperationCanceledException(cancellationToken);
+            }
             catch (Exception exception)
             {
-                Observe(context, state, "role-adapter", "failed", assembly.RuntimeId, detail: $"{adapter.RoleId}:{ServerRoleDiagnostic.Describe("adapter-start", exception)}");
-                throw new InvalidOperationException(ServerRoleDiagnostic.Describe("adapter-start", exception));
+                var diagnostic = ServerRoleDiagnostic.Describe("adapter-start", exception);
+                Observe(context, state, "role-adapter", "failed", assembly.RuntimeId, detail: $"{adapter.RoleId}:{diagnostic}");
+                throw new InvalidOperationException(diagnostic);
             }
             if (!start.IsReady)
                 throw new InvalidOperationException(start.Detail);
