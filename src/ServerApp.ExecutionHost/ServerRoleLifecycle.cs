@@ -157,7 +157,7 @@ public sealed class ServerRoleLifecycleController
             var result = await _adapter.DrainAsync(_manifest, _assembly, cancellationToken)
                 .ConfigureAwait(false);
             if (!result.Succeeded)
-                throw new InvalidOperationException(result.Detail);
+                throw new ServerRoleLifecycleException(result.FailureCode ?? "lifecycle-failed", result.Detail);
             _state = ServerRoleLifecycleState.Drained;
         }
         catch
