@@ -619,7 +619,7 @@ internal static class Program
         }
         Assert(disposeFailed, "a component disposal failure must be surfaced without releasing the lifecycle reservation");
         Assert(observer.Observations.Any(item => item.Phase == "role-lifecycle" && item.Status == "stop-failed" &&
-            item.Detail?.Contains("dispose", StringComparison.Ordinal) == true),
+            item.Detail?.Contains("dispose-failed", StringComparison.Ordinal) == true),
             "the host must emit a bounded, correlated failure observation when component disposal fails");
         Assert(host.GetLifecycleController(submission.RunId)?.State == ServerRoleLifecycleState.Drained,
             "a disposal failure after component stop must remain retryable");
