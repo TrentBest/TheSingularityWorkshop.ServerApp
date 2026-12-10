@@ -702,6 +702,8 @@ internal static class Program
             "the diagnostic should retain the exception type");
         Assert(!diagnostic.Contains(secret, StringComparison.Ordinal),
             "the diagnostic must never include arbitrary exception messages");
+        Assert(diagnostic.Contains("HRESULT 0x", StringComparison.Ordinal),
+            "the diagnostic should retain the exception HRESULT alongside its bounded type and stage");
         Assert(diagnostic.Length <= ServerRoleDiagnostic.MaximumDescriptionLength,
             "the diagnostic must remain within its documented maximum length");
     }
