@@ -123,7 +123,7 @@ public sealed class ExecutionComposedProvisioningHost : IAsyncDisposable
         catch (Exception exception)
         {
             if (TryGetOperation(runId, out var failedState))
-                Observe(runId, failedState, "workflow", "exception", detail: ServerRoleDiagnostic.Describe("compose", exception));
+                Observe(runId, failedState, "workflow", "exception", detail: ServerRoleDiagnostic.Describe("workflow-start", exception));
             throw;
         }
         finally
@@ -302,7 +302,7 @@ public sealed class ExecutionComposedProvisioningHost : IAsyncDisposable
         catch (Exception exception)
         {
             state.Result ??= Failed(state.Manifest,
-                $"Role composition definition validation failed: {ServerRoleDiagnostic.Describe("role-health", exception)}");
+                $"Role composition definition validation failed: {ServerRoleDiagnostic.Describe("validate", exception)}");
             throw;
         }
     }
@@ -333,8 +333,8 @@ public sealed class ExecutionComposedProvisioningHost : IAsyncDisposable
         }
         catch (Exception exception)
         {
-            Observe(context, state, "composition", "failed", state.Assembly?.RuntimeId, detail: ServerRoleDiagnostic.Describe("compose", exception));
-            state.Result = Failed(state.Manifest, $"FSM_COS composition failed: {ServerRoleDiagnostic.Describe("role-health", exception)}");
+            Observe(context, state, "composition", "failed", state.Assembly?.RuntimeId, detail: ServerRoleDiagnostic.Describe("workflow-start", exception));
+            state.Result = Failed(state.Manifest, $"FSM_COS composition failed: {ServerRoleDiagnostic.Describe("compose", exception)}");
             throw;
         }
     }
@@ -388,7 +388,7 @@ public sealed class ExecutionComposedProvisioningHost : IAsyncDisposable
             {
                 state.Result = Failed(state.Manifest,
                     $"Role activation was cancelled and cleanup remains pending: {cleanupException.GetType().Name}: {cleanupException.Message}");
-                throw new AggregateException("Role activation cancellation cleanup failed.", exception, cleanupException);
+                throw new InvalidOperationException($"Role activation cancellation cleanup failed: {ServerRoleDiagnostic.Describe("activate", exception)}; {ServerRoleDiagnostic.Describe("cleanup", cleanupException)}");
             }
             throw;
         }
@@ -398,13 +398,13 @@ public sealed class ExecutionComposedProvisioningHost : IAsyncDisposable
             {
                 await CleanupFailedActivationAsync(state, assembly).ConfigureAwait(false);
                 state.Result = Failed(state.Manifest,
-                    $"Role activation failed: {ServerRoleDiagnostic.Describe("role-health", exception)}");
+                    $"Role activation failed: {ServerRoleDiagnostic.Describe("activate", exception)}");
             }
             catch (Exception cleanupException)
             {
                 state.Result = Failed(state.Manifest,
                     $"Role activation failed and cleanup remains pending: {cleanupException.GetType().Name}: {cleanupException.Message}");
-                throw new AggregateException("Role activation and cleanup both failed.", exception, cleanupException);
+                throw new InvalidOperationException($"Role activation and cleanup both failed: {ServerRoleDiagnostic.Describe("activate", exception)}; {ServerRoleDiagnostic.Describe("cleanup", cleanupException)}");
             }
             throw;
         }
