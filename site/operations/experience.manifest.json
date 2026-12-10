@@ -125,20 +125,12 @@
       "tone": "rose"
     },
     {
-      "title": "Role lifecycle",
+      "title": "Role lifecycle + diagnostics",
       "value": "CI verified",
-      "detail": "Correlated drain/stop outcomes; disposal retry never repeats confirmed stop",
+      "detail": "Correlated drain/stop; bounded failure codes; disposal retry never repeats confirmed stop",
       "state": "good",
       "tone": "mint",
       "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48011342348"
-    },
-    {
-      "title": "Bounded failure diagnostics",
-      "value": "CI verified",
-      "detail": "Bounded stage, failure code, type, and HRESULT; no arbitrary exception message or stack trace",
-      "state": "good",
-      "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48472522126"
     },
     {
       "title": "Host-queryable role health",
