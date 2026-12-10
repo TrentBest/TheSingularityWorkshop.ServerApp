@@ -8,6 +8,7 @@ internal static class Program
 {
     private static async Task Main()
     {
+        BoundedDiagnosticsExcludeExceptionMessages();
         await SuccessfulRoleActivationIsAExecutionWorkflow();
         await FailedRoleActivationFailsTheExecutionWorkflow();
         await DuplicatePendingInstanceIsRejected();
@@ -667,6 +668,22 @@ internal static class Program
         Assert(replacement.Status == WorkflowRunStatus.Accepted,
             "the instance reservation should be released after cancellation cleanup is confirmed");
         Assert(host.Cancel(replacement.RunId), "the replacement acceptance should be cancellable");
+    }
+
+    private static void BoundedDiagnosticsExcludeExceptionMessages()
+    {
+        const string secret = "private-token-value-that-must-never-appear-in-diagnostics";
+        var exception = new InvalidOperationException(secret + new string('x', 512));
+        var diagnostic = ServerRoleDiagnostic.Describe("component-health", exception);
+
+        Assert(diagnostic.Contains("component-health", StringComparison.Ordinal),
+            "the diagnostic should retain its bounded stage identifier");
+        Assert(diagnostic.Contains(nameof(InvalidOperationException), StringComparison.Ordinal),
+            "the diagnostic should retain the exception type");
+        Assert(!diagnostic.Contains(secret, StringComparison.Ordinal),
+            "the diagnostic must never include arbitrary exception messages");
+        Assert(diagnostic.Length <= ServerRoleDiagnostic.MaximumDescriptionLength,
+            "the diagnostic must remain within its documented maximum length");
     }
 
     private static ServerRoleManifest CreateManifest(string instanceId) => new()
