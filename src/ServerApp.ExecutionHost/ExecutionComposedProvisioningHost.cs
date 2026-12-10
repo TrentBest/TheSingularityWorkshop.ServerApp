@@ -252,11 +252,28 @@ public sealed class ExecutionComposedProvisioningHost : IAsyncDisposable
     }
 
     /// <summary>Stops new work for an active role and waits for its adapter to drain.</summary>
-    public ValueTask DrainRoleAsync(Guid runId, CancellationToken cancellationToken = default)
+    public async ValueTask DrainRoleAsync(Guid runId, CancellationToken cancellationToken = default)
     {
-        var lifecycle = GetLifecycleController(runId)
-            ?? throw new InvalidOperationException("The run has no active role with lifecycle support.");
-        return lifecycle.DrainAsync(cancellationToken);
+        if (!TryGetOperation(runId, out var state) || state.Lifecycle is null)
+            throw new InvalidOperationException("The run has no active role with lifecycle support.");
+
+        Observe(runId, state, "role-lifecycle", "drain-started", state.Assembly?.RuntimeId);
+        try
+        {
+            await state.Lifecycle.DrainAsync(cancellationToken).ConfigureAwait(false);
+            Observe(runId, state, "role-lifecycle", "drained", state.Assembly?.RuntimeId);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            Observe(runId, state, "role-lifecycle", "drain-cancelled", state.Assembly?.RuntimeId);
+            throw new OperationCanceledException(cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            var diagnostic = ServerRoleDiagnostic.Describe("drain", exception);
+            Observe(runId, state, "role-lifecycle", "drain-failed", state.Assembly?.RuntimeId, detail: diagnostic);
+            throw new InvalidOperationException(diagnostic);
+        }
     }
 
     /// <summary>
@@ -268,11 +285,28 @@ public sealed class ExecutionComposedProvisioningHost : IAsyncDisposable
         if (!TryGetOperation(runId, out var state) || state.Lifecycle is null)
             throw new InvalidOperationException("The run has no active role with lifecycle support.");
 
-        await state.Lifecycle.StopAsync(cancellationToken).ConfigureAwait(false);
-        if (state.Lifecycle.State == ServerRoleLifecycleState.Stopped)
+        Observe(runId, state, "role-lifecycle", "stop-started", state.Assembly?.RuntimeId);
+        try
         {
-            state.Assembly = null;
-            ReleasePendingInstance(runId);
+            await state.Lifecycle.StopAsync(cancellationToken).ConfigureAwait(false);
+            if (state.Lifecycle.State == ServerRoleLifecycleState.Stopped)
+            {
+                var runtimeId = state.Assembly?.RuntimeId;
+                state.Assembly = null;
+                ReleasePendingInstance(runId);
+                Observe(runId, state, "role-lifecycle", "stopped", runtimeId);
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            Observe(runId, state, "role-lifecycle", "stop-cancelled", state.Assembly?.RuntimeId);
+            throw new OperationCanceledException(cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            var diagnostic = ServerRoleDiagnostic.Describe("stop", exception);
+            Observe(runId, state, "role-lifecycle", "stop-failed", state.Assembly?.RuntimeId, detail: diagnostic);
+            throw new InvalidOperationException(diagnostic);
         }
     }
 
