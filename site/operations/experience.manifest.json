@@ -223,8 +223,8 @@
       "state": "verified"
     },
     {
-      "label": "Live notice → artifact → lifecycle proof",
-      "state": "pending"
+      "label": "Pages browser acceptance · desktop/mobile/motion/keyboard",
+      "state": "verified"
     },
     {
       "label": "Authenticated public host configuration",
