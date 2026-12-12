@@ -11,6 +11,7 @@ on:
     branches: [development]
     paths:
       - "site/**"
+      - "tests/pages-browser-smoke.mjs"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
     inputs:
