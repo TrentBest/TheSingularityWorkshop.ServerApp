@@ -69,19 +69,20 @@
   },
   "evidence": {
     "latestDocumentationCheckpoint": {
-      "commit": "6b982421669c4f3a47df63b8eabb7c8d2dcdc602",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49032574796",
+      "commit": "c1abab04c45b3454af4abaa589302c8ac3176601",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49033609864",
       "status": "passed"
     },
     "implementationEvidence": {
-      "commit": "4e217b28fd2e2a4dcc0c80d5ae8a1eaed356b241",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48472522126",
+      "commit": "68ca3a877640ba47cd08305f15ae83113a69c84e",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49033378660",
       "status": "passed",
       "claims": [
         "bounded-redacted-diagnostics",
         "correlated-drain-stop-observations",
         "retry-safe-disposal",
-        "host-registered-bot-build-registry-role"
+        "host-registered-bot-build-registry-role",
+        "stable-single-captured-completion-task"
       ]
     },
     "aggregatePersistence": {
@@ -89,11 +90,12 @@
       "claim": "No generic aggregate store or shared-world persistence is implemented."
     },
     "hostedComponentCompletion": {
-      "commit": "752b6ef63a36c98e5f0d9cc3aa51c6d128d44e75",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48953871133",
+      "commit": "79f2bf26e751471a1e3ed5d014597d2bbb54a254",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49033378660",
       "status": "passed",
       "claims": [
-        "optional-natural-completion-task",
+        "optional-natural-completion-task-captured-once",
+        "stable-task-reused-for-every-query",
         "queryable-unexpected-exit-fault-cancellation",
         "bounded-exception-type-and-hresult",
         "readiness-and-workflow-outcome-remain-independent"
@@ -114,11 +116,11 @@
   "statusCards": [
     {
       "title": "Latest verified baseline · development",
-      "value": "Exact-head CI 49032574796 passed",
+      "value": "Exact-head CI 49033609864 passed",
       "detail": "Full solution and Core, Economy, DataWarehouse, file-store, and Execution-host contract suites",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49032574796"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49033609864"
     },
     {
       "title": "Permanent branch policy",
@@ -138,10 +140,10 @@
     {
       "title": "Role lifecycle + diagnostics",
       "value": "CI verified",
-      "detail": "Correlated drain/stop; bounded diagnostics; retry-safe disposal; optional completion snapshots",
+      "detail": "Retry-safe lifecycle; bounded diagnostics; completion task captured once; stable query snapshots",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48953871133"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49033378660"
     },
     {
       "title": "Host-queryable role health",
