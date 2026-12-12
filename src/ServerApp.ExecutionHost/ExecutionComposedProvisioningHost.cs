@@ -251,6 +251,24 @@ public sealed class ExecutionComposedProvisioningHost : IAsyncDisposable
             : null;
     }
 
+    /// <summary>
+    /// Queries the optional natural-completion task for a hosted component. An unexpected
+    /// completion is an observation only; it does not rewrite Execution outcome or readiness.
+    /// </summary>
+    public ServerRoleHostedComponentCompletionSnapshot? GetRoleCompletionSnapshot(Guid runId)
+    {
+        if (!TryGetOperation(runId, out var state))
+            throw new KeyNotFoundException($"No provisioning operation exists for run '{runId}'.");
+
+        var assembly = state.Assembly;
+        if (assembly is null || state.Lifecycle?.State == ServerRoleLifecycleState.Stopped)
+            return new ServerRoleHostedComponentCompletionSnapshot(ServerRoleHostedComponentCompletionStatus.Stopped);
+
+        return _adapters[state.Manifest.RoleId] is IServerRoleHostedComponentCompletionAdapter completionAdapter
+            ? completionAdapter.GetCompletionSnapshot(state.Manifest, assembly)
+            : null;
+    }
+
     /// <summary>Stops new work for an active role and waits for its adapter to drain.</summary>
     public async ValueTask DrainRoleAsync(Guid runId, CancellationToken cancellationToken = default)
     {
