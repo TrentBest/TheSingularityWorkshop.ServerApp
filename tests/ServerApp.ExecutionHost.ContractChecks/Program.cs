@@ -314,9 +314,9 @@ internal static class Program
         var failed = host.GetRoleCompletionSnapshot(submission.RunId);
         Assert(failed?.Status == ServerRoleHostedComponentCompletionStatus.FaultedUnexpectedly,
             "a faulted lifetime task before confirmed stop should be observable as an unexpected component exit");
-        Assert(failed.ExceptionType == nameof(InvalidOperationException) && failed.HResult == injected.HResult,
+        Assert(failed!.ExceptionType == nameof(InvalidOperationException) && failed.HResult == injected.HResult,
             "the completion snapshot should retain safe exception type and HRESULT metadata");
-        Assert(!failed.ToString().Contains("Secret component failure detail", StringComparison.Ordinal),
+        Assert(!failed!.ToString().Contains("Secret component failure detail", StringComparison.Ordinal),
             "the completion snapshot must not retain arbitrary exception messages");
         Assert(host.GetSnapshot(submission.RunId).Status == WorkflowRunStatus.Succeeded &&
             host.GetProvisioningResult(submission.RunId)?.IsReady == true,
