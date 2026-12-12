@@ -87,6 +87,17 @@
     "aggregatePersistence": {
       "status": "design-only",
       "claim": "No generic aggregate store or shared-world persistence is implemented."
+    },
+    "hostedComponentCompletion": {
+      "commit": "752b6ef63a36c98e5f0d9cc3aa51c6d128d44e75",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48953871133",
+      "status": "passed",
+      "claims": [
+        "optional-natural-completion-task",
+        "queryable-unexpected-exit-fault-cancellation",
+        "bounded-exception-type-and-hresult",
+        "readiness-and-workflow-outcome-remain-independent"
+      ]
     }
   },
   "guardrails": [
@@ -127,10 +138,10 @@
     {
       "title": "Role lifecycle + diagnostics",
       "value": "CI verified",
-      "detail": "CI #1059 · bounded failure diagnostics; correlated drain/stop; retry-safe disposal",
+      "detail": "Correlated drain/stop; bounded diagnostics; retry-safe disposal; optional completion snapshots",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48472522126"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48953871133"
     },
     {
       "title": "Host-queryable role health",
@@ -211,7 +222,7 @@
       "state": "verified"
     },
     {
-      "label": "Role lifecycle · exact-head CI",
+      "label": "Role lifecycle + component completion · exact-head CI",
       "state": "verified"
     },
     {
