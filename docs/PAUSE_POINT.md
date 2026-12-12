@@ -1,28 +1,23 @@
-<!-- The Singularity Workshop moniker -->
-<p align="center"><a href="https://github.com/TrentBest"><img src="https://raw.githubusercontent.com/TrentBest/TheSingularityWorkshop.Visualize/development/docs/assets/moniker.svg" alt="The Singularity Workshop animated moniker" width="720" /></a></p>
+## Current checkpoint — 2026-12-12
 
-# ServerApp Pause Point
-
-## Current checkpoint — 2026-12-10
-
-- Exact-head ServerApp CI [#1059](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48472522126) passed on code revision `4e217b28fd2e2a4dcc0c80d5ae8a1eaed356b241`. The full solution, Core, Economy, DataWarehouse, file-store durability, and Execution-host contract checks passed. Follow-up docs/manifest revision `bbdabb01819cd6b647d25978d53b2e79da2ff29b` also passed full exact-head CI [#1072](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48473348641).
-- Execution-host failure descriptions are bounded and structured by stage, failure code, exception type, and HRESULT. Routine diagnostics omit arbitrary exception messages and stack traces. Contract checks prove message redaction, the fixed maximum description length, and retention of the HRESULT.
-- The composed host now emits correlated drain/stop lifecycle observations, including safe failure reasons. Component disposal failure is retryable after stop confirmation; a retry disposes again without invoking the already-confirmed component stop a second time.
-- The first concrete host-registered role remains `serverapp.bot-build-registry`. It performs bounded in-process registry work and reconstructs durable registry data from FileStore on component restart. That is data recovery, not active-role process recovery.
-- The Operations Control Room remains a static Pages client. Its last verified artifact is Pages #44 (build/manifest validation and upload passed; deploy was skipped). Pages [#46](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48472942184) now passes manifest validation, Jazz Hands stamping, and static artifact upload for page revision `852909b0e68e78756b621bc4ba2267c18cdb4b6b`; deploy was skipped.
-- StoryBuilder roster revision `e920c67da741c1ff0ae1a4c934736cb49a2833be` records ServerApp CI #1059, Pages #46, and current Sith Policy evidence. StoryBuilder Pages [#782](https://github.com/TrentBest/StoryBuilder/actions/runs/48473367734) passed artifact validation/upload; .NET/browser CI [#2047](https://github.com/TrentBest/StoryBuilder/actions/runs/48473367639) passed, including persistence through browser reload and host restart. Deployment was skipped by its canonical-branch gate. StoryBuilder coordinates the shared visitor journey; ServerApp remains the authority for its implementation and evidence.
-- Sith Policy [#891](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48473348642) failed closed because the repository does not satisfy the canonical `development` + `master` pair; the seven-branch inventory remains owner-controlled. Preserve the five noncanonical refs for owner-led selective reconciliation; do not delete or rewrite branches.
-- Issue #7 is advanced but not closed: bounded diagnostics, correlated lifecycle outcomes, explicit `IAsyncDisposable` cleanup, and retry-safe disposal are now covered. Unexpected component-exit detection, active-role recovery/reconciliation, and resource-specific cleanup proofs remain separate work.
-- No public listener, authenticated operations endpoint, live fleet telemetry, generic aggregate store, production hosting, or Pages deployment is claimed. Browser acceptance and owner review remain open.
-- No merge, release, package publication, deployment, privileged dispatch, secret/credential setup, force-push, or branch deletion is authorized by this checkpoint.
+- **Current development head:** `084e725ae0baccbdcb34922aaa3fc780fab62d5c`. This is a Sith-policy evidence refresh only; it does not change the implementation baseline.
+- **Implementation evidence:** code revision `4e217b28fd2e2a4dcc0c80d5ae8a1eaed356b241` passed exact-head ServerApp CI [#1059](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48472522126). Bounded diagnostics, correlated drain/stop observations, failure-code/HRESULT retention, and retry-safe disposal are covered.
+- **Documentation evidence:** documentation checkpoint `35727f458f6d5dee262a09c05fd140343d040e82` passed full exact-head CI [#1073](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48473622936). The README, Domain Charter, Experience Brief, Pause Point, and Operations Control Room manifest now point at the same evidence baseline.
+- **First concrete hosted role:** `serverapp.bot-build-registry` remains a host-registered in-process DataWarehouse component. It performs bounded registry operations and reconstructs registry data from FileStore on component restart. This is not active-role process recovery.
+- **Operations Control Room:** Pages artifact [#46](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48472942184) passed manifest validation, Jazz Hands stamping, and static artifact upload for page revision `852909b0e68e78756b621bc4ba2267c18cdb4b6b`; deployment was skipped. The refreshed evidence manifest is now being rebuilt; no public deployment is claimed.
+- **StoryBuilder:** roster revision `e920c67da741c1ff0ae1a4c934736cb49a2833be` records the previous ServerApp checkpoint. StoryBuilder Pages [#782](https://github.com/TrentBest/StoryBuilder/actions/runs/48473367734) and .NET/browser CI [#2047](https://github.com/TrentBest/StoryBuilder/actions/runs/48473367639) passed; deployment was skipped. Its ServerApp row is being refreshed against this checkpoint.
+- **Branch policy:** seven refs remain: `development`, `master`, and five noncanonical refs. Latest Sith Policy evaluation [#48872963452](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48872963452) failed closed. Preserve all extra refs for owner-led selective reconciliation.
+- **Still open:** issue #7 (unexpected component-exit detection, resource-specific cleanup/failure-injection proofs, active-role restart/reconciliation); issue #29 (shared manifest contract and browser acceptance); issue #26 (domain-neutral aggregate-store design decisions). Registry-data recovery must not be described as active-role recovery.
+- **Not claimed:** public listener, authenticated operations endpoint, live fleet telemetry, production hosting, browser acceptance, generic aggregate store, or deployed Pages site.
+- **Authority:** no merge, release, package publication, deployment, privileged dispatch, secret/credential setup, force-push, or branch deletion.
 
 ## Immediate resume sequence
 
-1. Inspect the Operations Control Room Pages #46 artifact and complete browser acceptance. Its manifest now pairs exact-head CI #1059 with bounded diagnostics and retry-safe disposal evidence; deployment remains skipped.
-2. Update StoryBuilder's ServerApp roster row with the exact CI and Pages artifact evidence, then validate StoryBuilder Pages and .NET workflows.
-3. Continue issue #7 with explicit resource-specific cleanup/failure-injection tests and a separately designed active-role restart/reconciliation policy. Do not conflate registry-data recovery with a running role surviving process restart.
-4. Complete browser acceptance at wide/short, zoomed, and narrow/mobile sizes; verify Skip/Replay, reduced motion, keyboard focus, evidence freshness, and provenance links.
-5. Keep production listener, identity provider, provider credentials, public exposure, publication, and branch deletion as explicit owner decisions.
+1. Complete the ServerApp Operations Control Room browser acceptance against the generated Pages artifact: wide/short, zoomed, narrow/mobile, keyboard focus, Skip/Replay, reduced motion, evidence links, and provenance.
+2. Finish issue #7's component completion/exit contract and resource-specific cleanup/failure-injection coverage without conflating an in-process component ending with OS process supervision.
+3. Resolve the domain-neutral aggregate-store envelope, idempotency recovery, snapshot ownership, cursor retention, and ambiguous-commit semantics before introducing Core contracts.
+4. Coordinate the shared manifest contract with StoryBuilder, retaining repository-owned technical truth and static-vs-live capability declarations.
+5. Keep production listener, identity provider, credentials, public exposure, publication, and branch deletion as explicit owner decisions.
 
 ## Historical checkpoint — 2026-12-07
 
