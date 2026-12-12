@@ -5,6 +5,7 @@ on:
     branches: [development]
     paths:
       - "site/**"
+      - "tests/pages-browser-smoke.mjs"
       - ".github/workflows/pages.yml"
   pull_request:
     branches: [development]
@@ -121,6 +122,29 @@ jobs:
               page.write_text(html, encoding="utf-8")
           print(f"Jazz Hands verified on {len(pages)} published HTML page(s).")
           PY
+
+      - name: Install pinned Playwright browser test runtime
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Chromium and Playwright
+        run: |
+          npm install --no-save --no-package-lock playwright@1.57.0
+          npx playwright install --with-deps chromium
+      - name: Run Operations Control Room browser acceptance
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m http.server 4173 --directory site >/tmp/serverapp-pages-http.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/operations/ >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          node tests/pages-browser-smoke.mjs
 
       - name: Upload static site
         uses: actions/upload-pages-artifact@v3
