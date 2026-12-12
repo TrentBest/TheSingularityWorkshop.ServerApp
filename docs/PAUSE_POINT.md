@@ -1,3 +1,11 @@
+## Current checkpoint — 2026-12-12 (stable completion observation)
+
+- **Implementation:** [68ca3a87](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/commit/68ca3a877640ba47cd08305f15ae83113a69c84e) captures an optional hosted component's natural-completion Task once during startup, observes a faulted task, and stores the task on the active component record. Completion queries reuse that stable reference rather than re-reading a component-controlled property.
+- **Regression contract:** [79f2bf26](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/commit/79f2bf26e751471a1e3ed5d014597d2bbb54a254) asserts that repeated Running/Faulted snapshots read the lifetime property exactly once, while exception messages remain excluded and workflow success/readiness remain unchanged.
+- **Verification:** exact-head ServerApp CI [#49033378660](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49033378660) passed all solution builds and Core, DataWarehouse, file-store, and Execution-host contract checks.
+- **StoryBuilder:** its .NET/browser/persistence workflow [#49032870286](https://github.com/TrentBest/StoryBuilder/actions/runs/49032870286) and roster Pages/CiAi validation [#49032870474](https://github.com/TrentBest/StoryBuilder/actions/runs/49032870474) passed; deployment was skipped.
+- **Boundary:** this is stable, queryable in-process completion observation—not proactive monitoring, an event/notification service, OS process supervision, or active-role restart recovery. The Operations Control Room remains a static Pages artifact, not a running ServerApp process.
+
 ## Current checkpoint — 2026-12-12
 
 - **Latest documentation/source checkpoint:** README [`6b982421`](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/commit/6b982421669c4f3a47df63b8eabb7c8d2dcdc602), charter [`fced562b`](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/commit/fced562b7f754ebb8c427701e0328e9c4dc6cb4f), and experience brief [`c7a218d8`](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/commit/c7a218d8a663b3dc63f0b6c42c84d7fa350904ad) passed exact-head full solution/contract CI [#49032574796](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49032574796). Core, Economy, DataWarehouse, file-store, and Execution-host build/contract steps all passed.
