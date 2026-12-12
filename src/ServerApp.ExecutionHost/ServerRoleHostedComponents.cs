@@ -123,16 +123,6 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
         var context = new ServerRoleHostedComponentContext(manifest, assembly);
         var component = _factory.Create(context)
             ?? throw new InvalidOperationException($"Hosted component factory '{RoleId}' returned null.");
-        if (component is IServerRoleHostedComponentLifetime lifetime)
-        {
-            var completion = lifetime.Completion
-                ?? throw new InvalidOperationException($"Hosted component '{RoleId}' returned a null completion task.");
-            _ = completion.ContinueWith(
-                static task => { _ = task.Exception; },
-                CancellationToken.None,
-                TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
-                TaskScheduler.Default);
-        }
         var active = new ActiveComponent(component);
         if (!_active.TryAdd(manifest.InstanceId, active))
         {
@@ -142,6 +132,17 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
 
         try
         {
+            if (component is IServerRoleHostedComponentLifetime lifetime)
+            {
+                var completion = lifetime.Completion
+                    ?? throw new InvalidOperationException($"Hosted component '{RoleId}' returned a null completion task.");
+                _ = completion.ContinueWith(
+                    static task => { _ = task.Exception; },
+                    CancellationToken.None,
+                    TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+                    TaskScheduler.Default);
+            }
+
             await component.StartAsync(context, cancellationToken).ConfigureAwait(false);
             using var readiness = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             readiness.CancelAfter(_readinessTimeout);
