@@ -318,6 +318,8 @@ internal static class Program
             "the completion snapshot should retain safe exception type and HRESULT metadata");
         Assert(!failed!.ToString().Contains("Secret component failure detail", StringComparison.Ordinal),
             "the completion snapshot must not retain arbitrary exception messages");
+        Assert(component.CompletionReadCount == 1,
+            "the host should capture the component's completion task once and reuse that stable task for every snapshot");
         Assert(host.GetSnapshot(submission.RunId).Status == WorkflowRunStatus.Succeeded &&
             host.GetProvisioningResult(submission.RunId)?.IsReady == true,
             "an unexpected completion observation must not rewrite the authoritative workflow result or readiness");
@@ -1012,7 +1014,15 @@ internal static class Program
         private readonly TaskCompletionSource _completion =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public Task Completion => _completion.Task;
+        public int CompletionReadCount { get; private set; }
+        public Task Completion
+        {
+            get
+            {
+                CompletionReadCount++;
+                return _completion.Task;
+            }
+        }
 
         public void FailCompletion(Exception exception) => _completion.TrySetException(exception);
 
