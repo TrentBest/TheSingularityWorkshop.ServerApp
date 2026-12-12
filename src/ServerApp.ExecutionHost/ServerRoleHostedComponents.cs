@@ -128,7 +128,7 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
             var completion = lifetime.Completion
                 ?? throw new InvalidOperationException($"Hosted component '{RoleId}' returned a null completion task.");
             _ = completion.ContinueWith(
-                static task => _ = task.Exception,
+                static task => { _ = task.Exception; },
                 CancellationToken.None,
                 TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
                 TaskScheduler.Default);
