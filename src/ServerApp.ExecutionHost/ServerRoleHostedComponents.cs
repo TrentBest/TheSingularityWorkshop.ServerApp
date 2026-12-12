@@ -41,6 +41,39 @@ public interface IServerRoleHostedComponentHealthProvider
     ValueTask<ServerRoleHostedComponentHealth> GetHealthAsync(CancellationToken cancellationToken);
 }
 
+/// <summary>
+/// Optional lifetime signal for hosted work that has a natural completion task.
+/// Completion before the host confirms StopAsync is an unexpected component exit.
+/// This is an in-process task observation, not OS process supervision.
+/// </summary>
+public interface IServerRoleHostedComponentLifetime
+{
+    Task Completion { get; }
+}
+
+public enum ServerRoleHostedComponentCompletionStatus
+{
+    Running,
+    ExitedUnexpectedly,
+    FaultedUnexpectedly,
+    CancelledUnexpectedly,
+    Stopped
+}
+
+/// <summary>Bounded completion snapshot; exception messages and stack traces are never retained.</summary>
+public sealed record ServerRoleHostedComponentCompletionSnapshot(
+    ServerRoleHostedComponentCompletionStatus Status,
+    string? ExceptionType = null,
+    int? HResult = null);
+
+/// <summary>Optional adapter surface for querying a hosted component's natural completion task.</summary>
+public interface IServerRoleHostedComponentCompletionAdapter : IServerRoleRuntimeAdapter
+{
+    ServerRoleHostedComponentCompletionSnapshot? GetCompletionSnapshot(
+        ServerRoleManifest manifest,
+        RuntimeAssembly assembly);
+}
+
 /// <summary>Host-owned allowlist entry; factories must never be selected from client manifest data.</summary>
 public interface IServerRoleHostedComponentFactory
 {
@@ -53,7 +86,7 @@ public interface IServerRoleHostedComponentFactory
 /// It starts only one pre-registered component factory; it never launches shells, scripts,
 /// arbitrary executable paths, or assemblies from downloaded artifact bytes.
 /// </summary>
-public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdapter, IServerRoleHealthAdapter, IServerRoleWorkAdmissionAdapter
+public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdapter, IServerRoleHealthAdapter, IServerRoleWorkAdmissionAdapter, IServerRoleHostedComponentCompletionAdapter
 {
     private readonly IServerRoleHostedComponentFactory _factory;
     private readonly ConcurrentDictionary<string, ActiveComponent> _active = new(StringComparer.Ordinal);
@@ -90,6 +123,16 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
         var context = new ServerRoleHostedComponentContext(manifest, assembly);
         var component = _factory.Create(context)
             ?? throw new InvalidOperationException($"Hosted component factory '{RoleId}' returned null.");
+        if (component is IServerRoleHostedComponentLifetime lifetime)
+        {
+            var completion = lifetime.Completion
+                ?? throw new InvalidOperationException($"Hosted component '{RoleId}' returned a null completion task.");
+            _ = completion.ContinueWith(
+                static task => _ = task.Exception,
+                CancellationToken.None,
+                TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+                TaskScheduler.Default);
+        }
         var active = new ActiveComponent(component);
         if (!_active.TryAdd(manifest.InstanceId, active))
         {
@@ -207,6 +250,38 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
         return active.Component is IServerRoleHostedWorkComponent workComponent
             ? workComponent.GetWorkSnapshot()
             : null;
+    }
+
+    /// <summary>
+    /// Returns the optional natural-completion state without changing role readiness or lifecycle.
+    /// Components that do not expose a lifetime task return null.
+    /// </summary>
+    public ServerRoleHostedComponentCompletionSnapshot? GetCompletionSnapshot(
+        ServerRoleManifest manifest,
+        RuntimeAssembly assembly)
+    {
+        ValidateLifecycleArguments(manifest, assembly);
+        if (!_active.TryGetValue(manifest.InstanceId, out var active) || active.StopConfirmed || active.Disposed)
+            return new ServerRoleHostedComponentCompletionSnapshot(ServerRoleHostedComponentCompletionStatus.Stopped);
+
+        if (active.Component is not IServerRoleHostedComponentLifetime lifetime)
+            return null;
+
+        var completion = lifetime.Completion;
+        if (!completion.IsCompleted)
+            return new ServerRoleHostedComponentCompletionSnapshot(ServerRoleHostedComponentCompletionStatus.Running);
+        if (completion.IsCanceled)
+            return new ServerRoleHostedComponentCompletionSnapshot(ServerRoleHostedComponentCompletionStatus.CancelledUnexpectedly);
+        if (completion.IsFaulted)
+        {
+            var exception = completion.Exception?.GetBaseException();
+            return new ServerRoleHostedComponentCompletionSnapshot(
+                ServerRoleHostedComponentCompletionStatus.FaultedUnexpectedly,
+                exception?.GetType().Name,
+                exception?.HResult);
+        }
+
+        return new ServerRoleHostedComponentCompletionSnapshot(ServerRoleHostedComponentCompletionStatus.ExitedUnexpectedly);
     }
 
     public async ValueTask<RoleLifecycleResult> DrainAsync(
