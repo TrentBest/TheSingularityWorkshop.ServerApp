@@ -69,8 +69,8 @@
   },
   "evidence": {
     "latestDocumentationCheckpoint": {
-      "commit": "35727f458f6d5dee262a09c05fd140343d040e82",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48473622936",
+      "commit": "8ae36fbaa86023a28970ae667cd9a427d6d878d1",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48951108051",
       "status": "passed"
     },
     "implementationEvidence": {
@@ -102,12 +102,12 @@
   },
   "statusCards": [
     {
-      "title": "Verified baseline · development",
-      "value": "CI #1073 passed",
-      "detail": "Exact-head full solution and Core, Economy, DataWarehouse, file-store, and Execution-host contracts on docs checkpoint",
+      "title": "Latest verified baseline · development",
+      "value": "CI run 48951108051 passed",
+      "detail": "Exact-head full solution and Core, Economy, DataWarehouse, file-store, and Execution-host contracts",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48473622936"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48951108051"
     },
     {
       "title": "Permanent branch policy",
@@ -115,7 +115,7 @@
       "detail": "7 refs present · permanent target is exactly 2",
       "state": "warn",
       "tone": "amber",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48872963452"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48951107974"
     },
     {
       "title": "External host / listener",
