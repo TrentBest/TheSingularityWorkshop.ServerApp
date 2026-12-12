@@ -136,6 +136,7 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
             {
                 var completion = lifetime.Completion
                     ?? throw new InvalidOperationException($"Hosted component '{RoleId}' returned a null completion task.");
+                active.SetCompletionTask(completion);
                 _ = completion.ContinueWith(
                     static task => { _ = task.Exception; },
                     CancellationToken.None,
@@ -265,10 +266,9 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
         if (!_active.TryGetValue(manifest.InstanceId, out var active) || active.StopConfirmed || active.Disposed)
             return new ServerRoleHostedComponentCompletionSnapshot(ServerRoleHostedComponentCompletionStatus.Stopped);
 
-        if (active.Component is not IServerRoleHostedComponentLifetime lifetime)
+        var completion = active.CompletionTask;
+        if (completion is null)
             return null;
-
-        var completion = lifetime.Completion;
         if (!completion.IsCompleted)
             return new ServerRoleHostedComponentCompletionSnapshot(ServerRoleHostedComponentCompletionStatus.Running);
         if (completion.IsCanceled)
@@ -471,7 +471,16 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
     private sealed class ActiveComponent(IServerRoleHostedComponent component)
     {
         public IServerRoleHostedComponent Component { get; } = component;
+        public Task? CompletionTask { get; private set; }
         public SemaphoreSlim Gate { get; } = new(1, 1);
+
+        public void SetCompletionTask(Task completionTask)
+        {
+            ArgumentNullException.ThrowIfNull(completionTask);
+            if (CompletionTask is not null)
+                throw new InvalidOperationException("The hosted component completion task can only be captured once.");
+            CompletionTask = completionTask;
+        }
         public bool Drained { get; set; }
         public bool StopConfirmed { get; set; }
         public bool Disposed { get; set; }
