@@ -1,10 +1,10 @@
 # ServerApp Domain Charter
 
-**Evidence refresh — 2026-12-12:** ServerApp code baseline `4e217b28fd2e2a4dcc0c80d5ae8a1eaed356b241` passed exact-head CI [#1059](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48472522126); the manifest/docs revision `a579d97c03eb2b8d958ace49ba3324bbe0e6b773` passed exact-head CI [run 48951553608](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48951553608). Operations Control Room Pages artifact [run 48951553887](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48951553887) passed validation/stamping/upload; deployment was skipped. Seven branches remain; latest policy evaluation [run 48951553632](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48951553632) fails closed. These checks do not establish browser acceptance, a public host, or active-role restart recovery.
+**Evidence refresh — 2026-12-12:** ServerApp code baseline `4e217b28fd2e2a4dcc0c80d5ae8a1eaed356b241` passed exact-head CI [#1059](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48472522126); the Pages/manifest revision `c5dc55f4413dc3a31875f62a8f458259034435ef` passed exact-head CI [run 48952830532](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48952830532). Operations Control Room Pages [run 48952830749](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48952830749) passed manifest validation, Jazz Hands stamping, automated Chromium browser acceptance, and upload; deployment was skipped. Browser acceptance covers desktop/mobile layout, reduced motion, keyboard navigation, Skip/Replay, and provenance. Seven branches remain; latest policy evaluation [run 48952830530](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48952830530) fails closed. No public host or active-role restart recovery is established.
 
 **Status:** Current domain boundary; implementation maturity is tracked separately below  
 **Owner:** ServerApp  
-**Last evidence review:** 2026-12-08  
+**Last evidence review:** 2026-12-12  
 **Authoritative work branch:** `development`
 
 ## 1. Domain statement
