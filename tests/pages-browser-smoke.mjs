@@ -22,7 +22,7 @@ try {
   const evidenceLinks = await desktop.locator("#status-grid a, #evidence-checks a, #navigation-links a, #authority-panel a").evaluateAll(
     anchors => anchors.map(anchor => anchor.href)
   );
-  assert.ok(evidenceLinks.every(href => href.startsWith("https://") || new URL(href).origin === location.origin),
+  assert.ok(evidenceLinks.every(href => href.startsWith("https://") || new URL(href).origin === new URL(baseUrl).origin),
     "evidence and navigation links must use HTTPS or the local site origin");
 
   await desktop.locator("#cine-skip").click();
