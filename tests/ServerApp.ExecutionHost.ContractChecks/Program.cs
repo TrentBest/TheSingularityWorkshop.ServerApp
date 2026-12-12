@@ -21,6 +21,7 @@ internal static class Program
         await ActiveInstanceReservationIsReleasedOnlyAfterConfirmedStop();
         await InProcessHostedComponentRequiresExplicitReadinessAndStopsCleanly();
         await InProcessHostedComponentHealthIsSeparateFromReadinessAndLifecycle();
+        await InProcessHostedComponentCompletionIsObservableWithoutRewritingReadiness();
         await InProcessHostedComponentHealthTimeoutDoesNotBlockDrainOrStop();
         await InProcessHostedComponentWorkAdmissionIsBoundedAndDrainWaitsForInflightWork();
         await InProcessHostedComponentWorkDrainTimeoutIsRetryable();
@@ -286,6 +287,45 @@ internal static class Program
             "the replacement acceptance can be cancelled to release its pending reservation");
     }
 
+
+    private static async Task InProcessHostedComponentCompletionIsObservableWithoutRewritingReadiness()
+    {
+        var bundle = new TestBundle(407, "1.0.0", new List<ulong>());
+        var definition = new ServerRoleCompositionDefinition(
+            "contract.hosted-completion",
+            new[] { new MicroBundleManifestEntry(407, "1.0.0") });
+        var composer = new ServerRoleRuntimeComposer(
+            new FsmCos(new TestBundleCatalog(bundle)),
+            new TestRoleCompositionCatalog(definition));
+        var component = new RecordingCompletionHostedComponent();
+        var factory = new RecordingCompletionHostedComponentFactory("contract.hosted-completion", component);
+        var adapter = new InProcessServerRoleRuntimeAdapter(factory, TimeSpan.FromSeconds(1));
+        await using var host = new ExecutionComposedProvisioningHost(composer, new[] { adapter });
+        var submission = host.Submit(CreateManifest("instance-hosted-completion", "contract.hosted-completion"));
+
+        var started = await host.StartAsync(submission.RunId);
+        Assert(started.Status == WorkflowStatus.Succeeded,
+            "the role should become ready before its optional lifetime task is observed");
+        Assert(host.GetRoleCompletionSnapshot(submission.RunId)?.Status == ServerRoleHostedComponentCompletionStatus.Running,
+            "a pending component lifetime task should be observable as Running");
+
+        var injected = new InvalidOperationException("Secret component failure detail must not escape.");
+        component.FailCompletion(injected);
+        var failed = host.GetRoleCompletionSnapshot(submission.RunId);
+        Assert(failed?.Status == ServerRoleHostedComponentCompletionStatus.FaultedUnexpectedly,
+            "a faulted lifetime task before confirmed stop should be observable as an unexpected component exit");
+        Assert(failed.ExceptionType == nameof(InvalidOperationException) && failed.HResult == injected.HResult,
+            "the completion snapshot should retain safe exception type and HRESULT metadata");
+        Assert(!failed.ToString().Contains("Secret component failure detail", StringComparison.Ordinal),
+            "the completion snapshot must not retain arbitrary exception messages");
+        Assert(host.GetSnapshot(submission.RunId).Status == WorkflowRunStatus.Succeeded &&
+            host.GetProvisioningResult(submission.RunId)?.IsReady == true,
+            "an unexpected completion observation must not rewrite the authoritative workflow result or readiness");
+
+        await host.StopRoleAsync(submission.RunId);
+        Assert(host.GetRoleCompletionSnapshot(submission.RunId)?.Status == ServerRoleHostedComponentCompletionStatus.Stopped,
+            "confirmed host stop should supersede the active completion snapshot with Stopped");
+    }
 
     private static async Task InProcessHostedComponentRequiresExplicitReadinessAndStopsCleanly()
     {
@@ -836,6 +876,14 @@ internal static class Program
         public bool Arbitrate(IMicroBundleArbitrationContext context, int roundIndex) => false;
     }
 
+    private sealed class RecordingCompletionHostedComponentFactory(
+        string roleId,
+        RecordingCompletionHostedComponent component) : IServerRoleHostedComponentFactory
+    {
+        public string RoleId { get; } = roleId;
+        public IServerRoleHostedComponent Create(ServerRoleHostedComponentContext context) => component;
+    }
+
     private sealed class RecordingHostedComponentFactory(
         string roleId,
         RecordingHostedComponent component) : IServerRoleHostedComponentFactory
@@ -953,6 +1001,44 @@ internal static class Program
                 await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
             return Health;
         }
+    }
+
+    private sealed class RecordingCompletionHostedComponent :
+        IServerRoleHostedComponent,
+        IServerRoleHostedComponentLifetime
+    {
+        private readonly TaskCompletionSource _ready =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _completion =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task Completion => _completion.Task;
+
+        public void FailCompletion(Exception exception) => _completion.TrySetException(exception);
+
+        public ValueTask StartAsync(ServerRoleHostedComponentContext context, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            _ready.TrySetResult();
+            return ValueTask.CompletedTask;
+        }
+
+        public async ValueTask WaitForReadyAsync(CancellationToken cancellationToken) =>
+            await _ready.Task.WaitAsync(cancellationToken);
+
+        public ValueTask DrainAsync(CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return ValueTask.CompletedTask;
+        }
+
+        public ValueTask StopAsync(CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return ValueTask.CompletedTask;
+        }
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
     private sealed class RecordingHostedComponent(bool signalReady) : IServerRoleHostedComponent
