@@ -1,5 +1,7 @@
 # ServerApp Domain Charter
 
+**Evidence refresh — 2026-12-12:** ServerApp code baseline `4e217b28fd2e2a4dcc0c80d5ae8a1eaed356b241` passed exact-head CI [#1059](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48472522126); documentation checkpoint `35727f458f6d5dee262a09c05fd140343d040e82` passed exact-head CI [#1073](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48473622936). Operations Control Room Pages artifact [#46](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48472942184) passed validation/stamping/upload; deployment was skipped. The current development head `084e725ae0baccbdcb34922aaa3fc780fab62d5c` only refreshes Sith-policy evidence. Seven branches remain; latest policy evaluation [#48872963452](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48872963452) fails closed. These checks do not establish browser acceptance, a public host, or active-role restart recovery.
+
 **Status:** Current domain boundary; implementation maturity is tracked separately below  
 **Owner:** ServerApp  
 **Last evidence review:** 2026-12-08  
