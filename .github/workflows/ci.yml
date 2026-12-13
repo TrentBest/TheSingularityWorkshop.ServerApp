@@ -94,6 +94,12 @@ jobs:
       - name: Run file-store durability contract checks
         run: |
           dotnet run --project tests/ServerApp.FileStore.ContractChecks/ServerApp.FileStore.ContractChecks.csproj --configuration Release
+      - name: Build host authentication integration
+        run: |
+          dotnet build src/ServerApp.Authentication/ServerApp.Authentication.csproj --configuration Release
+      - name: Run host authentication contract checks
+        run: |
+          dotnet run --project tests/ServerApp.Authentication.ContractChecks/ServerApp.Authentication.ContractChecks.csproj --configuration Release
       - name: Run Execution host contract checks
         run: |
           dotnet run --project tests/ServerApp.ExecutionHost.ContractChecks/ServerApp.ExecutionHost.ContractChecks.csproj --configuration Release -p:WorkshopUseRepositorySources=true
