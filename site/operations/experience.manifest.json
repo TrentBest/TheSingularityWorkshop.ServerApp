@@ -70,8 +70,8 @@
   },
   "evidence": {
     "latestDocumentationCheckpoint": {
-      "commit": "8d0336443f1dbfa4aac91bbf5baadecfda92fa10",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49149613630",
+      "commit": "4087c30deb83438d5a7bd02ff39865a0b319f3b7",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49150188788",
       "status": "passed"
     },
     "implementationEvidence": {
@@ -188,31 +188,44 @@
         "durable-accepted-duplicate-and-conflict-response-path",
         "deterministic-test-auth-scheme-not-production-JWT-or-identity-provider"
       ]
+    },
+    "loopbackHostComposition": {
+      "commit": "4087c30deb83438d5a7bd02ff39865a0b319f3b7",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49150188788",
+      "status": "passed",
+      "claims": [
+        "ServerApp.Host-executable-composition",
+        "separate-human-and-producer-JWT-bearer-scheme-registration",
+        "Profiles-backed-identity-binding-registration",
+        "durable-JSONL-dispatch-mapping-and-notice-receipt-journals",
+        "producer-only-notice-endpoint-and-authorization-middleware",
+        "numeric-loopback-only-listener-and-distinct-absolute-journal-path-validation"
+      ]
     }
   },
   "guardrails": [
     "GitHub Pages serves static files and does not host a ServerApp process.",
     "The manifest is declarative build output, not a live operational API.",
-    "No public listener, authenticated operations endpoint, or live fleet telemetry is claimed.",
+    "The executable host binds only to loopback; no public listener, remotely reachable operations endpoint, or live fleet telemetry is claimed.",
     "Merge, release, publication, deployment, privileged dispatch, and branch deletion remain human-authorized.",
     "External identity persistence maps a provider-qualified issuer/subject to ProfileId; it does not authenticate or authorize the principal.",
     "The identity journal hash chain is unkeyed integrity evidence, not protection against a privileged actor who can rewrite the whole file.",
-    "OIDC policy, producer-protected route mapping, and CiAi notice-receipt contracts are source-implemented; no configured production identity provider, composed listener, or live host is included.",
-    "The producer-only route mapping is CI-verified and an in-memory TestServer exercises authentication/authorization middleware with deterministic test credentials; real JWT/production host/network acceptance remains pending."
+    "The loopback executable composes OIDC policy, Profiles identity binding, producer-protected route mapping, and durable journals; production IdP settings, HTTPS ingress, and public hosting are not configured.",
+    "In-memory TestServer middleware acceptance uses deterministic test credentials; the executable registers actual JWT bearer schemes but has not been exercised against a configured production IdP or remote HTTPS listener."
   ],
   "snapshot": {
     "date": "2026-12-13",
-    "sourceRevision": "8d0336443f1dbfa4aac91bbf5baadecfda92fa10",
-    "label": "Development evidence snapshot"
+    "sourceRevision": "4087c30deb83438d5a7bd02ff39865a0b319f3b7",
+    "label": "Development evidence snapshot · loopback host composition"
   },
   "statusCards": [
     {
       "title": "Latest verified baseline · development",
-      "value": "Exact-head CI #1276 passed",
-      "detail": "Full solution plus OIDC/Profiles identity, durable CiAi notice receipt, producer route, and in-memory auth-middleware acceptance; real JWT/production host remains unconfigured",
+      "value": "Exact-head CI #1293 passed",
+      "detail": "Full solution integrations plus executable loopback host, JWT scheme composition, Profiles identity binding, durable CiAi journals, and twelve notice/host configuration contracts",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49149613630"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49150188788"
     },
     {
       "title": "Permanent branch policy",
@@ -224,10 +237,19 @@
     },
     {
       "title": "External host / listener",
-      "value": "Not live",
-      "detail": "Producer-protected route mapping is source-implemented; no composed production host, configured identity provider, or public listener",
+      "value": "Loopback-only · not public",
+      "detail": "ServerApp.Host is executable and composes the producer receipt boundary; no configured production IdP or public HTTPS ingress.",
       "state": "warn",
-      "tone": "rose"
+      "tone": "rose",
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/blob/development/docs/SERVERAPP_HOST_CONFIGURATION.md"
+    },
+    {
+      "title": "Loopback HTTP host",
+      "value": "Built · local-only",
+      "detail": "ASP.NET Core host composes separate JWT bearer schemes, Profiles identity binding, durable dispatch/receipt journals, and the producer endpoint. Numeric loopback binding only.",
+      "state": "good",
+      "tone": "mint",
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/tree/development/src/ServerApp.Host"
     },
     {
       "title": "Role lifecycle + diagnostics",
@@ -288,7 +310,7 @@
     {
       "title": "ADP evidence-to-task handoff",
       "value": "Incomplete · gates remain",
-      "detail": "A producer-protected route mapping is source-implemented and CI-verified; no production host/middleware pipeline, provider-job observation, artifact digest acceptance, human approval, or Execution task transition.",
+      "detail": "The loopback host and producer middleware are source-implemented; production HTTPS ingress, real IdP token acceptance, provider-job observation, artifact digest acceptance, human approval, and Execution task transition remain incomplete.",
       "state": "warn",
       "tone": "amber",
       "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/blob/development/docs/CIAI_HOST_INTEGRATION.md"
@@ -296,7 +318,7 @@
     {
       "title": "Producer notice endpoint",
       "value": "CI verified · route mapped",
-      "detail": "Dedicated producer scheme; bounded UTF-8 JSON; durable receipt statuses. In-memory TestServer middleware contract passed with deterministic test authentication; no production listener or real JWT/IdP network acceptance.",
+      "detail": "Dedicated producer scheme; bounded UTF-8 JSON; durable receipt statuses. In-memory middleware acceptance passed; the executable host registers JWT bearer schemes but remains loopback-only and awaits owner-supplied IdP settings.",
       "state": "good",
       "tone": "mint",
       "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49147786807"
@@ -384,7 +406,7 @@
       "state": "verified"
     },
     {
-      "label": "Authenticated public host configuration",
+      "label": "Production HTTPS ingress / public host configuration",
       "state": "pending"
     },
     {
@@ -404,7 +426,7 @@
       "state": "verified"
     },
     {
-      "label": "Production listener composition + real JWT/HTTPS network acceptance + independent provider run/job observation + artifact digest acceptance",
+      "label": "Real JWT/IdP network acceptance + independent provider run/job observation + artifact digest acceptance",
       "state": "pending"
     },
     {
@@ -417,6 +439,10 @@
     },
     {
       "label": "Producer authentication/authorization middleware · unauthenticated/invalid rejected without receipt; accepted/duplicate/conflict path · exact-head CI #1276",
+      "state": "verified"
+    },
+    {
+      "label": "Loopback ServerApp.Host executable · JWT bearer composition, Profiles binding, durable journals, loopback-only configuration · exact-head CI #1293",
       "state": "verified"
     }
   ],

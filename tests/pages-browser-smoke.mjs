@@ -14,9 +14,9 @@ try {
   await desktop.locator("#cinematic").waitFor({ state: "visible" });
 
   assert.equal(await desktop.locator("#topology-map .node").count(), 8, "all topology stations should render");
-  assert.equal(await desktop.locator("#status-grid .status").count(), 12, "the twelve-card operations contract should render");
+  assert.equal(await desktop.locator("#status-grid .status").count(), 13, "the thirteen-card operations contract should render");
   assert.equal(await desktop.locator("#work-flow .work-step").count(), 4, "the bounded work lifecycle should render");
-  assert.equal(await desktop.locator("#evidence-checks .check").count(), 16, "all sixteen evidence gates should render");
+  assert.equal(await desktop.locator("#evidence-checks .check").count(), 17, "all seventeen evidence gates should render");
   assert.equal(await desktop.locator("#snapshot-label a").count(), 2, "build and source provenance links should render");
 
   const evidenceLinks = await desktop.locator("#status-grid a, #evidence-checks a, #navigation-links a, #authority-panel a").evaluateAll(
