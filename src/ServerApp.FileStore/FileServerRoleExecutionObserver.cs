@@ -12,6 +12,8 @@ namespace ServerApp.FileStore;
 /// </summary>
 public sealed class FileServerRoleExecutionObserver : IServerRoleExecutionObserver, IAsyncDisposable
 {
+    private const byte LineFeed = 10;
+
     private readonly string _journalPath;
     private readonly Channel<ServerRoleExecutionObservation> _queue;
     private readonly Task _writer;
@@ -66,7 +68,7 @@ public sealed class FileServerRoleExecutionObserver : IServerRoleExecutionObserv
         {
             var payload = JsonSerializer.SerializeToUtf8Bytes(observation);
             await stream.WriteAsync(payload).ConfigureAwait(false);
-            await stream.WriteAsync(new byte[] { 10 }).ConfigureAwait(false);
+            await stream.WriteAsync(new byte[] { LineFeed }).ConfigureAwait(false);
             await stream.FlushAsync().ConfigureAwait(false);
             stream.Flush(flushToDisk: true);
         }
@@ -82,7 +84,7 @@ public sealed class FileServerRoleExecutionObserver : IServerRoleExecutionObserv
             return;
 
         stream.Position = stream.Length - 1;
-        if (stream.ReadByte() == 10)
+        if (stream.ReadByte() == LineFeed)
             return;
 
         var position = stream.Length - 1;
