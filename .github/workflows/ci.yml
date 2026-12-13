@@ -57,6 +57,12 @@ jobs:
           repository: TrentBest/TheSingularityWorkshop.Economy
           ref: a62850001cbfc9e41c07ae1533d64d700542230b
           path: _deps/TheSingularityWorkshop.Economy
+      - name: Checkout Profiles source (pinned)
+        uses: actions/checkout@v4
+        with:
+          repository: TrentBest/TheSingularityWorkshop.Profiles
+          ref: dedbaf512fadc62c514863bff7fa308892de7d07
+          path: _deps/Profiles
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
