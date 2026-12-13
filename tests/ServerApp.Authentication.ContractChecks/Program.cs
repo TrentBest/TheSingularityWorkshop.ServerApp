@@ -56,6 +56,11 @@ static Task SettingsRequireExplicitTrustedConfiguration()
         ["ServerApp:Authentication:Human:Authority"] = "http://human.example/"
     });
     AssertThrows<InvalidOperationException>(() => ServerAppOidcSettings.FromConfiguration(insecure));
+    var sharedScope = Configuration(new Dictionary<string, string?>
+    {
+        ["ServerApp:Authentication:Human:DecideScope"] = "serverapp:approvals:read"
+    });
+    AssertThrows<InvalidOperationException>(() => ServerAppOidcSettings.FromConfiguration(sharedScope));
     return Task.CompletedTask;
 }
 
