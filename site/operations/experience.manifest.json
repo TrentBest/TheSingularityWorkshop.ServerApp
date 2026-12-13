@@ -256,7 +256,7 @@
       "detail": "Provider-qualified issuer/subject → ProfileId; append-only hash-chained journal; authentication and authorization remain separate host gates.",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49143212148"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49148027852"
     },
     {
       "title": "Human + producer OIDC policy",
@@ -264,7 +264,7 @@
       "detail": "Separate bearer schemes; explicit issuer, audience, scopes, repository and ProfileId allowlists; validated issuer/subject claims.",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49143501523"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49148027852"
     },
     {
       "title": "CiAi artifact notice receipt",
@@ -272,7 +272,7 @@
       "detail": "Authenticated producer; persisted dispatch and exact run/attempt binding; exact-body durable receipt; idempotent retry. Not artifact acceptance.",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49143501523"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49148027852"
     },
     {
       "title": "ADP evidence-to-task handoff",
