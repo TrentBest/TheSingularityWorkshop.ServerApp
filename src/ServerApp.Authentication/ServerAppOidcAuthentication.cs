@@ -221,8 +221,9 @@ public static class ServerAppOidcAuthenticationExtensions
             OnTokenValidated = context =>
             {
                 var issuer = context.SecurityToken?.Issuer;
+                var identities = context.Principal?.Identities.ToArray() ?? [];
                 var subjectClaims = context.Principal?.FindAll("sub").ToArray() ?? [];
-                var subject = subjectClaims.Length == 1 ? subjectClaims[0].Value : null;
+                var subject = identities.Length == 1 && subjectClaims.Length == 1 ? subjectClaims[0].Value : null;
                 if (string.IsNullOrWhiteSpace(issuer) || string.IsNullOrWhiteSpace(subject) ||
                     issuer.Length > 2048 || subject.Length > 512 ||
                     issuer.Any(char.IsControl) || subject.Any(char.IsControl))
@@ -231,7 +232,7 @@ public static class ServerAppOidcAuthenticationExtensions
                     return Task.CompletedTask;
                 }
 
-                if (context.Principal?.Identity is not ClaimsIdentity identity)
+                if (identities.Length != 1 || identities[0] is not ClaimsIdentity identity)
                 {
                     context.Fail("Validated OIDC principal has no claims identity.");
                     return Task.CompletedTask;
