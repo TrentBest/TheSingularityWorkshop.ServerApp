@@ -103,14 +103,15 @@
       ]
     },
     "pagesManifestValidation": {
-      "commit": "82f6c5398c66df558f4eb5a0e94dc211f317cd30",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49079276575",
+      "commit": "d5cfe4c27510236bf2d412b6686312fe48a07c8f",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49079536458",
       "status": "passed",
       "claims": [
         "versioned-manifest-validation",
         "static-vs-live-capability-guard",
         "evidence-commit-and-https-validation",
         "local-navigation-target-validation",
+        "additive-manifest-collection-validation",
         "validator-in-pages-path-filters"
       ]
     },
@@ -136,17 +137,17 @@
   ],
   "snapshot": {
     "date": "2026-12-13",
-    "sourceRevision": "5ed0e5c6e2338dadfeec7b02703b0995f1af8861",
+    "sourceRevision": "d5cfe4c27510236bf2d412b6686312fe48a07c8f",
     "label": "Development evidence snapshot"
   },
   "statusCards": [
     {
       "title": "Latest verified baseline · development",
-      "value": "Exact-head CI 49079276343 passed",
+      "value": "Exact-head CI 49079536255 passed",
       "detail": "Full solution and Core, Economy, DataWarehouse, file-store, and Execution-host contract suites",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49079276343"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49079536255"
     },
     {
       "title": "Permanent branch policy",
@@ -154,7 +155,7 @@
       "detail": "7 refs present · exactly 2 required",
       "state": "warn",
       "tone": "amber",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49034085889"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49079536255"
     },
     {
       "title": "External host / listener",
@@ -169,7 +170,7 @@
       "detail": "Retry-safe lifecycle; bounded diagnostics; completion task captured once; stable query snapshots",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49079276343"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49079536255"
     },
     {
       "title": "Host-queryable role health",
@@ -177,7 +178,7 @@
       "detail": "Five-second cooperative deadline; separate from readiness",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49079276343"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49079536255"
     },
     {
       "title": "Bounded work admission",
@@ -185,7 +186,7 @@
       "detail": "Snapshot: open, in-flight, accepted, rejected; close, drain, then stop",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49079276343"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49079536255"
     },
     {
       "title": "Durable execution observations",
@@ -193,7 +194,7 @@
       "detail": "Bounded JSONL journal; flush and drain; overflow counted; torn-tail recovery",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49078994509"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49079536255"
     }
   ],
   "topology": [
