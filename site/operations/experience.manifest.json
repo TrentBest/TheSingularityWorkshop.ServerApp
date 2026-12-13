@@ -230,10 +230,10 @@
     {
       "title": "Permanent branch policy",
       "value": "Non-compliant · owner-controlled",
-      "detail": "7 refs present · exactly 2 required",
+      "detail": "7 refs present · exactly 2 required · no automatic deletion",
       "state": "warn",
       "tone": "amber",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49142191244"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49150395126"
     },
     {
       "title": "External host / listener",
