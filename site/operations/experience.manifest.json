@@ -113,6 +113,19 @@
         "local-navigation-target-validation",
         "validator-in-pages-path-filters"
       ]
+    },
+    "executionObservationJournal": {
+      "commit": "d1959483df7f661c6bd253d9b43da9815f30982e",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49078994509",
+      "status": "passed",
+      "claims": [
+        "opt-in-bounded-nonblocking-observer-queue",
+        "single-writer-jsonl-journal",
+        "flush-to-disk-per-accepted-record",
+        "drain-on-dispose",
+        "queue-overflow-counter",
+        "incomplete-final-record-recovery"
+      ]
     }
   },
   "guardrails": [
@@ -122,8 +135,8 @@
     "Merge, release, publication, deployment, privileged dispatch, and branch deletion remain human-authorized."
   ],
   "snapshot": {
-    "date": "2026-12-12",
-    "sourceRevision": "82f6c5398c66df558f4eb5a0e94dc211f317cd30",
+    "date": "2026-12-13",
+    "sourceRevision": "d1959483df7f661c6bd253d9b43da9815f30982e",
     "label": "Development evidence snapshot"
   },
   "statusCards": [
@@ -170,6 +183,14 @@
       "title": "Bounded work admission",
       "value": "CI verified",
       "detail": "Snapshot: open, in-flight, accepted, rejected; close, drain, then stop",
+      "state": "good",
+      "tone": "mint",
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49078994509"
+    },
+    {
+      "title": "Durable execution observations",
+      "value": "CI verified · opt-in",
+      "detail": "Bounded JSONL journal; flush and drain; overflow counted; torn-tail recovery",
       "state": "good",
       "tone": "mint",
       "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49078994509"
@@ -255,6 +276,10 @@
     {
       "label": "Authenticated public host configuration",
       "state": "pending"
+    },
+    {
+      "label": "Durable execution-observation journal · exact-head CI",
+      "state": "verified"
     }
   ],
   "authority": {
