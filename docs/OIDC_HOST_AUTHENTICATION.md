@@ -22,11 +22,11 @@ The host supplies distinct HTTPS authority and audience values for both schemes.
 - inbound claim mapping disabled;
 - token saving and detailed authentication errors disabled.
 
-After JwtBearer has validated the token, the event handler copies the validated token issuer and `sub` into explicit host claims. Unauthenticated principals or principals missing bounded issuer/subject values fail closed.
+After JwtBearer has validated the token, the event handler requires exactly one claims identity and exactly one `sub` claim, removes any token-supplied values for the reserved host issuer/subject claim names, and replaces them with the validated token issuer and `sub`. Unauthenticated principals or principals missing bounded issuer/subject values fail closed.
 
 ## Human identity resolution and authorization
 
-`ServerAppOidcHumanProfileResolver` accepts only an already-authenticated principal. It resolves the exact issuer/subject pair through Profiles' `IProfileExternalIdentityBindingStore`, backed by `FileProfileExternalIdentityBindingStore`.
+`ServerAppOidcHumanProfileResolver` authenticates the dedicated human bearer scheme itself; callers cannot pass an arbitrary principal or ProfileId. It resolves the exact issuer/subject pair through Profiles' `IProfileExternalIdentityBindingStore`, backed by `FileProfileExternalIdentityBindingStore`, and returns an immutable `ServerAppOidcHumanIdentity` carrying the resolved ProfileId and the separately evaluated read/decision scope flags.
 
 Resolution is a mapping operation, not authorization. `ServerAppOidcHumanAuthorizationPolicy` separately requires:
 
@@ -39,7 +39,7 @@ Read and decision scopes must be distinct. A read-only principal cannot decide. 
 
 ## CiAi producer authentication
 
-The producer scheme requires the configured exact issuer, subject, repository claim, and one exact required scope. The authenticator returns only the host-registered sender identity. It never trusts a sender identity supplied in the notice body.
+The human and producer schemes must not share the same authority-and-audience pair. The producer scheme requires the configured exact issuer, subject, exactly one repository claim under a distinct custom claim name, and one exact required scope. The authenticator explicitly authenticates the producer scheme and checks the returned ticket's scheme before returning only the host-registered sender identity. It never trusts a sender identity supplied in the notice body.
 
 The producer's repository and subject are explicit configuration. There is no default GitHub App, service principal, tenant, issuer, audience, or scope.
 
@@ -52,7 +52,7 @@ No actual identity-provider tenant, audience, client secret, signing key, servic
 ## Current implementation limits
 
 - The library registers authentication schemes and exposes profile-resolution, producer-authentication, and human policy services. It does not map HTTP endpoints or start a listener.
-- No live identity provider has been configured, and no end-to-end signed-token exchange has been run against a real issuer. Contract checks validate configuration, strict JwtBearer options, exact producer claims, issuer-qualified ProfileId resolution, and distinct human authorization gates.
+- No live identity provider has been configured, and no end-to-end signed-token exchange has been run against a real issuer. Contract checks validate configuration, strict independent JwtBearer options, reserved-claim replacement, exact producer issuer/subject/repository/scope claims, duplicate-claim rejection, cross-scheme isolation, issuer-qualified ProfileId resolution, and distinct human authorization gates.
 - The producer authenticator is a seam for the future notice receiver. It does not itself accept, persist, retrieve, or verify a CiAi artifact.
 - No human approval queue, evidence acceptance transition, or autonomous task dispatch is implemented by this project.
 - The Profile identity journal is plaintext and uses an unkeyed SHA-256 chain. It is not an audit-grade keyed integrity service; filesystem ACLs and backups remain host responsibilities.
