@@ -102,7 +102,8 @@ public sealed record ServerAppOidcSettings(
     private static IEnumerable<string> Children(IConfiguration configuration, string path) =>
         configuration.GetSection(path).GetChildren()
             .Select(child => child.Value)
-            .Where(value => !string.IsNullOrWhiteSpace(value))!;
+            .OfType<string>()
+            .Where(value => !string.IsNullOrWhiteSpace(value));
 
     private static string Required(IConfiguration configuration, string key)
     {
