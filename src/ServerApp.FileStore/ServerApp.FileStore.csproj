@@ -8,5 +8,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../ServerApp.Core/ServerApp.Core.csproj" />
+    <ProjectReference Include="../ServerApp.ExecutionHost/ServerApp.ExecutionHost.csproj" />
   </ItemGroup>
 </Project>

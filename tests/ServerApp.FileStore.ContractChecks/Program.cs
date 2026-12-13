@@ -1,4 +1,5 @@
-using ServerApp.Core;
+using System.Text.Json;
+using ServerApp.ExecutionHost;
 using ServerApp.FileStore;
 
 var checks = new (string Name, Func<Task> Run)[]
@@ -9,7 +10,9 @@ var checks = new (string Name, Func<Task> Run)[]
     ("file journal truncates an incomplete final frame and continues", RecoversTornTail),
     ("file journal fails closed on a complete checksum-corrupt frame", RejectsCorruption),
     ("file journal compacts to a checkpoint and reopens", CompactsCheckpoint),
-    ("file journal rejects unknown schema metadata", RejectsUnknownSchema)
+    ("file journal rejects unknown schema metadata", RejectsUnknownSchema),
+    ("execution observation journal drains and recovers accepted observations", RecoversExecutionObservations),
+    ("execution observation journal repairs an incomplete trailing record", RepairsObservationTail)
 };
 
 var failures = new List<string>();
@@ -28,6 +31,42 @@ foreach (var check in checks)
 }
 Console.WriteLine($"{checks.Length - failures.Count}/{checks.Length} file-store checks passed.");
 return failures.Count == 0 ? 0 : 1;
+
+static async Task RecoversExecutionObservations()
+{
+    using var directory = new TemporaryDirectory();
+    var path = Path.Combine(directory.Path, "execution-observations.jsonl");
+    var runId = Guid.NewGuid();
+    await using (var observer = new FileServerRoleExecutionObserver(path))
+    {
+        observer.OnObservation(new ServerRoleExecutionObservation(
+            runId, 1, "workflow", "accepted", DateTimeOffset.UtcNow, Detail: "Execution accepted the run."));
+        observer.OnObservation(new ServerRoleExecutionObservation(
+            runId, 2, "composition", "succeeded", DateTimeOffset.UtcNow, RuntimeId: 42));
+    }
+
+    var records = (await File.ReadAllLinesAsync(path)).Select(line =>
+        JsonSerializer.Deserialize<ServerRoleExecutionObservation>(line)
+        ?? throw new InvalidDataException("An observation record deserialized to null.")).ToArray();
+    Assert(records.Length == 2 && records[0].RunId == runId && records[1].Sequence == 2 &&
+           records[1].RuntimeId == 42,
+        "Accepted observations did not survive observer disposal and journal reopen.");
+}
+
+static async Task RepairsObservationTail()
+{
+    using var directory = new TemporaryDirectory();
+    var path = Path.Combine(directory.Path, "execution-observations.jsonl");
+    await File.WriteAllTextAsync(path, "{\"incomplete\":");
+    await using (var observer = new FileServerRoleExecutionObserver(path))
+        observer.OnObservation(new ServerRoleExecutionObservation(
+            Guid.NewGuid(), 1, "workflow", "accepted", DateTimeOffset.UtcNow));
+
+    var lines = await File.ReadAllLinesAsync(path);
+    Assert(lines.Length == 1 &&
+           JsonSerializer.Deserialize<ServerRoleExecutionObservation>(lines[0]) is not null,
+        "The incomplete final record was not discarded before appending a valid observation.");
+}
 
 static async Task RecoversRegistration()
 {
@@ -120,7 +159,6 @@ static async Task CompactsCheckpoint()
     var preCompactionJournal = await File.ReadAllBytesAsync(journal);
     await store.CompactAsync();
     Assert(new FileInfo(journal).Length == 0, "Compaction did not rotate the journal after checkpoint installation.");
-    // Recreate the safe crash window: checkpoint is installed, but the old journal remains.
     await File.WriteAllBytesAsync(journal, preCompactionJournal);
     var reopened = await new FileBotBuildRegistryStore(directory.Path).LoadAsync();
     Assert(reopened.Revision == 2 && reopened.Registrations.Count == 2,
