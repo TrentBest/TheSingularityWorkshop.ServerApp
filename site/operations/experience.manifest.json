@@ -24,7 +24,8 @@
     "branch": "development",
     "domainCharter": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/blob/development/docs/SERVERAPP_DOMAIN_CHARTER.md",
     "experienceBrief": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/blob/development/docs/SERVERAPP_EXPERIENCE_BRIEF.md",
-    "aggregateStoreDesign": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/blob/development/docs/DOMAIN_AGGREGATE_STORE_DESIGN.md"
+    "aggregateStoreDesign": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/blob/development/docs/DOMAIN_AGGREGATE_STORE_DESIGN.md",
+    "identityBindingStoreDesign": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/blob/development/docs/EXTERNAL_IDENTITY_BINDING_STORE.md"
   },
   "opening": {
     "durationSeconds": 23,
@@ -69,8 +70,8 @@
   },
   "evidence": {
     "latestDocumentationCheckpoint": {
-      "commit": "f4ec2afafbf0cacc27daa848c2457155ac020fe7",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49142191247",
+      "commit": "8685dfbe38ff0bdd9845281ea01ded8f0dbc2135",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49143319930",
       "status": "passed"
     },
     "implementationEvidence": {
@@ -133,27 +134,45 @@
         "writer-completion-task-exposes-persistence-faults",
         "all-concurrent-disposers-await-writer-completion"
       ]
+    },
+    "profileIdentityBindings": {
+      "commit": "ab23b63f5fde32d5f4b83a556dabe2e65f9783c4",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49143212148",
+      "status": "passed",
+      "claims": [
+        "provider-qualified-issuer-subject-to-profile-id",
+        "append-only-jsonl-version-1-records",
+        "sha256-hash-chain-and-exclusive-lock-file",
+        "durable-flush-before-success",
+        "concurrent-store-instance-uniqueness",
+        "restart-recovery-and-removal-tombstones",
+        "issuer-scoped-subject-identity",
+        "tamper-and-incomplete-tail-fail-closed",
+        "authentication-and-authorization-remain-host-owned"
+      ]
     }
   },
   "guardrails": [
     "GitHub Pages serves static files and does not host a ServerApp process.",
     "The manifest is declarative build output, not a live operational API.",
     "No public listener, authenticated operations endpoint, or live fleet telemetry is claimed.",
-    "Merge, release, publication, deployment, privileged dispatch, and branch deletion remain human-authorized."
+    "Merge, release, publication, deployment, privileged dispatch, and branch deletion remain human-authorized.",
+    "External identity persistence maps a provider-qualified issuer/subject to ProfileId; it does not authenticate or authorize the principal.",
+    "The identity journal hash chain is unkeyed integrity evidence, not protection against a privileged actor who can rewrite the whole file."
   ],
   "snapshot": {
     "date": "2026-12-13",
-    "sourceRevision": "f4ec2afafbf0cacc27daa848c2457155ac020fe7",
+    "sourceRevision": "8685dfbe38ff0bdd9845281ea01ded8f0dbc2135",
     "label": "Development evidence snapshot"
   },
   "statusCards": [
     {
       "title": "Latest verified baseline · development",
-      "value": "Exact-head CI #1169 passed",
-      "detail": "Full solution and Core, Economy, DataWarehouse, FileStore durability, and Execution-host contract suites",
+      "value": "Exact-head CI #1187 passed",
+      "detail": "Full solution, Core, Economy, DataWarehouse, Profiles-backed FileStore identity and observation durability, and Execution-host contract suites",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49142191247"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49143212148"
     },
     {
       "title": "Permanent branch policy",
@@ -201,6 +220,14 @@
       "state": "good",
       "tone": "mint",
       "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49142191247"
+    },
+    {
+      "title": "External identity bindings",
+      "value": "CI verified · durable host store",
+      "detail": "Provider-qualified issuer/subject → ProfileId; append-only hash-chained journal; authentication and authorization remain separate host gates.",
+      "state": "good",
+      "tone": "mint",
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49143212148"
     }
   ],
   "topology": [
@@ -231,6 +258,10 @@
     {
       "title": "07 · WORK GATE",
       "detail": "Bounded admission & drain"
+    },
+    {
+      "title": "08 · PROFILES",
+      "detail": "External identity mapping"
     }
   ],
   "workFlow": [
@@ -287,6 +318,10 @@
     {
       "label": "Durable execution-observation journal · writer completion + concurrent drain · exact-head CI",
       "state": "verified"
+    },
+    {
+      "label": "Profiles identity binding store · restart, tombstones, concurrent insert, issuer scoping, tamper and torn-tail checks",
+      "state": "verified"
     }
   ],
   "authority": {
@@ -315,6 +350,10 @@
     {
       "title": "Source ↗",
       "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp"
+    },
+    {
+      "title": "Identity Store Contract ↗",
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/blob/development/docs/EXTERNAL_IDENTITY_BINDING_STORE.md"
     }
   ]
 }
