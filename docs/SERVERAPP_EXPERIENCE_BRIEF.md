@@ -1,7 +1,7 @@
-# ServerApp Repository Experience Brief
-
 **Draft — owner review pending**  
-**Evidence refresh:** 2026-12-12 — the manifest-driven Operations Control Room is on `development`. Hosted-component natural-completion observation revision [`752b6ef6`](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/commit/752b6ef63a36c98e5f0d9cc3aa51c6d128d44e75) passed exact-head ServerApp CI [#48953871133](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48953871133). Optional `IServerRoleHostedComponentLifetime` exposes a queryable completion snapshot (Running, unexpected exit/fault/cancellation, Stopped) with exception type/HRESULT only; it does not rewrite readiness/workflow outcome and is not proactive monitoring or OS process supervision. Operations Control Room Pages revision [`f44bdc17`](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/commit/f44bdc172ab54c98e2da520e345b5aa51f7f6d82) passed exact-head CI [#48954161114](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48954161114) and Pages [#48954161386](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48954161386): manifest validation, Jazz Hands stamping, Chromium browser acceptance, and static upload passed; deployment was skipped. The final documentation checkpoint [`bbe9304b`](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/commit/bbe9304bec547e3724f06d4aecf07a7a6acd9d75) passed exact-head ServerApp CI [#48954939076](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48954939076). The Pages manifest provenance is being refreshed against this checkpoint. Sith Policy [#48954939106](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48954939106) fails closed because seven branches remain.
+**Evidence refresh:** 2026-12-12 — current development head [`8ceebd7b`](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/commit/8ceebd7bfa11c97638af96e49aac43a57628ebe1) passed exact-head ServerApp CI [#49034085841](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49034085841). Operations Control Room Pages [#49034086112](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49034086112) passed manifest validation, Jazz Hands stamping, Chromium browser acceptance, and static artifact upload; deployment was skipped. The browser suite verifies the seven-node topology, six status cards, four workflow steps, eight evidence checks, source/provenance links, Skip/Replay, short-desktop and mobile overflow, reduced-motion static summary, keyboard focus containment/restoration, and absence of uncaught browser errors. Wide/short zoom, touch-specific behavior, and owner visual review remain open. Sith Policy [#49034085889](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49034085889) fails closed because seven refs remain. ADP host/evidence/OIDC integration is not yet on `development`; PR #24 is a stale donor 220 commits ahead / 333 behind and must be selectively reconciled, not merged wholesale.
+
+This brief is a technical/story coordination draft. It is not approval to publish the Operations Control Room or to claim live fleet behavior.
 
 This brief is a technical/story coordination draft. It is not approval to publish the Operations Control Room or to claim live fleet behavior.
 
@@ -34,7 +34,7 @@ This brief is a technical/story coordination draft. It is not approval to publis
 
 - **Skip:** Implemented in the source opening overlay; available immediately and also closes the sequence with Escape.
 - **Replay:** Implemented in the overlay and as a persistent `Replay opening` control in the Operations header.
-- **Motion/accessibility:** Reduced-motion users receive a static summary instead of timed progression. The overlay traps keyboard focus while open and restores focus to the replay control when dismissed. Automated Chromium browser acceptance passed in Pages run [49032355078](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49032355078), covering Skip/Replay, reduced motion, keyboard focus containment/restoration, build provenance, and responsive short-desktop/mobile layouts. Owner visual review remains open.
+- **Motion/accessibility:** Reduced-motion users receive a static summary instead of timed progression. The overlay traps keyboard focus while open and restores focus to the replay control when dismissed. Current Chromium browser acceptance [Pages #49034086112](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49034086112) verifies Skip/Replay, reduced motion, keyboard focus containment/restoration, provenance links, and short-desktop/mobile overflow. Browser zoom, touch-specific review, and owner visual acceptance remain open.
 - **Sound-off equivalent:** The intended opening must be fully understandable without audio; no voice or sound is required.
 - **Captions / transcript:** If voice is later added, captions/transcript must carry all essential information.
 - **Reduced-motion behavior:** The page CSS disables animation and transitions under `prefers-reduced-motion`; browser behavior still needs verification before cinematic acceptance.
@@ -50,13 +50,14 @@ This brief is a technical/story coordination draft. It is not approval to publis
 
 ### Shared interaction checks
 
-- [ ] Status, evidence, and source links are reachable without animation.
-- [ ] Keyboard focus containment, restoration, and visible focus are browser-verified.
-- [ ] Narrow-screen and touch behavior are verified.
-- [ ] Wide/short viewport and browser zoom behavior are verified.
-- [ ] Reduced-motion static-summary behavior is browser-verified.
-- [ ] Any simulated topology or placement is labelled illustrative/simulated.
-- [ ] Decorative overlays do not intercept controls.
+- [x] Status/evidence panels and source/provenance links render; automated checks validate their destinations.
+- [x] Opening dialog keyboard focus loops, Escape dismissal, and focus restoration are browser-verified; visible-focus styling still needs owner review.
+- [x] Short-desktop (1365×720) and narrow-mobile (390×844) layouts are checked for horizontal overflow.
+- [ ] Touch-specific interaction behavior has not been tested.
+- [ ] Browser zoom and wide/short zoomed layouts remain open.
+- [x] Reduced-motion users receive a static introduction; browser behavior is verified.
+- [x] The page and manifest explicitly distinguish static/illustrative content from live ServerApp hosting and telemetry.
+- [x] Skip/Replay controls work under automated browser interaction.
 
 ## Technical truth and evidence
 
@@ -69,7 +70,7 @@ This brief is a technical/story coordination draft. It is not approval to publis
 | Durable bot-build registry and hosted role | Source-implemented / CI-verified | `src/ServerApp.FileStore`, `src/ServerApp.DataWarehouse/BotBuildRegistryRoleComponent.cs`, `DurableBotBuildRegistry.cs` | Exact-head [ServerApp CI #1024](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/47999770981) builds the optional integration and verifies bounded work, health, drain/stop, and registry recovery after component restart | `4b45e206d782d15e1c33279d314a7c724884f54a` |
 | Domain-neutral aggregate/event persistence | Design exploration only; not implemented | `docs/DOMAIN_AGGREGATE_STORE_DESIGN.md`, issue #26 | City contract validation separates host authentication/authorization and domain validation from opaque durable storage. Open semantics include immutable audit envelope, idempotency recovery, event-ID deduplication, snapshot ownership, cursor retention/compaction, ambiguous commit resolution, and authorization on reads. No generic store or shared-world persistence is implemented. Exact-head CI #985 passed on documentation/design revision `64140d07b38e8313db5312191bacb59e3473845d`. | `64140d07b38e8313db5312191bacb59e3473845d` |
 | Fleet placement map and workload sliders | Simulated / illustrative | Current Fleet Lab Pages artifact | Browser simulation; no real host connection or provisioning | Not a live runtime revision |
-| Operations Control Room scene and opening sequence | Source-implemented on development; static Pages artifact validation passed, deployment skipped | `site/operations/index.html`, Fleet Lab and Competitive Ladder cross-links; selectively ported from PR #28 | Includes a silent five-beat introduction, Skip/Replay, reduced-motion static summary, keyboard focus containment, a bounded-work Admit → Close → Drain → Stop diagram, and explicit simulation disclaimer. Earlier Development Pages artifact validation [#29](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/47946929846) passed for site revision `2342212c75b55c023c9433192fc28e4348ab78c0`; its deploy job was skipped. The manifest-driven Operations Control Room and build-provenance validator are on `development`; Pages #33 passed the opening-manifest/artifact checkpoint, and the expanded all-panel manifest build is pending validation. This validates the static artifact only. Browser wide/short, zoom, mobile, and keyboard review remains pending, and public deployment remains gated by explicit owner authorization. | `a935408923eeab5a5647ac6271862a32335e673c` |
+| Operations Control Room scene and opening sequence | Source-implemented on development; static Pages artifact and automated browser acceptance passed, deployment skipped | `site/operations/index.html`, `site/operations/experience.manifest.json`, Fleet Lab and Competitive Ladder cross-links; selectively ported from PR #28 | Current Pages [#49034086112](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49034086112) passed manifest validation, Jazz Hands stamping, Chromium acceptance, and static upload for development head `8ceebd7bfa11c97638af96e49aac43a57628ebe1`. Tests cover the topology/status/work/evidence panels, provenance links, Skip/Replay, short-desktop/mobile overflow, reduced motion, keyboard focus loop/restoration, and uncaught browser errors. Browser zoom, touch-specific checks, and owner visual review remain open. The page is static and public deployment remains separately owner-authorized. | `8ceebd7bfa11c97638af96e49aac43a57628ebe1` |
 | Live fleet topology, remote host health, authenticated operations, distributed routing | Planned / unverified | No production host/listener currently established | No live operational evidence | None |
 
 Keep these separate:
@@ -90,30 +91,31 @@ Keep these separate:
 
 ## Status and visitor handoff
 
-- **Latest verified baseline:** ServerApp exact-head CI [#985](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/47966376990) passed on `64140d07b38e8313db5312191bacb59e3473845d` for the prior source/docs checkpoint; the host-queryable health, bounded hosted-work admission/drain, and admission-snapshot implementation is directly backed by exact-head CI [#977](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/47946929304) on `2342212c75b55c023c9433192fc28e4348ab78c0`. ServerApp Sith Policy [#851](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48203309111) fails because five noncanonical branches remain beyond `development` and `master`; branch deletion is owner-controlled.
-- **Shared StoryBuilder validation:** The preceding roster revision `f4eddc1b7bfecb98890cc1154febb245d344a044` passed Pages artifact validation [#480](https://github.com/TrentBest/StoryBuilder/actions/runs/47943542764) and .NET CI [#1745](https://github.com/TrentBest/StoryBuilder/actions/runs/47943542848); the Pages deploy job was skipped. Latest StoryBuilder roster update `aeafeeec4032bb517d579e6e5809b24ba94abbbf` passed Pages artifact validation [#599](https://github.com/TrentBest/StoryBuilder/actions/runs/48203315969), with deployment skipped; .NET CI [#1864](https://github.com/TrentBest/StoryBuilder/actions/runs/48203316105) was still running at this checkpoint and Sith Policy #994 failed because the canonical branch pair is not satisfied. This does not deploy ServerApp or authorize publication.
-
-- **Build status source:** [ServerApp CI workflow](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/workflows/ci.yml); current exact-head CI [#1033](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/48203309063) passed on `96620e73cc83933a9b728d2eefdc2c8aa8c22763`; implementation-specific admission/drain/snapshot evidence remains exact-head CI #977. Earlier health-timeout evidence is recorded in [#933](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/47932108023); lifecycle contract expansion #868 remains earlier supporting evidence.
-- **Test status source:** Core, DataWarehouse, file-store, and Execution host contract checks in CI #977; CI #1033 revalidated the full current solution and contract-check set at the documented checkpoint.
-- **Pages artifact / workflow evidence:** Development Pages artifact [#49032355078](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49032355078) passed manifest validation, Jazz Hands stamping, Chromium browser acceptance, and upload for the manifest provenance refresh; its deploy job was skipped. This validates the static artifact, not a public deployment. Automated coverage includes short desktop/mobile overflow, reduced motion, keyboard focus containment/restoration, Skip/Replay, and provenance. Owner visual review and browser-zoom review remain open.
-- **Known limitations:** No production listener, live telemetry, remote process supervision, distributed broker/scheduler, live OIDC exchange, or production role fleet. The Operations page has not yet received browser-rendered wide/short, zoomed, and mobile validation.
-- **Next meaningful action for the visitor:** Inspect the deterministic Fleet Lab, then inspect source, tests, and the domain charter to see which host capabilities are real today.
-- **Related repository handoffs and why they matter:** FSM_COS composes; FSM_Execution executes workflows; DataWarehouse supplies hot data structures; CiAi owns CI evidence and governed development/deployment; StoryBuilder coordinates the shared visitor journey. These are ownership relationships, not all proven live runtime integrations.
+- **Latest verified baseline:** ServerApp development head `8ceebd7bfa11c97638af96e49aac43a57628ebe1` passed exact-head CI [#49034085841](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49034085841), including solution builds and Core, Economy, DataWarehouse, file-store, and Execution-host contract checks.
+- **Pages artifact / workflow evidence:** Operations Control Room Pages [#49034086112](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49034086112) passed manifest validation, Jazz Hands stamping, Chromium browser acceptance, and static artifact upload for that development revision. The deployment job was skipped; this is not a public deployment or a running ServerApp process.
+- **Shared StoryBuilder coordination:** ServerApp's roster row was refreshed in StoryBuilder commit [8f09cc04](https://github.com/TrentBest/StoryBuilder/commit/8f09cc0415b6215570e01cfc4d96b56d5c3275a8), recording the current CI/Pages evidence and the ADP integration gap. StoryBuilder validation for that roster commit is pending at this checkpoint; no deployment was requested.
+- **Branch policy:** ServerApp Sith Policy [#49034085889](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49034085889) failed closed because seven refs remain instead of exactly `development` + `master`. The five noncanonical refs are preserved for owner-led selective reconciliation; branch deletion is not authorized.
+- **ADP integration gap:** No ServerApp ADP evidence/OIDC host files are present on current `development`. Draft PR #24 remains a donor (220 ahead / 333 behind; non-mergeable); its candidate CI pins an older FSM_Execution revision and references an approval project absent from the current pin. Selective reconciliation and exact-head acceptance are required before claiming an operational ADP handoff.
+- **Known limitations:** No production listener, authenticated remote operations endpoint, live provider notice receipt, production identity exchange, live fleet telemetry, OS process supervision, distributed broker/scheduler, or active-role restart recovery is established.
+- **Next meaningful action for the visitor:** Inspect the deterministic Fleet Lab, then inspect source, tests, and the domain charter to distinguish implemented host contracts from future operational capabilities.
+- **Related repository handoffs:** FSM_COS composes; FSM_Execution owns workflow execution and task lifecycle; CiAi owns evidence production and ADP orchestration; Profiles owns profile identity; HeadlessAi provides model invocation; ServerApp must enforce host-side admission, evidence validation, persistence, and human approval; StoryBuilder coordinates visitor continuity. These are ownership relationships, not all proven live runtime integrations.
 
 ## Acceptance record
 
-- [ ] Opening explains this repository's actual purpose.
-- [x] Skip and Replay controls are implemented; browser interaction verification remains open.
-- [ ] Essential meaning survives sound-off and reduced-motion settings.
-- [ ] Navigation model is introduced before required interaction.
-- [ ] Controls behave as described, or prototype status is explicit.
-- [ ] Status and source evidence are visible.
-- [ ] Live, simulated, illustrative, and planned claims are distinguishable.
-- [ ] Return-to-Workshop path works.
-- [ ] Owning repository build and tests pass at the exact revision presented.
-- [ ] Browser-rendered wide/short, zoomed, and narrow/mobile checks are complete.
+- [x] Opening explains ServerApp's actual host-operations purpose.
+- [x] Skip and Replay controls are implemented and browser-verified.
+- [x] Essential meaning survives sound-off and reduced-motion settings; no audio is required and reduced-motion uses a static introduction.
+- [x] Domain-specific Operations Control Room navigation is clear before required interaction.
+- [x] Tested controls behave as described; unverified touch/zoom behavior remains explicitly open.
+- [x] Status and source/provenance evidence are visible and destination-checked.
+- [x] Static, illustrative, simulated, planned, and live-host claims are distinguished.
+- [ ] Canonical return-to-Workshop front-door URL is still unconfirmed.
+- [x] Owning repository build and contract tests pass at the latest verified development revision (CI #49034085841).
+- [x] Short-desktop and narrow-mobile overflow checks pass; reduced-motion and keyboard focus behavior pass.
+- [ ] Browser zoom and touch-specific interaction review remain open.
+- [ ] Owner visual review and approval remain pending.
 
 **Reviewed by repository owner:** Pending  
 **Review date (UTC):** Pending  
-**Source revision:** ServerApp development revision `2342212c75b55c023c9433192fc28e4348ab78c0`; exact-head CI #977 passed, including host-queryable health, cooperative health deadlines, bounded work admission, admission closure, in-flight drain, retry after timeout, and host-queryable admission snapshots; lifecycle contract evidence #868 passed at `9229ca4378c247b35587b0be5758f1a10e8eb8c6`; Pages artifact #43 passed for manifest revision `5cb8f1198fd2b0ef5c96c2a0894e3f81c9657fd2` with deployment skipped; Operations Control Room donor PR #28 `929d66835a89eae70c14f0f13a85faab869e50c1`  
-**Outstanding decisions:** Confirm the canonical Workshop front-door URL; approve the cinematic premise and whether the control-room scene should be the primary entry; complete responsive browser review; decide when the static Operations candidate is ready for owner-authorized publication.
+**Verified source revision:** `8ceebd7bfa11c97638af96e49aac43a57628ebe1`; exact-head CI #49034085841 passed. Pages #49034086112 passed manifest validation, Jazz Hands stamping, Chromium browser acceptance, and static upload; deployment was skipped.  
+**Outstanding decisions:** Confirm the canonical Workshop front-door URL; approve the cinematic premise and whether the control-room scene should be the primary entry; complete browser zoom/touch and owner visual review; decide when the static Operations candidate is ready for owner-authorized publication.

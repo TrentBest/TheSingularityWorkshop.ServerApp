@@ -21,6 +21,8 @@
 
 ## Immediate resume sequence
 
+**ADP priority:** current `development` has no ServerApp ADP evidence/OIDC host implementation. Draft PR #24 is a selective donor, now 220 commits ahead / 333 behind and non-mergeable; `feature/adp-oidc-host-auth` is 104 ahead / 333 behind. The donor's CI pins FSM_Execution `6deb8da6a5aadd20ef9cb53f68ddf3533ac24484` and references `Execution.Approvals.AspNetCore`, which is absent from the current ServerApp pin `9907f158b6fa38ab7556bbbc373a0b4097ae53c2`. PR #24 has a reconciliation comment [#7667561792](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/pull/24#issuecomment-7667561792). Do not merge the donor wholesale or delete either branch; first map current Execution/CiAi/Profiles contracts and selectively port compatible host capabilities.
+
 1. Continue issue #7 with a host-owned notification policy and resource-specific failure-injection tests; preserve the distinction between queryable completion and proactive monitoring.
 2. Define active-role restart/reconciliation separately from bot-build registry-data recovery.
 3. Continue issue #29 with a versioned StoryBuilder/CiAi manifest contract, including route and evidence validation while keeping repository-owned technical truth.
