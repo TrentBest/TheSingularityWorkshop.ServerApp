@@ -70,8 +70,8 @@
   },
   "evidence": {
     "latestDocumentationCheckpoint": {
-      "commit": "69e3e30ebfd1fe13291775d294388a5043e4ab98",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49143501523",
+      "commit": "907b55b80e432df4d389fe8f935de45a8274374d",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49147786807",
       "status": "passed"
     },
     "implementationEvidence": {
@@ -164,6 +164,19 @@
         "idempotent-retry-and-conflict-rejection",
         "bounded-metadata-and-credential-url-rejection"
       ]
+    },
+    "producerHttpNoticeEndpoint": {
+      "commit": "907b55b80e432df4d389fe8f935de45a8274374d",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49147786807",
+      "status": "passed",
+      "claims": [
+        "dedicated-producer-oidc-authorization-metadata",
+        "application-json-and-utf8-content-type-policy",
+        "streaming-64-kib-request-body-bound",
+        "durable-receipt-202-accepted-200-duplicate-409-conflict",
+        "unsupported-media-malformed-and-oversized-rejection",
+        "direct-handler-contract-not-full-middleware-pipeline"
+      ]
     }
   },
   "guardrails": [
@@ -173,11 +186,12 @@
     "Merge, release, publication, deployment, privileged dispatch, and branch deletion remain human-authorized.",
     "External identity persistence maps a provider-qualified issuer/subject to ProfileId; it does not authenticate or authorize the principal.",
     "The identity journal hash chain is unkeyed integrity evidence, not protection against a privileged actor who can rewrite the whole file.",
-    "OIDC policy, producer-protected route mapping, and CiAi notice-receipt contracts are source-implemented; no configured production identity provider, composed listener, or live host is included."
+    "OIDC policy, producer-protected route mapping, and CiAi notice-receipt contracts are source-implemented; no configured production identity provider, composed listener, or live host is included.",
+    "The producer-only HTTP route mapping is CI-verified at handler level; production host composition and full authentication/authorization middleware acceptance remain pending."
   ],
   "snapshot": {
     "date": "2026-12-13",
-    "sourceRevision": "69e3e30ebfd1fe13291775d294388a5043e4ab98",
+    "sourceRevision": "907b55b80e432df4d389fe8f935de45a8274374d",
     "label": "Development evidence snapshot"
   },
   "statusCards": [
@@ -263,10 +277,18 @@
     {
       "title": "ADP evidence-to-task handoff",
       "value": "Incomplete · gates remain",
-      "detail": "A producer-protected route mapping exists; no production host/middleware pipeline, provider-job observation, artifact digest acceptance, human approval, or Execution task transition.",
+      "detail": "A producer-protected route mapping is source-implemented and CI-verified; no production host/middleware pipeline, provider-job observation, artifact digest acceptance, human approval, or Execution task transition.",
       "state": "warn",
       "tone": "amber",
       "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/blob/development/docs/CIAI_HOST_INTEGRATION.md"
+    },
+    {
+      "title": "Producer notice endpoint",
+      "value": "CI verified · route mapped",
+      "detail": "Dedicated producer scheme; bounded UTF-8 JSON; durable receipt statuses. No production listener or full middleware-pipeline proof.",
+      "state": "good",
+      "tone": "mint",
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49147786807"
     }
   ],
   "topology": [
@@ -377,6 +399,10 @@
     {
       "label": "Human approval receipt + Execution task transition + restart/replay reconciliation",
       "state": "pending"
+    },
+    {
+      "label": "Producer-only HTTP route mapping + bounded JSON/status contract · exact-head CI #1251",
+      "state": "verified"
     }
   ],
   "authority": {
