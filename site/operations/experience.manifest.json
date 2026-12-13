@@ -69,13 +69,13 @@
   },
   "evidence": {
     "latestDocumentationCheckpoint": {
-      "commit": "9f281996db76d084c016431aa4541048c558ce77",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49080342338",
+      "commit": "f4ec2afafbf0cacc27daa848c2457155ac020fe7",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49142191247",
       "status": "passed"
     },
     "implementationEvidence": {
-      "commit": "9f281996db76d084c016431aa4541048c558ce77",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49080342338",
+      "commit": "f4ec2afafbf0cacc27daa848c2457155ac020fe7",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49142191247",
       "status": "passed",
       "claims": [
         "bounded-redacted-diagnostics",
@@ -83,7 +83,9 @@
         "retry-safe-disposal",
         "host-registered-bot-build-registry-role",
         "stable-single-captured-completion-task",
-        "jsonl-observation-journal-line-feed-constant"
+        "jsonl-observation-journal-writer-completion-observable",
+        "concurrent-disposal-awaits-shared-drain",
+        "128-record-concurrent-disposal-contract"
       ]
     },
     "aggregatePersistence": {
@@ -103,8 +105,8 @@
       ]
     },
     "pagesManifestValidation": {
-      "commit": "9f281996db76d084c016431aa4541048c558ce77",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49080342535",
+      "commit": "73ff954216b122f41b30ec03fe96e4300d49d526",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49080972373",
       "status": "passed",
       "claims": [
         "versioned-manifest-validation",
@@ -118,8 +120,8 @@
       ]
     },
     "executionObservationJournal": {
-      "commit": "9f281996db76d084c016431aa4541048c558ce77",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49080342338",
+      "commit": "f4ec2afafbf0cacc27daa848c2457155ac020fe7",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49142191247",
       "status": "passed",
       "claims": [
         "opt-in-bounded-nonblocking-observer-queue",
@@ -127,7 +129,9 @@
         "flush-to-disk-per-accepted-record",
         "drain-on-dispose",
         "queue-overflow-counter",
-        "incomplete-final-record-recovery"
+        "incomplete-final-record-recovery",
+        "writer-completion-task-exposes-persistence-faults",
+        "all-concurrent-disposers-await-writer-completion"
       ]
     }
   },
@@ -139,17 +143,17 @@
   ],
   "snapshot": {
     "date": "2026-12-13",
-    "sourceRevision": "9f281996db76d084c016431aa4541048c558ce77",
+    "sourceRevision": "f4ec2afafbf0cacc27daa848c2457155ac020fe7",
     "label": "Development evidence snapshot"
   },
   "statusCards": [
     {
       "title": "Latest verified baseline · development",
-      "value": "Exact-head CI 49080342338 passed",
-      "detail": "Full solution and Core, Economy, DataWarehouse, file-store, and Execution-host contract suites",
+      "value": "Exact-head CI #1169 passed",
+      "detail": "Full solution and Core, Economy, DataWarehouse, FileStore durability, and Execution-host contract suites",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49080342338"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49142191247"
     },
     {
       "title": "Permanent branch policy",
@@ -157,7 +161,7 @@
       "detail": "7 refs present · exactly 2 required",
       "state": "warn",
       "tone": "amber",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49080342299"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49142191244"
     },
     {
       "title": "External host / listener",
@@ -172,7 +176,7 @@
       "detail": "Retry-safe lifecycle; bounded diagnostics; completion task captured once; stable query snapshots",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49080342338"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49142191247"
     },
     {
       "title": "Host-queryable role health",
@@ -180,7 +184,7 @@
       "detail": "Five-second cooperative deadline; separate from readiness",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49080342338"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49142191247"
     },
     {
       "title": "Bounded work admission",
@@ -188,15 +192,15 @@
       "detail": "Snapshot: open, in-flight, accepted, rejected; close, drain, then stop",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49080342338"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49142191247"
     },
     {
       "title": "Durable execution observations",
       "value": "CI verified · opt-in",
-      "detail": "Bounded JSONL journal; flush and drain; overflow counted; torn-tail recovery",
+      "detail": "Bounded JSONL journal; writer completion observable; concurrent disposal awaits drain; overflow counted; torn-tail recovery",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49080342338"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49142191247"
     }
   ],
   "topology": [
@@ -281,7 +285,7 @@
       "state": "pending"
     },
     {
-      "label": "Durable execution-observation journal · exact-head CI",
+      "label": "Durable execution-observation journal · writer completion + concurrent drain · exact-head CI",
       "state": "verified"
     }
   ],
