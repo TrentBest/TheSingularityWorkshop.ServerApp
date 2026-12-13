@@ -134,6 +134,15 @@ static Task ProducerIdentityRequiresExactClaims()
         "scope", "read:only");
     AssertThrows<UnauthorizedAccessException>(() =>
         ServerAppOidcCiAiArtifactNoticeAuthenticator.ResolveSenderIdentity(missingScope, settings));
+
+    var duplicateRepository = Principal(
+        ServerAppAuthenticationSchemes.ExternalIssuerClaim, settings.ProducerIssuer,
+        ServerAppAuthenticationSchemes.ExternalSubjectClaim, settings.ProducerSubject,
+        settings.ProducerRepositoryClaim, settings.ProducerRepository,
+        settings.ProducerRepositoryClaim, "attacker/repository",
+        "scope", settings.ProducerRequiredScope);
+    AssertThrows<UnauthorizedAccessException>(() =>
+        ServerAppOidcCiAiArtifactNoticeAuthenticator.ResolveSenderIdentity(duplicateRepository, settings));
     return Task.CompletedTask;
 }
 
@@ -159,11 +168,15 @@ static async Task HumanIdentityResolvesToProfile()
     var unknown = await resolver.ResolveAsync(AuthenticatedContext(Principal(
         ServerAppAuthenticationSchemes.ExternalIssuerClaim, "https://unknown.example/",
         ServerAppAuthenticationSchemes.ExternalSubjectClaim, sharedSubject)));
+    var wrongScheme = await resolver.ResolveAsync(AuthenticatedContext(Principal(
+        ServerAppAuthenticationSchemes.ExternalIssuerClaim, "https://issuer-a.example/",
+        ServerAppAuthenticationSchemes.ExternalSubjectClaim, sharedSubject), ServerAppAuthenticationSchemes.CiAiProducer));
     var anonymous = await resolver.ResolveAsync(AuthenticatedContext(new ClaimsPrincipal(new ClaimsIdentity())));
 
     Assert(first?.ProfileId == firstProfile, "Issuer A did not resolve to its bound ProfileId.");
     Assert(second?.ProfileId == secondProfile, "Issuer B did not resolve to its distinct ProfileId.");
     Assert(unknown is null, "Unknown external identity unexpectedly resolved.");
+    Assert(wrongScheme is null, "A producer-scheme principal was accepted as a human identity.");
     Assert(anonymous is null, "Anonymous principal unexpectedly resolved.");
 }
 
@@ -233,10 +246,10 @@ static Task ValidatedClaimsReplaceTokenSuppliedValues()
     return Task.CompletedTask;
 }
 
-static DefaultHttpContext AuthenticatedContext(ClaimsPrincipal principal)
+static DefaultHttpContext AuthenticatedContext(ClaimsPrincipal principal, string scheme = ServerAppAuthenticationSchemes.Human)
 {
     var services = new ServiceCollection();
-    services.AddSingleton<IAuthenticationService>(new ContractAuthenticationService(principal));
+    services.AddSingleton<IAuthenticationService>(new ContractAuthenticationService(principal, scheme));
     var context = new DefaultHttpContext { RequestServices = services.BuildServiceProvider() };
     return context;
 }
@@ -298,14 +311,14 @@ sealed class TemporaryDirectory : IDisposable
     }
 }
 
-sealed class ContractAuthenticationService(ClaimsPrincipal principal) : IAuthenticationService
+sealed class ContractAuthenticationService(ClaimsPrincipal principal, string scheme) : IAuthenticationService
 {
     public Task<AuthenticateResult> AuthenticateAsync(HttpContext context, string? scheme)
     {
-        if (!string.Equals(scheme, ServerAppAuthenticationSchemes.Human, StringComparison.Ordinal))
+        if (!string.Equals(scheme, this.scheme, StringComparison.Ordinal))
             return Task.FromResult(AuthenticateResult.NoResult());
         return Task.FromResult(AuthenticateResult.Success(
-            new AuthenticationTicket(principal, ServerAppAuthenticationSchemes.Human)));
+            new AuthenticationTicket(principal, scheme)));
     }
 
     public Task ChallengeAsync(HttpContext context, string? scheme, AuthenticationProperties? properties) =>
