@@ -25,7 +25,7 @@ Provide these values through environment variables, a protected configuration pr
 | ServerApp:CiAi:ReceiverIdentity | Identity expected in the notice recipient and artifact client identity. |
 | ServerApp:CiAi:MaximumArtifactBytes | Optional bound from 1 byte through 64 MiB; defaults to 64 MiB. |
 | ServerApp:CiAi:ClockSkewSeconds | Optional bound from 0 through 120 seconds; defaults to 30. |
-| ServerApp:Storage:ProfileIdentityBindingsDirectory | Durable Profiles external-identity binding directory. |
+| ServerApp:Storage:ProfileIdentityBindingsDirectory | Absolute host-owned path for the durable Profiles external-identity binding directory; relative paths are rejected. |
 
 ### Human OIDC policy
 
