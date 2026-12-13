@@ -12,6 +12,7 @@ var checks = new (string Name, Func<Task> Run)[]
     ("file journal fails closed on a complete checksum-corrupt frame", RejectsCorruption),
     ("file journal compacts to a checkpoint and reopens", CompactsCheckpoint),
     ("file journal rejects unknown schema metadata", RejectsUnknownSchema),
+    ("external identity bindings persist with cross-process uniqueness and tamper detection", ProfileExternalIdentityBindingStoreContractChecks.RunAsync),
     ("execution observation journal drains and recovers accepted observations", RecoversExecutionObservations),
     ("execution observation journal exposes writer completion and shares concurrent disposal", SharesConcurrentDisposal),
     ("execution observation journal repairs an incomplete trailing record", RepairsObservationTail)
