@@ -15,11 +15,14 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.AspNetCore.Authorization;
 using ServerApp.Authentication;
 using ServerApp.CiAi;
+using ServerApp.Host;
+using Microsoft.Extensions.Configuration;
 using TheSingularityWorkshop.CiAi;
 using TheSingularityWorkshop.Execution;
 
 var tests = new (string Name, Func<Task> Run)[]
 {
+    ("host configuration requires loopback binding and distinct durable journals", HostConfigurationIsLoopbackOnly),
     ("HTTP endpoint enforces producer authorization metadata and bounded receipt statuses", HttpEndpointEnforcesBoundary),
     ("full authentication and authorization middleware protects durable producer ingress", HttpEndpointEnforcesMiddlewarePipeline),
     ("authenticated run-bound notice persists as pending independent verification", AcceptsAndPersistsNotice),
@@ -55,6 +58,46 @@ if (failures.Count > 0)
 else
 {
     Console.WriteLine($"All {tests.Length} CiAi notice contract checks passed.");
+}
+
+static Task HostConfigurationIsLoopbackOnly()
+{
+    using var directory = new TemporaryDirectory();
+    var mappingPath = Path.Combine(directory.Path, "mappings.jsonl");
+    var receiptPath = Path.Combine(directory.Path, "receipts.jsonl");
+    var configuration = new ConfigurationBuilder()
+        .AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ServerApp:Hosting:LoopbackAddress"] = "127.0.0.1",
+            ["ServerApp:Hosting:Port"] = "5080",
+            ["ServerApp:CiAi:RequestTaskMappingJournalPath"] = mappingPath,
+            ["ServerApp:CiAi:NoticeReceiptLedgerPath"] = receiptPath,
+            ["ServerApp:CiAi:ReceiverIdentity"] = "serverapp-production",
+            ["ServerApp:CiAi:MaximumArtifactBytes"] = "1048576",
+            ["ServerApp:CiAi:ClockSkewSeconds"] = "30"
+        })
+        .Build();
+
+    var options = ServerAppHostOptions.FromConfiguration(configuration);
+    Assert(options.ListenUrl == "http://127.0.0.1:5080",
+        "Host did not produce the expected loopback-only listener URL.");
+    Assert(options.MaximumArtifactBytes == 1_048_576,
+        "Host did not preserve the configured artifact byte bound.");
+    Assert(options.ClockSkew == TimeSpan.FromSeconds(30),
+        "Host did not preserve the configured clock-skew bound.");
+
+    configuration["ServerApp:Hosting:LoopbackAddress"] = "0.0.0.0";
+    AssertThrows<InvalidOperationException>(
+        () => ServerAppHostOptions.FromConfiguration(configuration),
+        "Host accepted a wildcard listener address.");
+
+    configuration["ServerApp:Hosting:LoopbackAddress"] = "127.0.0.1";
+    configuration["ServerApp:CiAi:NoticeReceiptLedgerPath"] = mappingPath;
+    AssertThrows<InvalidOperationException>(
+        () => ServerAppHostOptions.FromConfiguration(configuration),
+        "Host accepted one journal path for both dispatch mappings and notice receipts.");
+
+    return Task.CompletedTask;
 }
 
 static async Task HttpEndpointEnforcesBoundary()
@@ -438,6 +481,13 @@ static async Task AssertThrowsAsync<TException>(Func<Task> action) where TExcept
 static void Assert(bool condition, string message)
 {
     if (!condition) throw new InvalidOperationException(message);
+}
+
+static void AssertThrows<TException>(Action action, string message) where TException : Exception
+{
+    try { action(); }
+    catch (TException) { return; }
+    throw new InvalidOperationException(message);
 }
 
 sealed class Fixture(
