@@ -103,8 +103,8 @@
       ]
     },
     "pagesManifestValidation": {
-      "commit": "1d28825e0133840f2affb3b7d0c54bd1932d5fcf",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49079691544",
+      "commit": "f2327f8e9555064ab58825b1ea3183c43deebfdf",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49080129762",
       "status": "passed",
       "claims": [
         "versioned-manifest-validation",
@@ -139,7 +139,7 @@
   ],
   "snapshot": {
     "date": "2026-12-13",
-    "sourceRevision": "7f4ecf1f4550768a50bf8adc3b83d08675d6ede5",
+    "sourceRevision": "f2327f8e9555064ab58825b1ea3183c43deebfdf",
     "label": "Development evidence snapshot"
   },
   "statusCards": [
@@ -157,7 +157,7 @@
       "detail": "7 refs present · exactly 2 required",
       "state": "warn",
       "tone": "amber",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49080010048"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49080129440"
     },
     {
       "title": "External host / listener",
