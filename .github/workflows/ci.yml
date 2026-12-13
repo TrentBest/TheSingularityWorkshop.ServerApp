@@ -63,6 +63,13 @@ jobs:
           repository: TrentBest/TheSingularityWorkshop.Profiles
           ref: dedbaf512fadc62c514863bff7fa308892de7d07
           path: _deps/Profiles
+      - name: Checkout CiAi source and exact submodules (pinned)
+        uses: actions/checkout@v4
+        with:
+          repository: TrentBest/TheSingularityWorkshop.CiAi
+          ref: 37fe7505e4f2e54df7a54926a86d4179f0fbe01e
+          path: _deps/CiAi
+          submodules: recursive
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
@@ -100,6 +107,12 @@ jobs:
       - name: Run host authentication contract checks
         run: |
           dotnet run --project tests/ServerApp.Authentication.ContractChecks/ServerApp.Authentication.ContractChecks.csproj --configuration Release
+      - name: Build CiAi host integration
+        run: |
+          dotnet build src/ServerApp.CiAi/ServerApp.CiAi.csproj --configuration Release
+      - name: Run CiAi notice contract checks
+        run: |
+          dotnet run --project tests/ServerApp.CiAi.ContractChecks/ServerApp.CiAi.ContractChecks.csproj --configuration Release
       - name: Run Execution host contract checks
         run: |
           dotnet run --project tests/ServerApp.ExecutionHost.ContractChecks/ServerApp.ExecutionHost.ContractChecks.csproj --configuration Release -p:WorkshopUseRepositorySources=true
