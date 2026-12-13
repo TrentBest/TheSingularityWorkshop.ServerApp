@@ -173,7 +173,7 @@
     "Merge, release, publication, deployment, privileged dispatch, and branch deletion remain human-authorized.",
     "External identity persistence maps a provider-qualified issuer/subject to ProfileId; it does not authenticate or authorize the principal.",
     "The identity journal hash chain is unkeyed integrity evidence, not protection against a privileged actor who can rewrite the whole file.",
-    "OIDC host policy and CiAi notice-receipt contracts are CI-verified; no HTTP endpoint, configured production identity provider, or live host is included."
+    "OIDC policy, producer-protected route mapping, and CiAi notice-receipt contracts are source-implemented; no configured production identity provider, composed listener, or live host is included."
   ],
   "snapshot": {
     "date": "2026-12-13",
@@ -200,7 +200,7 @@
     {
       "title": "External host / listener",
       "value": "Not live",
-      "detail": "No public HTTP endpoint, configured production identity provider, or production ServerApp listener",
+      "detail": "Producer-protected route mapping is source-implemented; no composed production host, configured identity provider, or public listener",
       "state": "warn",
       "tone": "rose"
     },
@@ -263,7 +263,7 @@
     {
       "title": "ADP evidence-to-task handoff",
       "value": "Incomplete · gates remain",
-      "detail": "No public HTTP ingress, independent provider-job observation, downloaded artifact digest verification, human approval, or Execution task transition.",
+      "detail": "A producer-protected route mapping exists; no production host/middleware pipeline, provider-job observation, artifact digest acceptance, human approval, or Execution task transition.",
       "state": "warn",
       "tone": "amber",
       "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/blob/development/docs/CIAI_HOST_INTEGRATION.md"
@@ -371,7 +371,7 @@
       "state": "verified"
     },
     {
-      "label": "HTTP ingress + independent provider run/job observation + downloaded artifact digest acceptance",
+      "label": "Production HTTP host composition + full middleware-pipeline acceptance + independent provider run/job observation + artifact digest acceptance",
       "state": "pending"
     },
     {
