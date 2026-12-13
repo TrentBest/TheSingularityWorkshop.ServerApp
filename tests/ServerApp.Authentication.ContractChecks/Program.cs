@@ -311,14 +311,14 @@ sealed class TemporaryDirectory : IDisposable
     }
 }
 
-sealed class ContractAuthenticationService(ClaimsPrincipal principal, string scheme) : IAuthenticationService
+sealed class ContractAuthenticationService(ClaimsPrincipal principal, string expectedScheme) : IAuthenticationService
 {
     public Task<AuthenticateResult> AuthenticateAsync(HttpContext context, string? scheme)
     {
-        if (!string.Equals(scheme, this.scheme, StringComparison.Ordinal))
+        if (!string.Equals(scheme, expectedScheme, StringComparison.Ordinal))
             return Task.FromResult(AuthenticateResult.NoResult());
         return Task.FromResult(AuthenticateResult.Success(
-            new AuthenticationTicket(principal, scheme)));
+            new AuthenticationTicket(principal, expectedScheme)));
     }
 
     public Task ChallengeAsync(HttpContext context, string? scheme, AuthenticationProperties? properties) =>
