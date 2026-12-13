@@ -232,13 +232,13 @@ public static class ServerAppOidcAuthenticationExtensions
                     return Task.CompletedTask;
                 }
 
-                if (identities.Length != 1 || identities[0] is not ClaimsIdentity identity)
+                if (identities.Length != 1)
                 {
-                    context.Fail("Validated OIDC principal has no claims identity.");
+                    context.Fail("Validated OIDC principal must contain exactly one claims identity.");
                     return Task.CompletedTask;
                 }
 
-                ServerAppOidcValidatedClaims.Replace(identity, issuer, subject);
+                ServerAppOidcValidatedClaims.Replace(identities[0], issuer, subject);
                 return Task.CompletedTask;
             }
         };
