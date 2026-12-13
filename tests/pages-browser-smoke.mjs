@@ -14,9 +14,9 @@ try {
   await desktop.locator("#cinematic").waitFor({ state: "visible" });
 
   assert.equal(await desktop.locator("#topology-map .node").count(), 8, "all topology stations should render");
-  assert.equal(await desktop.locator("#status-grid .status").count(), 11, "the eleven-card operations contract should render");
+  assert.equal(await desktop.locator("#status-grid .status").count(), 12, "the twelve-card operations contract should render");
   assert.equal(await desktop.locator("#work-flow .work-step").count(), 4, "the bounded work lifecycle should render");
-  assert.equal(await desktop.locator("#evidence-checks .check").count(), 14, "all fourteen evidence gates should render");
+  assert.equal(await desktop.locator("#evidence-checks .check").count(), 15, "all fifteen evidence gates should render");
   assert.equal(await desktop.locator("#snapshot-label a").count(), 2, "build and source provenance links should render");
 
   const evidenceLinks = await desktop.locator("#status-grid a, #evidence-checks a, #navigation-links a, #authority-panel a").evaluateAll(
@@ -73,7 +73,7 @@ try {
 
   await reducedContext.close();
   assert.deepEqual(pageErrors, [], "the experience must not emit uncaught browser errors");
-  console.log("ServerApp Pages browser acceptance passed: manifest, provenance, eleven-card contract, Skip/Replay, short desktop, mobile, reduced motion, dialog keyboard loop, and focus restoration.");
+  console.log("ServerApp Pages browser acceptance passed: manifest, provenance, twelve-card contract, Skip/Replay, short desktop, mobile, reduced motion, dialog keyboard loop, and focus restoration.");
 } finally {
   await browser.close();
 }
