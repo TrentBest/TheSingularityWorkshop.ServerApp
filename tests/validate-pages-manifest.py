@@ -102,7 +102,7 @@ def main():
     validate_link(authority["href"], "authority.href", local=not urlsplit(authority["href"]).scheme)
 
     evidence = manifest.get("evidence", {})
-    for section in ("latestDocumentationCheckpoint", "implementationEvidence", "hostedComponentCompletion"):
+    for section in ("latestDocumentationCheckpoint", "implementationEvidence", "hostedComponentCompletion", "pagesManifestValidation"):
         record = evidence.get(section, {})
         require(re.fullmatch(r"[0-9a-f]{40}", str(record.get("commit", ""))) is not None, f"evidence.{section}.commit must be a full commit SHA")
         validate_link(record.get("ci"), f"evidence.{section}.ci")
