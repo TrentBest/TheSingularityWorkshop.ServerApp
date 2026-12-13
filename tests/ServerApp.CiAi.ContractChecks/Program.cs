@@ -55,7 +55,7 @@ static async Task HttpEndpointEnforcesBoundary()
     var builder = WebApplication.CreateBuilder();
     await using var app = builder.Build();
     app.MapServerAppCiAiArtifactNoticeReceiver(fixture.Receiver);
-    var endpoint = app.DataSources.SelectMany(source => source.Endpoints)
+    var endpoint = ((IEndpointRouteBuilder)app).DataSources.SelectMany(source => source.Endpoints)
         .OfType<RouteEndpoint>()
         .Single(route => route.RoutePattern.RawText == ServerAppCiAiArtifactNoticeEndpoint.DefaultRoute);
 
@@ -71,7 +71,8 @@ static async Task HttpEndpointEnforcesBoundary()
         context.Request.ContentType = contentType;
         context.Request.Body = new MemoryStream(body);
         context.Response.Body = new MemoryStream();
-        await endpoint.RequestDelegate!(context);
+        var requestDelegate = endpoint.RequestDelegate;
+        await requestDelegate(context);
         context.Response.Body.Position = 0;
         using var reader = new StreamReader(context.Response.Body);
         return (context.Response.StatusCode, await reader.ReadToEndAsync());
