@@ -89,7 +89,14 @@ public sealed record ServerAppOidcSettings(
         ValidateScope(producerScope, "CiAi producer scope");
         ValidateIdentity(producerSubject, "CiAi producer subject", 512);
         ValidateIdentity(producerRepositoryClaim, "CiAi producer repository claim", 128);
+        if (producerRepositoryClaim.Any(char.IsWhiteSpace) ||
+            producerRepositoryClaim is "iss" or "sub" ||
+            producerRepositoryClaim == ServerAppAuthenticationSchemes.ExternalIssuerClaim ||
+            producerRepositoryClaim == ServerAppAuthenticationSchemes.ExternalSubjectClaim)
+            throw new InvalidOperationException("CiAi producer repository claim must be a distinct, exact custom claim name.");
         ValidateIdentity(senderIdentity, "Registered CiAi sender identity", 128);
+        if (senderIdentity.Any(char.IsWhiteSpace))
+            throw new InvalidOperationException("Registered CiAi sender identity must be one exact identity token.");
         if (!IsCanonicalRepository(producerRepository))
             throw new InvalidOperationException("CiAi producer repository must use canonical owner/name identity.");
 
@@ -250,15 +257,17 @@ public interface ICiAiArtifactNoticeAuthenticator
 /// </summary>
 public sealed class ServerAppOidcHumanIdentity
 {
-    internal ServerAppOidcHumanIdentity(ProfileId profileId, ClaimsPrincipal principal)
+    internal ServerAppOidcHumanIdentity(ProfileId profileId, bool hasReadScope, bool hasDecideScope)
     {
         if (profileId == default) throw new ArgumentException("A resolved ProfileId must be initialized.", nameof(profileId));
         ProfileId = profileId;
-        Principal = principal ?? throw new ArgumentNullException(nameof(principal));
+        HasReadScope = hasReadScope;
+        HasDecideScope = hasDecideScope;
     }
 
     public ProfileId ProfileId { get; }
-    public ClaimsPrincipal Principal { get; }
+    internal bool HasReadScope { get; }
+    internal bool HasDecideScope { get; }
 }
 
 /// <summary>
@@ -268,9 +277,15 @@ public sealed class ServerAppOidcHumanIdentity
 public sealed class ServerAppOidcHumanProfileResolver
 {
     private readonly IProfileExternalIdentityBindingStore _identityBindings;
+    private readonly ServerAppOidcSettings _settings;
 
-    public ServerAppOidcHumanProfileResolver(IProfileExternalIdentityBindingStore identityBindings) =>
+    public ServerAppOidcHumanProfileResolver(
+        IProfileExternalIdentityBindingStore identityBindings,
+        ServerAppOidcSettings settings)
+    {
         _identityBindings = identityBindings ?? throw new ArgumentNullException(nameof(identityBindings));
+        _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+    }
 
     public async ValueTask<ServerAppOidcHumanIdentity?> ResolveAsync(
         HttpContext context,
@@ -292,7 +307,10 @@ public sealed class ServerAppOidcHumanProfileResolver
 
         var binding = await _identityBindings.FindByExternalIdentityAsync(
             new ExternalIdentityReference(issuer, subject), cancellationToken).ConfigureAwait(false);
-        return binding is null ? null : new ServerAppOidcHumanIdentity(binding.ProfileId, authentication.Principal);
+        return binding is null ? null : new ServerAppOidcHumanIdentity(
+            binding.ProfileId,
+            ServerAppOidcCiAiArtifactNoticeAuthenticator.HasScope(authentication.Principal, _settings.HumanReadScope),
+            ServerAppOidcCiAiArtifactNoticeAuthenticator.HasScope(authentication.Principal, _settings.HumanDecideScope));
     }
 }
 
@@ -362,15 +380,13 @@ public static class ServerAppOidcHumanAuthorizationPolicy
         ServerAppOidcHumanIdentity identity,
         string repository,
         ServerAppOidcSettings settings) =>
-        IsAllowed(identity, repository, settings) &&
-        ServerAppOidcCiAiArtifactNoticeAuthenticator.HasScope(identity.Principal, settings.HumanReadScope);
+        IsAllowed(identity, repository, settings) && identity.HasReadScope;
 
     public static bool CanDecide(
         ServerAppOidcHumanIdentity identity,
         string repository,
         ServerAppOidcSettings settings) =>
-        IsAllowed(identity, repository, settings) &&
-        ServerAppOidcCiAiArtifactNoticeAuthenticator.HasScope(identity.Principal, settings.HumanDecideScope);
+        IsAllowed(identity, repository, settings) && identity.HasDecideScope;
 
     private static bool IsAllowed(
         ServerAppOidcHumanIdentity identity,
@@ -378,7 +394,6 @@ public static class ServerAppOidcHumanAuthorizationPolicy
         ServerAppOidcSettings settings) =>
         identity is not null &&
         identity.ProfileId != default &&
-        identity.Principal.Identity?.IsAuthenticated == true &&
         settings.AllowedApproverProfiles.Contains(identity.ProfileId) &&
         ServerAppOidcSettings.IsCanonicalRepository(repository) &&
         settings.AllowedRepositories.Contains(repository);
