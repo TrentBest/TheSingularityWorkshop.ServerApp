@@ -111,7 +111,7 @@ def main():
             require(isinstance(record.get("claims"), list) and record["claims"], f"evidence.{section}.claims must be non-empty")
 
     snapshot = manifest.get("snapshot", {})
-    require(re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", str(snapshot.get("date", ""))) is not None, "snapshot.date must use YYYY-MM-DD")
+    require(re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(snapshot.get("date", ""))) is not None, "snapshot.date must use YYYY-MM-DD")
     require(re.fullmatch(r"[0-9a-f]{40}", str(snapshot.get("sourceRevision", ""))) is not None, "snapshot.sourceRevision must be a full commit SHA")
     require_text(snapshot.get("label"), "snapshot.label")
 
@@ -131,7 +131,7 @@ def main():
         "experienceManifest": "operations/experience.manifest.json",
         "experienceSchema": manifest["schema"],
     }
-    (SITE / "build.json").write_text(json.dumps(build, indent=2) + "\\n", encoding="utf-8")
+    (SITE / "build.json").write_text(json.dumps(build, indent=2) + "\n", encoding="utf-8")
     print("ServerApp experience manifest, evidence provenance, local routes, and static capability boundaries validated; build provenance stamped.")
 
 
