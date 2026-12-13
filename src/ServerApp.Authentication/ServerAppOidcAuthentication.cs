@@ -1,6 +1,8 @@
+using System.Collections.Frozen;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
@@ -77,6 +79,8 @@ public sealed record ServerAppOidcSettings(
         ValidateHttpsIssuer(producerIssuer, "CiAi producer issuer");
         ValidateScope(humanReadScope, "Human read scope");
         ValidateScope(humanDecideScope, "Human decision scope");
+        if (string.Equals(humanReadScope, humanDecideScope, StringComparison.Ordinal))
+            throw new InvalidOperationException("Human read and decision scopes must be distinct.");
         ValidateScope(producerScope, "CiAi producer scope");
         ValidateIdentity(producerSubject, "CiAi producer subject", 512);
         ValidateIdentity(producerRepositoryClaim, "CiAi producer repository claim", 128);
@@ -87,7 +91,8 @@ public sealed record ServerAppOidcSettings(
         return new ServerAppOidcSettings(
             human, producer, humanReadScope, humanDecideScope,
             producerIssuer, producerSubject, producerRepository, producerRepositoryClaim,
-            producerScope, senderIdentity, profiles, repositories, identityDirectory);
+            producerScope, senderIdentity,
+            profiles.ToFrozenSet(), repositories.ToFrozenSet(StringComparer.OrdinalIgnoreCase), identityDirectory);
     }
 
     private static ServerAppOidcAuthority ReadAuthority(IConfiguration configuration, string path)
@@ -283,10 +288,12 @@ public sealed class ServerAppOidcCiAiArtifactNoticeAuthenticator : ICiAiArtifact
 
     public async ValueTask<string> AuthenticateSenderAsync(CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         var context = _httpContextAccessor.HttpContext
             ?? throw new UnauthorizedAccessException("CiAi notice authentication requires an active HTTP request.");
         var authentication = await context.AuthenticateAsync(ServerAppAuthenticationSchemes.CiAiProducer)
             .ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
         if (!authentication.Succeeded || authentication.Principal is null)
             throw new UnauthorizedAccessException("CiAi producer OIDC authentication failed.");
         return ResolveSenderIdentity(authentication.Principal, _settings);
