@@ -59,7 +59,10 @@ public sealed record ServerAppOidcSettings(
         var producerRepositoryClaim = configuration["ServerApp:Authentication:CiAiProducer:RepositoryClaim"] ?? "repository";
         var producerScope = Required(configuration, "ServerApp:Authentication:CiAiProducer:RequiredScope");
         var senderIdentity = Required(configuration, "ServerApp:Authentication:CiAiProducer:RegisteredSenderIdentity");
-        var identityDirectory = Path.GetFullPath(Required(configuration, "ServerApp:Storage:ProfileIdentityBindingsDirectory"));
+        var identityDirectorySetting = Required(configuration, "ServerApp:Storage:ProfileIdentityBindingsDirectory");
+        if (!Path.IsPathFullyQualified(identityDirectorySetting))
+            throw new InvalidOperationException("Profile identity binding storage must use an absolute host-owned path.");
+        var identityDirectory = Path.GetFullPath(identityDirectorySetting);
 
         var profiles = new HashSet<ProfileId>();
         foreach (var value in Children(configuration, "ServerApp:Authentication:Human:AllowedApproverProfileIds"))
