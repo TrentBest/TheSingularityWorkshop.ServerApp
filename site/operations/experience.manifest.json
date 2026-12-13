@@ -201,7 +201,7 @@
       "detail": "Full solution plus host OIDC policy, Profiles-backed human identity resolution, CiAi exact-run durable notice receipt, producer-only route mapping/handler, and Core / Economy / DataWarehouse / FileStore / Execution-host contracts",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49143501523"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49148027852"
     },
     {
       "title": "Permanent branch policy",
@@ -385,11 +385,11 @@
       "state": "verified"
     },
     {
-      "label": "Human / producer OIDC scheme policy and validated identity claims · exact-head CI #1235",
+      "label": "Human / producer OIDC scheme policy and validated identity claims · exact-head CI #1257",
       "state": "verified"
     },
     {
-      "label": "CiAi notice receipt · dispatch/run binding, exact-body idempotency, rejection contracts · CI #1235",
+      "label": "CiAi notice receipt · dispatch/run binding, exact-body idempotency, rejection contracts · CI #1257",
       "state": "verified"
     },
     {
