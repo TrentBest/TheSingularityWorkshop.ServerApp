@@ -2,6 +2,10 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.Authorization;
 using ServerApp.Authentication;
 using ServerApp.CiAi;
 using TheSingularityWorkshop.CiAi;
@@ -9,6 +13,7 @@ using TheSingularityWorkshop.Execution;
 
 var tests = new (string Name, Func<Task> Run)[]
 {
+    ("HTTP endpoint enforces producer authorization metadata and bounded receipt statuses", HttpEndpointEnforcesBoundary),
     ("authenticated run-bound notice persists as pending independent verification", AcceptsAndPersistsNotice),
     ("exact notice retry returns the original durable receipt", ExactRetryIsIdempotent),
     ("same idempotency identity with changed payload is a conflict", ChangedPayloadConflicts),
@@ -42,6 +47,63 @@ if (failures.Count > 0)
 else
 {
     Console.WriteLine($"All {tests.Length} CiAi notice contract checks passed.");
+}
+
+static async Task HttpEndpointEnforcesBoundary()
+{
+    using var fixture = CreateFixture();
+    var builder = WebApplication.CreateBuilder();
+    await using var app = builder.Build();
+    app.MapServerAppCiAiArtifactNoticeReceiver(fixture.Receiver);
+    var endpoint = app.DataSources.SelectMany(source => source.Endpoints)
+        .OfType<RouteEndpoint>()
+        .Single(route => route.RoutePattern.RawText == ServerAppCiAiArtifactNoticeEndpoint.DefaultRoute);
+
+    var authorization = endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>().Single();
+    Assert(authorization.AuthenticationSchemes == ServerAppAuthenticationSchemes.CiAiProducer,
+        "HTTP notice endpoint did not require the dedicated producer authentication scheme.");
+
+    async Task<(int Status, string Body)> Send(byte[] body, string contentType = "application/json")
+    {
+        var context = new DefaultHttpContext { RequestServices = app.Services };
+        context.Request.Method = "POST";
+        context.Request.Path = ServerAppCiAiArtifactNoticeEndpoint.DefaultRoute;
+        context.Request.ContentType = contentType;
+        context.Request.Body = new MemoryStream(body);
+        context.Response.Body = new MemoryStream();
+        await endpoint.RequestDelegate!(context);
+        context.Response.Body.Position = 0;
+        using var reader = new StreamReader(context.Response.Body);
+        return (context.Response.StatusCode, await reader.ReadToEndAsync());
+    }
+
+    var payload = CreateNoticeBytes(fixture);
+    var accepted = await Send(payload);
+    Assert(accepted.Status == StatusCodes.Status202Accepted,
+        "First HTTP notice did not return 202 after durable receipt.");
+    Assert(accepted.Body.Contains("pending-independent-verification", StringComparison.Ordinal),
+        "HTTP response did not preserve the pending-verification disposition.");
+
+    var duplicate = await Send(payload);
+    Assert(duplicate.Status == StatusCodes.Status200OK,
+        "Exact HTTP retry did not return the idempotent duplicate status.");
+
+    var changed = await Send(CreateNoticeBytes(
+        fixture, notifiedAt: fixture.Clock.GetUtcNow().AddSeconds(-30)));
+    Assert(changed.Status == StatusCodes.Status409Conflict,
+        "Changed HTTP payload did not return a conflict.");
+
+    var unsupported = await Send(payload, "text/plain");
+    Assert(unsupported.Status == StatusCodes.Status415UnsupportedMediaType,
+        "Non-JSON HTTP request was not rejected.");
+
+    var oversized = await Send(new byte[ServerAppCiAiArtifactNoticeEndpoint.MaximumRequestBytes + 1]);
+    Assert(oversized.Status == StatusCodes.Status413PayloadTooLarge,
+        "Oversized HTTP request was not rejected before receipt parsing.");
+
+    var malformed = await Send(Encoding.UTF8.GetBytes("[]"));
+    Assert(malformed.Status == StatusCodes.Status400BadRequest,
+        "Malformed HTTP notice did not return a bad-request status.");
 }
 
 static async Task AcceptsAndPersistsNotice()
