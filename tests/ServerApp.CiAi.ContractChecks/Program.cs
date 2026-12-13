@@ -2,6 +2,12 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using System.Security.Claims;
+using System.Text.Encodings.Web;
+using System.Net.Http.Headers;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -14,6 +20,7 @@ using TheSingularityWorkshop.Execution;
 var tests = new (string Name, Func<Task> Run)[]
 {
     ("HTTP endpoint enforces producer authorization metadata and bounded receipt statuses", HttpEndpointEnforcesBoundary),
+    ("full authentication and authorization middleware protects durable producer ingress", HttpEndpointEnforcesMiddlewarePipeline),
     ("authenticated run-bound notice persists as pending independent verification", AcceptsAndPersistsNotice),
     ("exact notice retry returns the original durable receipt", ExactRetryIsIdempotent),
     ("same idempotency identity with changed payload is a conflict", ChangedPayloadConflicts),
@@ -106,6 +113,99 @@ static async Task HttpEndpointEnforcesBoundary()
     var malformed = await Send(Encoding.UTF8.GetBytes("[]"));
     Assert(malformed.Status == StatusCodes.Status400BadRequest,
         "Malformed HTTP notice did not return a bad-request status.");
+}
+
+static async Task HttpEndpointEnforcesMiddlewarePipeline()
+{
+    using var fixture = CreateFixture();
+    var settings = new ServerAppOidcSettings(
+        new ServerAppOidcAuthority("https://human.example/", "serverapp-human"),
+        new ServerAppOidcAuthority("https://producer.example/", "serverapp-producer"),
+        "serverapp.read",
+        "serverapp.decide",
+        "https://producer.example/",
+        "producer-subject",
+        fixture.Mapping.Repository,
+        "repository",
+        "producer:notice",
+        "ciai-production",
+        new HashSet<TheSingularityWorkshop.Profiles.ProfileId>(),
+        new HashSet<string>(StringComparer.OrdinalIgnoreCase),
+        Path.Combine(Path.GetTempPath(), "serverapp-unused-profile-bindings"));
+
+    var builder = WebApplication.CreateBuilder();
+    builder.WebHost.UseTestServer();
+    builder.Services.AddHttpContextAccessor();
+    builder.Services.AddSingleton(settings);
+    builder.Services.AddAuthentication(options =>
+    {
+        options.DefaultAuthenticateScheme = ServerAppAuthenticationSchemes.CiAiProducer;
+        options.DefaultChallengeScheme = ServerAppAuthenticationSchemes.CiAiProducer;
+    }).AddScheme<AuthenticationSchemeOptions, FixedProducerAuthenticationHandler>(
+        ServerAppAuthenticationSchemes.CiAiProducer, _ => { });
+    builder.Services.AddAuthorization();
+
+    await using var app = builder.Build();
+    app.UseAuthentication();
+    app.UseAuthorization();
+    var authenticator = new ServerAppOidcCiAiArtifactNoticeAuthenticator(
+        app.Services.GetRequiredService<IHttpContextAccessor>(), settings);
+    var receiver = new ServerAppCiAiArtifactNoticeReceiver(
+        authenticator, fixture.Mappings, fixture.Receipts, fixture.Options, fixture.Clock);
+    app.MapServerAppCiAiArtifactNoticeReceiver(receiver);
+    await app.StartAsync();
+
+    using var client = app.GetTestClient();
+    var payload = CreateNoticeBytes(fixture);
+
+    using (var unauthenticated = await client.PostAsync(
+        ServerAppCiAiArtifactNoticeEndpoint.DefaultRoute,
+        new ByteArrayContent(payload)))
+    {
+        Assert(unauthenticated.StatusCode == System.Net.HttpStatusCode.Unauthorized,
+            "Unauthenticated producer request passed the full middleware pipeline.");
+        Assert(fixture.Receipts.GetAll().Count == 0,
+            "Unauthenticated request wrote a durable notice receipt.");
+    }
+
+    async Task<HttpResponseMessage> Send(byte[] body, string token)
+    {
+        var request = new HttpRequestMessage(
+            HttpMethod.Post, ServerAppCiAiArtifactNoticeEndpoint.DefaultRoute)
+        {
+            Content = new ByteArrayContent(body)
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+        return await client.SendAsync(request);
+    }
+
+    using (var invalid = await Send(payload, "invalid-token"))
+    {
+        Assert(invalid.StatusCode == System.Net.HttpStatusCode.Unauthorized,
+            "Invalid producer authentication passed the full middleware pipeline.");
+        Assert(fixture.Receipts.GetAll().Count == 0,
+            "Invalid producer authentication wrote a durable notice receipt.");
+    }
+
+    using (var accepted = await Send(payload, "test-producer"))
+    {
+        Assert(accepted.StatusCode == System.Net.HttpStatusCode.Accepted,
+            "Authenticated producer notice did not reach the durable receipt boundary.");
+        var body = await accepted.Content.ReadAsStringAsync();
+        Assert(body.Contains("pending-independent-verification", StringComparison.Ordinal),
+            "Middleware response did not preserve the provisional receipt disposition.");
+    }
+
+    using (var duplicate = await Send(payload, "test-producer"))
+        Assert(duplicate.StatusCode == System.Net.HttpStatusCode.OK,
+            "Authenticated exact retry did not return the duplicate receipt status.");
+
+    using (var changed = await Send(
+        CreateNoticeBytes(fixture, notifiedAt: fixture.Clock.GetUtcNow().AddSeconds(-30)),
+        "test-producer"))
+        Assert(changed.StatusCode == System.Net.HttpStatusCode.Conflict,
+            "Authenticated changed-payload retry did not return a conflict.");
 }
 
 static async Task AcceptsAndPersistsNotice()
@@ -365,6 +465,33 @@ sealed class FixedAuthenticator(string senderIdentity) : ICiAiArtifactNoticeAuth
     {
         cancellationToken.ThrowIfCancellationRequested();
         return ValueTask.FromResult(senderIdentity);
+    }
+}
+
+sealed class FixedProducerAuthenticationHandler(
+    IOptionsMonitor<AuthenticationSchemeOptions> options,
+    ILoggerFactory logger,
+    UrlEncoder encoder)
+    : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+{
+    protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+    {
+        var authorization = Request.Headers.Authorization.ToString();
+        if (string.IsNullOrEmpty(authorization))
+            return Task.FromResult(AuthenticateResult.NoResult());
+        if (!string.Equals(authorization, "Bearer test-producer", StringComparison.Ordinal))
+            return Task.FromResult(AuthenticateResult.Fail("Invalid test producer token."));
+
+        var claims = new[]
+        {
+            new Claim(ServerAppAuthenticationSchemes.ExternalIssuerClaim, "https://producer.example/"),
+            new Claim(ServerAppAuthenticationSchemes.ExternalSubjectClaim, "producer-subject"),
+            new Claim("repository", "TrentBest/ServerApp"),
+            new Claim("scope", "producer:notice")
+        };
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, Scheme.Name));
+        return Task.FromResult(AuthenticateResult.Success(
+            new AuthenticationTicket(principal, Scheme.Name)));
     }
 }
 
