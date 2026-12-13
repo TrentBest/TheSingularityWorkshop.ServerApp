@@ -11,5 +11,6 @@
     <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="10.0.0" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="../../src/ServerApp.CiAi/ServerApp.CiAi.csproj" />
+    <ProjectReference Include="../../src/ServerApp.Host/ServerApp.Host.csproj" />
   </ItemGroup>
 </Project>
