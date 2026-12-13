@@ -70,8 +70,8 @@
   },
   "evidence": {
     "latestDocumentationCheckpoint": {
-      "commit": "0ce290f89893962f148e9556c81a6bc96cf4a39f",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49179953842",
+      "commit": "10a4c15e341d5c58275876b3917750f60e146a4b",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49180390373",
       "status": "passed"
     },
     "implementationEvidence": {
@@ -225,17 +225,17 @@
   ],
   "snapshot": {
     "date": "2026-12-13",
-    "sourceRevision": "0ce290f89893962f148e9556c81a6bc96cf4a39f",
-    "label": "Development evidence snapshot · loopback host and absolute identity-journal path"
+    "sourceRevision": "10a4c15e341d5c58275876b3917750f60e146a4b",
+    "label": "Development evidence snapshot · loopback host, identity-path hardening, exact-head CI #1330"
   },
   "statusCards": [
     {
       "title": "Latest verified baseline · development",
-      "value": "Exact-head CI #1318 passed",
-      "detail": "Full solution integrations, loopback host composition, producer middleware, durable journals, and host-authentication contracts; absolute Profiles identity-journal path hardening included in the tested source history.",
+      "value": "Exact-head CI #1330 passed",
+      "detail": "Full solution integrations, pinned dependencies, loopback host composition, producer middleware, durable journals, and host-authentication contracts; absolute Profiles identity-journal path hardening is included in the verified source history.",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49179953842"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49180390373"
     },
     {
       "title": "Permanent branch policy",
