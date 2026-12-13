@@ -70,8 +70,8 @@
   },
   "evidence": {
     "latestDocumentationCheckpoint": {
-      "commit": "437d5ff58da809a7d5f4c071b0dc0fcb41be63de",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49148027852",
+      "commit": "8d0336443f1dbfa4aac91bbf5baadecfda92fa10",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49149613630",
       "status": "passed"
     },
     "implementationEvidence": {
@@ -177,6 +177,17 @@
         "unsupported-media-malformed-and-oversized-rejection",
         "direct-handler-contract-not-full-middleware-pipeline"
       ]
+    },
+    "producerMiddlewarePipeline": {
+      "commit": "8d0336443f1dbfa4aac91bbf5baadecfda92fa10",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49149613630",
+      "status": "passed",
+      "claims": [
+        "in-memory-TestServer-authentication-and-authorization-middleware",
+        "unauthenticated-and-invalid-producer-rejected-without-receipt",
+        "durable-accepted-duplicate-and-conflict-response-path",
+        "deterministic-test-auth-scheme-not-production-JWT-or-identity-provider"
+      ]
     }
   },
   "guardrails": [
@@ -187,21 +198,21 @@
     "External identity persistence maps a provider-qualified issuer/subject to ProfileId; it does not authenticate or authorize the principal.",
     "The identity journal hash chain is unkeyed integrity evidence, not protection against a privileged actor who can rewrite the whole file.",
     "OIDC policy, producer-protected route mapping, and CiAi notice-receipt contracts are source-implemented; no configured production identity provider, composed listener, or live host is included.",
-    "The producer-only HTTP route mapping is CI-verified at handler level; production host composition and full authentication/authorization middleware acceptance remain pending."
+    "The producer-only route mapping is CI-verified and an in-memory TestServer exercises authentication/authorization middleware with deterministic test credentials; real JWT/production host/network acceptance remains pending."
   ],
   "snapshot": {
     "date": "2026-12-13",
-    "sourceRevision": "437d5ff58da809a7d5f4c071b0dc0fcb41be63de",
+    "sourceRevision": "8d0336443f1dbfa4aac91bbf5baadecfda92fa10",
     "label": "Development evidence snapshot"
   },
   "statusCards": [
     {
       "title": "Latest verified baseline · development",
-      "value": "Exact-head CI #1257 passed",
-      "detail": "Full solution plus host OIDC policy, Profiles-backed human identity resolution, CiAi exact-run durable notice receipt, producer-only route mapping/handler, and Core / Economy / DataWarehouse / FileStore / Execution-host contracts",
+      "value": "Exact-head CI #1276 passed",
+      "detail": "Full solution plus OIDC/Profiles identity, durable CiAi notice receipt, producer route, and in-memory auth-middleware acceptance; real JWT/production host remains unconfigured",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49148027852"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49149613630"
     },
     {
       "title": "Permanent branch policy",
@@ -285,7 +296,7 @@
     {
       "title": "Producer notice endpoint",
       "value": "CI verified · route mapped",
-      "detail": "Dedicated producer scheme; bounded UTF-8 JSON; durable receipt statuses. No production listener or full middleware-pipeline proof.",
+      "detail": "Dedicated producer scheme; bounded UTF-8 JSON; durable receipt statuses. In-memory TestServer middleware contract passed with deterministic test authentication; no production listener or real JWT/IdP network acceptance.",
       "state": "good",
       "tone": "mint",
       "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49147786807"
@@ -393,7 +404,7 @@
       "state": "verified"
     },
     {
-      "label": "Production HTTP host composition + full middleware-pipeline acceptance + independent provider run/job observation + artifact digest acceptance",
+      "label": "Production listener composition + real JWT/HTTPS network acceptance + independent provider run/job observation + artifact digest acceptance",
       "state": "pending"
     },
     {
@@ -402,6 +413,10 @@
     },
     {
       "label": "Producer-only HTTP route mapping + bounded JSON/status contract · exact-head CI #1251",
+      "state": "verified"
+    },
+    {
+      "label": "Producer authentication/authorization middleware · unauthenticated/invalid rejected without receipt; accepted/duplicate/conflict path · exact-head CI #1276",
       "state": "verified"
     }
   ],
