@@ -9,6 +9,8 @@ internal static class ProfileExternalIdentityBindingStoreContractChecks
         await RemovesBindingsWithDurableTombstones();
         await ArbitratesConcurrentAddsAcrossStoreInstances();
         await FailsClosedOnJournalTampering();
+        await KeepsIssuerAndSubjectAsCompositeIdentity();
+        await FailsClosedOnIncompleteTail();
     }
 
     private static async Task PersistsUniqueBindingsAcrossRestart()
@@ -85,6 +87,40 @@ internal static class ProfileExternalIdentityBindingStoreContractChecks
         await AssertThrows<InvalidDataException>(
             () => store.FindByExternalIdentityAsync(external).AsTask(),
             "A modified journal record was accepted.");
+    }
+
+    private static async Task KeepsIssuerAndSubjectAsCompositeIdentity()
+    {
+        using var directory = new TemporaryDirectory();
+        var store = new FileProfileExternalIdentityBindingStore(directory.Path);
+        var profileId = ProfileId.New();
+        var first = new ExternalIdentityReference("https://issuer-a.example", "shared-subject");
+        var second = new ExternalIdentityReference("https://issuer-b.example", "shared-subject");
+
+        Assert(await store.TryAddAsync(new ProfileExternalIdentityBinding(profileId, first)),
+            "The first issuer-qualified identity was not inserted.");
+        Assert(await store.TryAddAsync(new ProfileExternalIdentityBinding(profileId, second)),
+            "The same subject from a distinct issuer was incorrectly treated as a duplicate.");
+        var bindings = await store.FindByProfileAsync(profileId);
+        Assert(bindings.Count == 2 &&
+               bindings.Any(binding => binding.ExternalIdentity == first) &&
+               bindings.Any(binding => binding.ExternalIdentity == second),
+            "A profile did not retain both provider-qualified external identities.");
+    }
+
+    private static async Task FailsClosedOnIncompleteTail()
+    {
+        using var directory = new TemporaryDirectory();
+        var store = new FileProfileExternalIdentityBindingStore(directory.Path);
+        var external = new ExternalIdentityReference("https://issuer.example", "subject-torn");
+        Assert(await store.TryAddAsync(new ProfileExternalIdentityBinding(ProfileId.New(), external)),
+            "The initial identity binding could not be created.");
+        var journal = Path.Combine(directory.Path, "profile-external-identities.jsonl");
+        await File.AppendAllTextAsync(journal, "{\\"schemaVersion\\":");
+
+        await AssertThrows<InvalidDataException>(
+            () => store.FindByExternalIdentityAsync(external).AsTask(),
+            "An incomplete final identity record was silently accepted or discarded.");
     }
 
     private static void Assert(bool condition, string message)
