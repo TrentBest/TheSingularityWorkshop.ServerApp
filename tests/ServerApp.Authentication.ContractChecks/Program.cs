@@ -100,7 +100,7 @@ static Task RegistersStrictSeparateBearerSchemes()
     return Task.CompletedTask;
 }
 
-static Task ProducerIdentityRequiresExactClaims()
+static async Task ProducerIdentityRequiresExactClaims()
 {
     var settings = ServerAppOidcSettings.FromConfiguration(Configuration());
     var valid = Principal(
@@ -143,7 +143,17 @@ static Task ProducerIdentityRequiresExactClaims()
         "scope", settings.ProducerRequiredScope);
     AssertThrows<UnauthorizedAccessException>(() =>
         ServerAppOidcCiAiArtifactNoticeAuthenticator.ResolveSenderIdentity(duplicateRepository, settings));
-    return Task.CompletedTask;
+
+    var producerContext = AuthenticatedContext(valid, ServerAppAuthenticationSchemes.CiAiProducer);
+    var authenticator = new ServerAppOidcCiAiArtifactNoticeAuthenticator(
+        new HttpContextAccessor { HttpContext = producerContext }, settings);
+    Assert(await authenticator.AuthenticateSenderAsync(CancellationToken.None) == settings.RegisteredProducerIdentity,
+        "Dedicated producer scheme did not return the registered sender identity.");
+    var humanContext = AuthenticatedContext(valid, ServerAppAuthenticationSchemes.Human);
+    var wrongSchemeAuthenticator = new ServerAppOidcCiAiArtifactNoticeAuthenticator(
+        new HttpContextAccessor { HttpContext = humanContext }, settings);
+    await AssertThrowsAsync<UnauthorizedAccessException>(
+        () => wrongSchemeAuthenticator.AuthenticateSenderAsync(CancellationToken.None).AsTask());
 }
 
 static async Task HumanIdentityResolvesToProfile()
@@ -292,6 +302,13 @@ static ClaimsPrincipal Principal(params string[] pairs)
 static void Assert(bool condition, string message)
 {
     if (!condition) throw new InvalidOperationException(message);
+}
+
+static async Task AssertThrowsAsync<TException>(Func<Task> action) where TException : Exception
+{
+    try { await action(); }
+    catch (TException) { return; }
+    throw new InvalidOperationException($"Expected {typeof(TException).Name}.");
 }
 
 static void AssertThrows<TException>(Action action) where TException : Exception
