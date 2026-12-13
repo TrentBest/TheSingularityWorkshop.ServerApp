@@ -70,8 +70,8 @@
   },
   "evidence": {
     "latestDocumentationCheckpoint": {
-      "commit": "907b55b80e432df4d389fe8f935de45a8274374d",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49147786807",
+      "commit": "437d5ff58da809a7d5f4c071b0dc0fcb41be63de",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49148027852",
       "status": "passed"
     },
     "implementationEvidence": {
@@ -191,7 +191,7 @@
   ],
   "snapshot": {
     "date": "2026-12-13",
-    "sourceRevision": "907b55b80e432df4d389fe8f935de45a8274374d",
+    "sourceRevision": "437d5ff58da809a7d5f4c071b0dc0fcb41be63de",
     "label": "Development evidence snapshot"
   },
   "statusCards": [
