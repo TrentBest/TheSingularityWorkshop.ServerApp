@@ -1,0 +1,47 @@
+# CiAi host integration boundary
+
+**Status:** Source-implemented host primitives; end-to-end ADP integration incomplete  
+**Owner:** ServerApp for host authentication, persistence, and admission; CiAi for evidence production; FSM_Execution for task lifecycle; Profiles for provider-neutral identity mapping.
+
+## What is implemented
+
+At development revision [`69e3e30e`](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/commit/69e3e30ebfd1fe13291775d294388a5043e4ab98), exact-head ServerApp CI [#1235](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49143501523) passed the dedicated host-authentication and CiAi notice contract suites.
+
+- **Human and producer authentication are distinct.** `ServerAppOidcAuthenticationExtensions` registers separate JWT bearer schemes with explicit HTTPS authority/audience settings, signed-token and lifetime validation, and validated issuer/subject claims. Human read and decide scopes are separate. The producer authenticator additionally requires the configured issuer, subject, repository claim, and producer scope before returning the host-registered sender identity.
+- **Human identity is resolved through Profiles.** The resolver accepts only an authenticated human scheme principal and maps its validated issuer/subject pair through `IProfileExternalIdentityBindingStore` to a stable `ProfileId`. Authorization then checks the configured approver ProfileId, repository allowlist, and separate read/decision scopes.
+- **CiAi notices are bound to host-owned dispatch state.** `ServerAppCiAiArtifactNoticeReceiver` receives bounded exact UTF-8 JSON, authenticates the producer independently of the body, requires a persisted dispatch mapping and exact provider run/attempt binding, and validates request/operation/repository/candidate/trusted-workflow identity, capability, recipient, origin, URL credential exclusion, size, SHA-256 metadata, validity window, and stable idempotency/notice identities.
+- **Receipt is durable but deliberately provisional.** The receiver stores the exact notice body in the Execution JSONL receipt ledger and returns `pending-independent-verification`. Exact retries return the original receipt; changed payloads conflict. The receipt does not mean artifact bytes were downloaded, provider jobs were independently observed, evidence was accepted, or a task changed state.
+
+## CI contract coverage
+
+The exact-head CI run [#1235](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49143501523) passed:
+
+- Six OIDC/authentication checks: explicit settings and allowlists; separate strict bearer schemes; exact producer issuer/subject/repository/scope; replacement of untrusted reserved claims; provider-qualified human ProfileId resolution; and separate read/decision authorization.
+- Nine CiAi notice checks: authenticated run-bound durable receipt; exact retry idempotency; changed-payload conflict; unregistered producer rejection; dispatch/repository/source/run/origin mismatch rejection; credential-bearing retrieval URL rejection; size/expiry rejection; unbound-dispatch rejection; and duplicate JSON property rejection.
+
+These are contract tests against the host integration. They do not constitute a live identity-provider exchange or a network-host acceptance test.
+
+## Remaining implementation gates
+
+1. **HTTP ingress:** provide an ASP.NET endpoint/host composition with bounded request-body handling, explicit producer-scheme authorization, content-type enforcement, stable response semantics, and integration tests through the actual middleware pipeline. No public listener is currently wired.
+2. **Independent provider observation:** collect run and attempt metadata, jobs, and the trusted dispatch marker from the provider using the exact run/attempt. Do not derive this binding from the callback notice.
+3. **Artifact acquisition and verification:** retrieve only from the pre-registered origin under redirect, timeout, byte, and media-type bounds; verify downloaded bytes against the manifest digest; validate the evidence schema and trusted workflow provenance.
+4. **Evidence acceptance:** persist provider observations and artifact-verification outcomes as separate durable records with idempotency, replay, and conflict semantics. A notice receipt alone must remain non-actionable.
+5. **Human approval:** resolve a human through the Profiles mapping, enforce the configured ProfileId/repository/scope policy, and persist a decision receipt bound to the exact candidate and evidence revision.
+6. **Execution lifecycle:** transition the intended Execution task only after all required evidence and approval gates pass. Define restart/replay reconciliation and ambiguous-commit behavior before claiming operational handoff.
+
+## Ownership and dependency pins
+
+- **CiAi** owns workflow/evidence production and its notice/manifest contracts.
+- **FSM_Execution** owns task lifecycle, dispatch mapping, run binding, and receipt-ledger contracts.
+- **Profiles** owns provider-neutral profile identity and external-identity mapping; it does not authenticate or authorize principals.
+- **ServerApp** owns listener configuration, OIDC settings, host allowlists, durable host persistence, authorization, evidence admission, and operational consequences.
+- **StoryBuilder** owns visitor continuity and experience coordination, not technical implementation or status claims.
+
+The current ServerApp CI workflow pins FSM_Execution at `9907f158b6fa38ab7556bbbc373a0b4097ae53c`, Profiles at `dedbaf512fadc62c514863bff7fa308892de7d07`, and CiAi at `37fe7505e4f2e54df7a54926a86d4179f0fbe01e`. These pins are tested as repository source inputs; do not substitute stale PR donor dependencies without an explicit contract comparison.
+
+## Non-claims
+
+No configured production identity provider, public HTTP ingress, production listener, independent provider-job observer, downloaded artifact verification, accepted workflow evidence, human approval queue, complete ADP task transition, distributed ingress lock, or active-role restart recovery is claimed. GitHub Pages is a static visitor experience and is not a ServerApp host.
+
+The stale approval/OIDC donor branches and PR #24 are reference material only. Reconcile individual contracts against the pinned dependencies; do not merge either donor wholesale.
