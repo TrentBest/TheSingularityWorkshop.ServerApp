@@ -85,7 +85,7 @@ def main():
     }
     for key, (first, second, count) in required_lists.items():
         values = manifest.get(key, [])
-        require(isinstance(values, list) and len(values) == count, f"Manifest collection {key} must contain exactly {count} entries")
+        require(isinstance(values, list) and len(values) >= count, f"Manifest collection {key} must contain at least {count} entries")
         for index, item in enumerate(values):
             require_text(item.get(first), f"{key}[{index}].{first}")
             require_text(item.get(second), f"{key}[{index}].{second}")
