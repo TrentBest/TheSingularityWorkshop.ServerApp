@@ -1,5 +1,7 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -12,6 +14,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("OIDC settings require explicit HTTPS authorities, audiences, scopes, and allowlists", SettingsRequireExplicitTrustedConfiguration),
     ("human and producer JWT bearer schemes enforce strict independent validation", RegistersStrictSeparateBearerSchemes),
     ("producer identity requires exact issuer, subject, repository, and scope", ProducerIdentityRequiresExactClaims),
+    ("validated OIDC issuer and subject replace untrusted reserved claims", ValidatedClaimsReplaceTokenSuppliedValues),
     ("human principal resolves through provider-qualified Profiles binding", HumanIdentityResolvesToProfile),
     ("human read and decision policy requires approved ProfileId, repository, and separate scopes", HumanPolicyRequiresAllGates)
 };
@@ -61,6 +64,12 @@ static Task SettingsRequireExplicitTrustedConfiguration()
         ["ServerApp:Authentication:Human:DecideScope"] = "serverapp:approvals:read"
     });
     AssertThrows<InvalidOperationException>(() => ServerAppOidcSettings.FromConfiguration(sharedScope));
+    var sharedScheme = Configuration(new Dictionary<string, string?>
+    {
+        ["ServerApp:Authentication:CiAiProducer:Authority"] = "https://human.example/",
+        ["ServerApp:Authentication:CiAiProducer:Audience"] = "serverapp-human"
+    });
+    AssertThrows<InvalidOperationException>(() => ServerAppOidcSettings.FromConfiguration(sharedScheme));
     return Task.CompletedTask;
 }
 
@@ -141,49 +150,95 @@ static async Task HumanIdentityResolvesToProfile()
     await store.TryAddAsync(new ProfileExternalIdentityBinding(
         secondProfile, new ExternalIdentityReference("https://issuer-b.example/", sharedSubject)));
 
-    var first = Principal(
+    var first = await resolver.ResolveAsync(AuthenticatedContext(Principal(
         ServerAppAuthenticationSchemes.ExternalIssuerClaim, "https://issuer-a.example/",
-        ServerAppAuthenticationSchemes.ExternalSubjectClaim, sharedSubject);
-    var second = Principal(
+        ServerAppAuthenticationSchemes.ExternalSubjectClaim, sharedSubject)));
+    var second = await resolver.ResolveAsync(AuthenticatedContext(Principal(
         ServerAppAuthenticationSchemes.ExternalIssuerClaim, "https://issuer-b.example/",
-        ServerAppAuthenticationSchemes.ExternalSubjectClaim, sharedSubject);
-    var unknown = Principal(
+        ServerAppAuthenticationSchemes.ExternalSubjectClaim, sharedSubject)));
+    var unknown = await resolver.ResolveAsync(AuthenticatedContext(Principal(
         ServerAppAuthenticationSchemes.ExternalIssuerClaim, "https://unknown.example/",
-        ServerAppAuthenticationSchemes.ExternalSubjectClaim, sharedSubject);
-    var anonymous = new ClaimsPrincipal(new ClaimsIdentity());
+        ServerAppAuthenticationSchemes.ExternalSubjectClaim, sharedSubject)));
+    var anonymous = await resolver.ResolveAsync(AuthenticatedContext(new ClaimsPrincipal(new ClaimsIdentity())));
 
-    Assert(await resolver.ResolveAsync(first) == firstProfile, "Issuer A did not resolve to its bound ProfileId.");
-    Assert(await resolver.ResolveAsync(second) == secondProfile, "Issuer B did not resolve to its distinct ProfileId.");
-    Assert(await resolver.ResolveAsync(unknown) is null, "Unknown external identity unexpectedly resolved.");
-    Assert(await resolver.ResolveAsync(anonymous) is null, "Anonymous principal unexpectedly resolved.");
+    Assert(first?.ProfileId == firstProfile, "Issuer A did not resolve to its bound ProfileId.");
+    Assert(second?.ProfileId == secondProfile, "Issuer B did not resolve to its distinct ProfileId.");
+    Assert(unknown is null, "Unknown external identity unexpectedly resolved.");
+    Assert(anonymous is null, "Anonymous principal unexpectedly resolved.");
 }
 
-static Task HumanPolicyRequiresAllGates()
+static async Task HumanPolicyRequiresAllGates()
 {
+    using var directory = new TemporaryDirectory();
+    var store = new FileProfileExternalIdentityBindingStore(directory.Path);
     var settings = ServerAppOidcSettings.FromConfiguration(Configuration());
     var allowedProfile = settings.AllowedApproverProfiles.Single();
-    var principal = Principal(
+    var otherProfile = ProfileId.New();
+    await store.TryAddAsync(new ProfileExternalIdentityBinding(
+        allowedProfile, new ExternalIdentityReference("https://human.example/", "human-subject")));
+    await store.TryAddAsync(new ProfileExternalIdentityBinding(
+        otherProfile, new ExternalIdentityReference("https://human.example/", "other-subject")));
+    var resolver = new ServerAppOidcHumanProfileResolver(store);
+
+    var fullPrincipal = Principal(
         ServerAppAuthenticationSchemes.ExternalIssuerClaim, "https://human.example/",
         ServerAppAuthenticationSchemes.ExternalSubjectClaim, "human-subject",
         "scope", $"{settings.HumanReadScope} {settings.HumanDecideScope}");
-    Assert(ServerAppOidcHumanAuthorizationPolicy.CanRead(allowedProfile, principal, "TrentBest/ServerApp", settings),
+    var identity = await resolver.ResolveAsync(AuthenticatedContext(fullPrincipal));
+    Assert(identity is not null, "Configured human identity did not resolve.");
+    Assert(ServerAppOidcHumanAuthorizationPolicy.CanRead(identity!, "TrentBest/ServerApp", settings),
         "Authorized read principal was rejected.");
-    Assert(ServerAppOidcHumanAuthorizationPolicy.CanDecide(allowedProfile, principal, "TrentBest/ServerApp", settings),
+    Assert(ServerAppOidcHumanAuthorizationPolicy.CanDecide(identity!, "TrentBest/ServerApp", settings),
         "Authorized decision principal was rejected.");
-    Assert(!ServerAppOidcHumanAuthorizationPolicy.CanRead(allowedProfile, principal, "other/repository", settings),
+    Assert(!ServerAppOidcHumanAuthorizationPolicy.CanRead(identity!, "other/repository", settings),
         "Repository outside the allowlist was accepted.");
-    Assert(!ServerAppOidcHumanAuthorizationPolicy.CanDecide(ProfileId.New(), principal, "TrentBest/ServerApp", settings),
+
+    var otherIdentity = await resolver.ResolveAsync(AuthenticatedContext(Principal(
+        ServerAppAuthenticationSchemes.ExternalIssuerClaim, "https://human.example/",
+        ServerAppAuthenticationSchemes.ExternalSubjectClaim, "other-subject",
+        "scope", $"{settings.HumanReadScope} {settings.HumanDecideScope}")));
+    Assert(otherIdentity is not null &&
+           !ServerAppOidcHumanAuthorizationPolicy.CanDecide(otherIdentity, "TrentBest/ServerApp", settings),
         "Profile outside the approver allowlist was accepted.");
 
-    var readOnly = Principal(
+    var readOnly = await resolver.ResolveAsync(AuthenticatedContext(Principal(
         ServerAppAuthenticationSchemes.ExternalIssuerClaim, "https://human.example/",
         ServerAppAuthenticationSchemes.ExternalSubjectClaim, "human-subject",
-        "scope", settings.HumanReadScope);
-    Assert(ServerAppOidcHumanAuthorizationPolicy.CanRead(allowedProfile, readOnly, "TrentBest/ServerApp", settings),
+        "scope", settings.HumanReadScope)));
+    Assert(readOnly is not null &&
+           ServerAppOidcHumanAuthorizationPolicy.CanRead(readOnly, "TrentBest/ServerApp", settings),
         "Read scope was not honored.");
-    Assert(!ServerAppOidcHumanAuthorizationPolicy.CanDecide(allowedProfile, readOnly, "TrentBest/ServerApp", settings),
+    Assert(readOnly is not null &&
+           !ServerAppOidcHumanAuthorizationPolicy.CanDecide(readOnly, "TrentBest/ServerApp", settings),
         "Read-only principal was allowed to decide.");
+}
+
+static Task ValidatedClaimsReplaceTokenSuppliedValues()
+{
+    var identity = new ClaimsIdentity(new[]
+    {
+        new Claim(ServerAppAuthenticationSchemes.ExternalIssuerClaim, "https://attacker.example/"),
+        new Claim(ServerAppAuthenticationSchemes.ExternalSubjectClaim, "attacker-subject"),
+        new Claim("sub", "validated-subject")
+    }, "jwt");
+    ServerAppOidcValidatedClaims.Replace(identity, "https://trusted.example/", "validated-subject");
+    Assert(identity.FindAll(ServerAppAuthenticationSchemes.ExternalIssuerClaim).Count() == 1,
+        "Untrusted issuer claim was not replaced.");
+    Assert(identity.FindFirst(ServerAppAuthenticationSchemes.ExternalIssuerClaim)?.Value == "https://trusted.example/",
+        "Validated issuer was not stamped.");
+    Assert(identity.FindAll(ServerAppAuthenticationSchemes.ExternalSubjectClaim).Count() == 1,
+        "Untrusted subject claim was not replaced.");
+    Assert(identity.FindFirst(ServerAppAuthenticationSchemes.ExternalSubjectClaim)?.Value == "validated-subject",
+        "Validated subject was not stamped.");
     return Task.CompletedTask;
+}
+
+static DefaultHttpContext AuthenticatedContext(ClaimsPrincipal principal)
+{
+    var services = new ServiceCollection();
+    services.AddSingleton<IAuthenticationService>(new ContractAuthenticationService(principal));
+    var context = new DefaultHttpContext { RequestServices = services.BuildServiceProvider() };
+    return context;
 }
 
 static IConfiguration Configuration(Dictionary<string, string?>? overrides = null)
@@ -241,4 +296,24 @@ sealed class TemporaryDirectory : IDisposable
     {
         if (Directory.Exists(Path)) Directory.Delete(Path, recursive: true);
     }
+}
+
+sealed class ContractAuthenticationService(ClaimsPrincipal principal) : IAuthenticationService
+{
+    public Task<AuthenticateResult> AuthenticateAsync(HttpContext context, string? scheme)
+    {
+        if (!string.Equals(scheme, ServerAppAuthenticationSchemes.Human, StringComparison.Ordinal))
+            return Task.FromResult(AuthenticateResult.NoResult());
+        return Task.FromResult(AuthenticateResult.Success(
+            new AuthenticationTicket(principal, ServerAppAuthenticationSchemes.Human)));
+    }
+
+    public Task ChallengeAsync(HttpContext context, string? scheme, AuthenticationProperties? properties) =>
+        Task.CompletedTask;
+    public Task ForbidAsync(HttpContext context, string? scheme, AuthenticationProperties? properties) =>
+        Task.CompletedTask;
+    public Task SignInAsync(HttpContext context, string? scheme, ClaimsPrincipal principal, AuthenticationProperties? properties) =>
+        Task.CompletedTask;
+    public Task SignOutAsync(HttpContext context, string? scheme, AuthenticationProperties? properties) =>
+        Task.CompletedTask;
 }
