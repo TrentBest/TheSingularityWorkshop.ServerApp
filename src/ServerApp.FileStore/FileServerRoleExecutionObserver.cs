@@ -39,6 +39,12 @@ public sealed class FileServerRoleExecutionObserver : IServerRoleExecutionObserv
         _writer = WriteAsync();
     }
 
+    /// <summary>
+    /// Completes when the journal writer stops. A fault indicates that accepted observations
+    /// could not all be persisted; callers that need durability evidence should observe this task.
+    /// </summary>
+    public Task Completion => _writer;
+
     /// <summary>Number of observations rejected because the bounded queue was full or closed.</summary>
     public long DroppedObservationCount => Interlocked.Read(ref _dropped);
 
@@ -51,10 +57,10 @@ public sealed class FileServerRoleExecutionObserver : IServerRoleExecutionObserv
 
     public async ValueTask DisposeAsync()
     {
-        if (Interlocked.Exchange(ref _disposed, 1) != 0)
-            return;
+        if (Interlocked.Exchange(ref _disposed, 1) == 0)
+            _queue.Writer.TryComplete();
 
-        _queue.Writer.TryComplete();
+        // Every disposer observes the same writer completion (including a writer fault).
         await _writer.ConfigureAwait(false);
     }
 
