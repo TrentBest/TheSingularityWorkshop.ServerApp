@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>12.0</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../ServerApp.Authentication/ServerApp.Authentication.csproj" />
+    <ProjectReference Include="../../_deps/FSM_Execution/src/Execution.Workflow/Execution.Workflow.csproj" />
+    <ProjectReference Include="../../_deps/CiAi/src/TheSingularityWorkshop.CiAi/TheSingularityWorkshop.CiAi.csproj" />
+  </ItemGroup>
+</Project>
