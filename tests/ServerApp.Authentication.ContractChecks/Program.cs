@@ -150,7 +150,8 @@ static async Task HumanIdentityResolvesToProfile()
 {
     using var directory = new TemporaryDirectory();
     var store = new FileProfileExternalIdentityBindingStore(directory.Path);
-    var resolver = new ServerAppOidcHumanProfileResolver(store);
+    var settings = ServerAppOidcSettings.FromConfiguration(Configuration());
+    var resolver = new ServerAppOidcHumanProfileResolver(store, settings);
     var firstProfile = ProfileId.New();
     var secondProfile = ProfileId.New();
     var sharedSubject = "same-provider-subject";
@@ -191,7 +192,7 @@ static async Task HumanPolicyRequiresAllGates()
         allowedProfile, new ExternalIdentityReference("https://human.example/", "human-subject")));
     await store.TryAddAsync(new ProfileExternalIdentityBinding(
         otherProfile, new ExternalIdentityReference("https://human.example/", "other-subject")));
-    var resolver = new ServerAppOidcHumanProfileResolver(store);
+    var resolver = new ServerAppOidcHumanProfileResolver(store, settings);
 
     var fullPrincipal = Principal(
         ServerAppAuthenticationSchemes.ExternalIssuerClaim, "https://human.example/",
