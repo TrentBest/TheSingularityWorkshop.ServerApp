@@ -46,6 +46,11 @@ public sealed record ServerAppOidcSettings(
         ArgumentNullException.ThrowIfNull(configuration);
         var human = ReadAuthority(configuration, "ServerApp:Authentication:Human");
         var producer = ReadAuthority(configuration, "ServerApp:Authentication:CiAiProducer");
+        var humanAuthorityKey = new Uri(human.Authority).GetComponents(UriComponents.SchemeAndServer | UriComponents.Path, UriFormat.SafeUnescaped).TrimEnd('/');
+        var producerAuthorityKey = new Uri(producer.Authority).GetComponents(UriComponents.SchemeAndServer | UriComponents.Path, UriFormat.SafeUnescaped).TrimEnd('/');
+        if (string.Equals(humanAuthorityKey, producerAuthorityKey, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(human.Audience, producer.Audience, StringComparison.Ordinal))
+            throw new InvalidOperationException("Human and producer schemes must not share the same authority and audience pair.");
         var humanReadScope = Required(configuration, "ServerApp:Authentication:Human:ReadScope");
         var humanDecideScope = Required(configuration, "ServerApp:Authentication:Human:DecideScope");
         var producerIssuer = Required(configuration, "ServerApp:Authentication:CiAiProducer:Issuer");
@@ -224,8 +229,7 @@ public static class ServerAppOidcAuthenticationExtensions
                     return Task.CompletedTask;
                 }
 
-                identity.AddClaim(new Claim(ServerAppAuthenticationSchemes.ExternalIssuerClaim, issuer));
-                identity.AddClaim(new Claim(ServerAppAuthenticationSchemes.ExternalSubjectClaim, subject));
+                ServerAppOidcValidatedClaims.Replace(identity, issuer, subject);
                 return Task.CompletedTask;
             }
         };
@@ -243,6 +247,23 @@ public interface ICiAiArtifactNoticeAuthenticator
 /// A mapping lookup is not authentication; this class deliberately accepts a principal
 /// only after the JWT bearer scheme has validated it.
 /// </summary>
+public sealed class ServerAppOidcHumanIdentity
+{
+    internal ServerAppOidcHumanIdentity(ProfileId profileId, ClaimsPrincipal principal)
+    {
+        if (profileId == default) throw new ArgumentException("A resolved ProfileId must be initialized.", nameof(profileId));
+        ProfileId = profileId;
+        Principal = principal ?? throw new ArgumentNullException(nameof(principal));
+    }
+
+    public ProfileId ProfileId { get; }
+    public ClaimsPrincipal Principal { get; }
+}
+
+/// <summary>
+/// Resolves a human only by authenticating the dedicated human bearer scheme and then
+/// looking up its validated issuer/subject pair. Callers cannot supply an arbitrary ProfileId.
+/// </summary>
 public sealed class ServerAppOidcHumanProfileResolver
 {
     private readonly IProfileExternalIdentityBindingStore _identityBindings;
@@ -250,22 +271,27 @@ public sealed class ServerAppOidcHumanProfileResolver
     public ServerAppOidcHumanProfileResolver(IProfileExternalIdentityBindingStore identityBindings) =>
         _identityBindings = identityBindings ?? throw new ArgumentNullException(nameof(identityBindings));
 
-    public async ValueTask<ProfileId?> ResolveAsync(
-        ClaimsPrincipal principal,
+    public async ValueTask<ServerAppOidcHumanIdentity?> ResolveAsync(
+        HttpContext context,
         CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(principal);
-        if (principal.Identity?.IsAuthenticated != true)
+        ArgumentNullException.ThrowIfNull(context);
+        cancellationToken.ThrowIfCancellationRequested();
+        var authentication = await context.AuthenticateAsync(ServerAppAuthenticationSchemes.Human)
+            .ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!authentication.Succeeded || authentication.Principal?.Identity?.IsAuthenticated != true ||
+            !string.Equals(authentication.Ticket?.AuthenticationScheme, ServerAppAuthenticationSchemes.Human, StringComparison.Ordinal))
             return null;
 
-        var issuer = principal.FindFirst(ServerAppAuthenticationSchemes.ExternalIssuerClaim)?.Value;
-        var subject = principal.FindFirst(ServerAppAuthenticationSchemes.ExternalSubjectClaim)?.Value;
+        var issuer = authentication.Principal.FindFirst(ServerAppAuthenticationSchemes.ExternalIssuerClaim)?.Value;
+        var subject = authentication.Principal.FindFirst(ServerAppAuthenticationSchemes.ExternalSubjectClaim)?.Value;
         if (string.IsNullOrWhiteSpace(issuer) || string.IsNullOrWhiteSpace(subject))
             return null;
 
         var binding = await _identityBindings.FindByExternalIdentityAsync(
             new ExternalIdentityReference(issuer, subject), cancellationToken).ConfigureAwait(false);
-        return binding?.ProfileId;
+        return binding is null ? null : new ServerAppOidcHumanIdentity(binding.ProfileId, authentication.Principal);
     }
 }
 
@@ -330,29 +356,47 @@ public sealed class ServerAppOidcCiAiArtifactNoticeAuthenticator : ICiAiArtifact
 public static class ServerAppOidcHumanAuthorizationPolicy
 {
     public static bool CanRead(
-        ProfileId profileId,
-        ClaimsPrincipal principal,
+        ServerAppOidcHumanIdentity identity,
         string repository,
         ServerAppOidcSettings settings) =>
-        IsAllowed(profileId, principal, repository, settings) &&
-        ServerAppOidcCiAiArtifactNoticeAuthenticator.HasScope(principal, settings.HumanReadScope);
+        IsAllowed(identity, repository, settings) &&
+        ServerAppOidcCiAiArtifactNoticeAuthenticator.HasScope(identity.Principal, settings.HumanReadScope);
 
     public static bool CanDecide(
-        ProfileId profileId,
-        ClaimsPrincipal principal,
+        ServerAppOidcHumanIdentity identity,
         string repository,
         ServerAppOidcSettings settings) =>
-        IsAllowed(profileId, principal, repository, settings) &&
-        ServerAppOidcCiAiArtifactNoticeAuthenticator.HasScope(principal, settings.HumanDecideScope);
+        IsAllowed(identity, repository, settings) &&
+        ServerAppOidcCiAiArtifactNoticeAuthenticator.HasScope(identity.Principal, settings.HumanDecideScope);
 
     private static bool IsAllowed(
-        ProfileId profileId,
-        ClaimsPrincipal principal,
+        ServerAppOidcHumanIdentity identity,
         string repository,
         ServerAppOidcSettings settings) =>
-        profileId != default &&
-        principal.Identity?.IsAuthenticated == true &&
-        settings.AllowedApproverProfiles.Contains(profileId) &&
+        identity is not null &&
+        identity.ProfileId != default &&
+        identity.Principal.Identity?.IsAuthenticated == true &&
+        settings.AllowedApproverProfiles.Contains(identity.ProfileId) &&
         ServerAppOidcSettings.IsCanonicalRepository(repository) &&
         settings.AllowedRepositories.Contains(repository);
+}
+
+
+internal static class ServerAppOidcValidatedClaims
+{
+    internal static void Replace(ClaimsIdentity identity, string issuer, string subject)
+    {
+        ArgumentNullException.ThrowIfNull(identity);
+        if (string.IsNullOrWhiteSpace(issuer) || issuer.Length > 2048 || issuer.Any(char.IsControl))
+            throw new ArgumentException("Validated issuer is missing or outside its bounds.", nameof(issuer));
+        if (string.IsNullOrWhiteSpace(subject) || subject.Length > 512 || subject.Any(char.IsControl))
+            throw new ArgumentException("Validated subject is missing or outside its bounds.", nameof(subject));
+
+        foreach (var claim in identity.FindAll(ServerAppAuthenticationSchemes.ExternalIssuerClaim).ToArray())
+            identity.RemoveClaim(claim);
+        foreach (var claim in identity.FindAll(ServerAppAuthenticationSchemes.ExternalSubjectClaim).ToArray())
+            identity.RemoveClaim(claim);
+        identity.AddClaim(new Claim(ServerAppAuthenticationSchemes.ExternalIssuerClaim, issuer));
+        identity.AddClaim(new Claim(ServerAppAuthenticationSchemes.ExternalSubjectClaim, subject));
+    }
 }
