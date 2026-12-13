@@ -13,6 +13,7 @@ var checks = new (string Name, Func<Task> Run)[]
     ("file journal compacts to a checkpoint and reopens", CompactsCheckpoint),
     ("file journal rejects unknown schema metadata", RejectsUnknownSchema),
     ("execution observation journal drains and recovers accepted observations", RecoversExecutionObservations),
+    ("execution observation journal exposes writer completion and shares concurrent disposal", SharesConcurrentDisposal),
     ("execution observation journal repairs an incomplete trailing record", RepairsObservationTail)
 };
 
@@ -52,6 +53,26 @@ static async Task RecoversExecutionObservations()
     Assert(records.Length == 2 && records[0].RunId == runId && records[1].Sequence == 2 &&
            records[1].RuntimeId == 42,
         "Accepted observations did not survive observer disposal and journal reopen.");
+}
+
+static async Task SharesConcurrentDisposal()
+{
+    using var directory = new TemporaryDirectory();
+    var path = Path.Combine(directory.Path, "execution-observations.jsonl");
+    var observer = new FileServerRoleExecutionObserver(path);
+    var runId = Guid.NewGuid();
+    for (var sequence = 1; sequence <= 128; sequence++)
+        observer.OnObservation(new ServerRoleExecutionObservation(
+            runId, sequence, "workflow", "accepted", DateTimeOffset.UtcNow));
+
+    var firstDisposal = observer.DisposeAsync().AsTask();
+    var secondDisposal = observer.DisposeAsync().AsTask();
+    await Task.WhenAll(firstDisposal, secondDisposal);
+    await observer.Completion;
+
+    var records = await File.ReadAllLinesAsync(path);
+    Assert(records.Length == 128,
+        "Concurrent disposal did not wait for every accepted observation to reach the journal.");
 }
 
 static async Task RepairsObservationTail()
