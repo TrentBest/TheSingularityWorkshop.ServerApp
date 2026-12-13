@@ -111,8 +111,16 @@ public sealed class ServerAppCiAiArtifactNoticeReceiver
         }
 
         var senderIdentity = await _authenticator.AuthenticateSenderAsync(cancellationToken).ConfigureAwait(false);
-        var normalizedNotice = CiAiArtifactReadyNotice.FromUtf8Bytes(
-            senderIdentity, notice.NoticeId, notice.Manifest.IdempotencyKey, exactBody.Span).Validate();
+        CiAiArtifactReadyNotice normalizedNotice;
+        try
+        {
+            normalizedNotice = CiAiArtifactReadyNotice.FromUtf8Bytes(
+                senderIdentity, notice.NoticeId, notice.Manifest.IdempotencyKey, exactBody.Span).Validate();
+        }
+        catch (ArgumentException exception)
+        {
+            throw new InvalidDataException("CiAi notice body failed exact UTF-8 and duplicate-property validation.", exception);
+        }
         var acceptedAt = _timeProvider.GetUtcNow();
         var snapshot = _mappings.GetActionable(notice.Manifest.RequestId, acceptedAt);
         var mapping = snapshot.Mapping;
