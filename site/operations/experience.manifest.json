@@ -70,8 +70,8 @@
   },
   "evidence": {
     "latestDocumentationCheckpoint": {
-      "commit": "4087c30deb83438d5a7bd02ff39865a0b319f3b7",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49150188788",
+      "commit": "0ce290f89893962f148e9556c81a6bc96cf4a39f",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49179953842",
       "status": "passed"
     },
     "implementationEvidence": {
@@ -201,6 +201,16 @@
         "producer-only-notice-endpoint-and-authorization-middleware",
         "numeric-loopback-only-listener-and-distinct-absolute-journal-path-validation"
       ]
+    },
+    "profileIdentityPathValidation": {
+      "commit": "47ec79f0288c030e2ed4e6f08fa6d045fb499c9a",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49179794423",
+      "status": "passed",
+      "claims": [
+        "Profiles identity-binding directory must be an absolute host-owned path",
+        "relative identity-binding paths rejected before path resolution",
+        "regression contract check for relative-path rejection"
+      ]
     }
   },
   "guardrails": [
@@ -215,17 +225,17 @@
   ],
   "snapshot": {
     "date": "2026-12-13",
-    "sourceRevision": "4087c30deb83438d5a7bd02ff39865a0b319f3b7",
-    "label": "Development evidence snapshot · loopback host composition"
+    "sourceRevision": "0ce290f89893962f148e9556c81a6bc96cf4a39f",
+    "label": "Development evidence snapshot · loopback host and absolute identity-journal path"
   },
   "statusCards": [
     {
       "title": "Latest verified baseline · development",
-      "value": "Exact-head CI #1293 passed",
-      "detail": "Full solution integrations plus executable loopback host, JWT scheme composition, Profiles identity binding, durable CiAi journals, and twelve notice/host configuration contracts",
+      "value": "Exact-head CI #1318 passed",
+      "detail": "Full solution integrations, loopback host composition, producer middleware, durable journals, and host-authentication contracts; absolute Profiles identity-journal path hardening included in the tested source history.",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49150188788"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49179953842"
     },
     {
       "title": "Permanent branch policy",
