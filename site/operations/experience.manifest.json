@@ -70,8 +70,8 @@
   },
   "evidence": {
     "latestDocumentationCheckpoint": {
-      "commit": "8685dfbe38ff0bdd9845281ea01ded8f0dbc2135",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49143319930",
+      "commit": "69e3e30ebfd1fe13291775d294388a5043e4ab98",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49143501523",
       "status": "passed"
     },
     "implementationEvidence": {
@@ -150,6 +150,20 @@
         "tamper-and-incomplete-tail-fail-closed",
         "authentication-and-authorization-remain-host-owned"
       ]
+    },
+    "hostAuthenticationAndCiAiNoticeReceipt": {
+      "commit": "69e3e30ebfd1fe13291775d294388a5043e4ab98",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49143501523",
+      "status": "passed",
+      "claims": [
+        "separate-human-and-producer-oidc-bearer-schemes",
+        "validated-issuer-subject-and-repository-scope",
+        "profiles-backed-human-identity-resolution",
+        "dispatch-and-exact-run-attempt-bound-notice",
+        "durable-exact-body-pending-verification-receipt",
+        "idempotent-retry-and-conflict-rejection",
+        "bounded-metadata-and-credential-url-rejection"
+      ]
     }
   },
   "guardrails": [
@@ -158,21 +172,22 @@
     "No public listener, authenticated operations endpoint, or live fleet telemetry is claimed.",
     "Merge, release, publication, deployment, privileged dispatch, and branch deletion remain human-authorized.",
     "External identity persistence maps a provider-qualified issuer/subject to ProfileId; it does not authenticate or authorize the principal.",
-    "The identity journal hash chain is unkeyed integrity evidence, not protection against a privileged actor who can rewrite the whole file."
+    "The identity journal hash chain is unkeyed integrity evidence, not protection against a privileged actor who can rewrite the whole file.",
+    "OIDC host policy and CiAi notice-receipt contracts are CI-verified; no HTTP endpoint, configured production identity provider, or live host is included."
   ],
   "snapshot": {
     "date": "2026-12-13",
-    "sourceRevision": "8685dfbe38ff0bdd9845281ea01ded8f0dbc2135",
+    "sourceRevision": "69e3e30ebfd1fe13291775d294388a5043e4ab98",
     "label": "Development evidence snapshot"
   },
   "statusCards": [
     {
       "title": "Latest verified baseline · development",
-      "value": "Exact-head CI #1187 passed",
-      "detail": "Full solution, Core, Economy, DataWarehouse, Profiles-backed FileStore identity and observation durability, and Execution-host contract suites",
+      "value": "Exact-head CI #1235 passed",
+      "detail": "Full solution plus host OIDC policy, Profiles-backed human identity resolution, CiAi exact-run durable notice receipt, and existing Core / FileStore / Execution-host contracts",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49143212148"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49143501523"
     },
     {
       "title": "Permanent branch policy",
@@ -185,7 +200,7 @@
     {
       "title": "External host / listener",
       "value": "Not live",
-      "detail": "No public authenticated host or production listener claimed",
+      "detail": "No public HTTP endpoint, configured production identity provider, or production ServerApp listener",
       "state": "warn",
       "tone": "rose"
     },
@@ -228,12 +243,36 @@
       "state": "good",
       "tone": "mint",
       "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49143212148"
+    },
+    {
+      "title": "Human + producer OIDC policy",
+      "value": "CI verified · host primitive",
+      "detail": "Separate bearer schemes; explicit issuer, audience, scopes, repository and ProfileId allowlists; validated issuer/subject claims.",
+      "state": "good",
+      "tone": "mint",
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49143501523"
+    },
+    {
+      "title": "CiAi artifact notice receipt",
+      "value": "CI verified · pending verification",
+      "detail": "Authenticated producer; persisted dispatch and exact run/attempt binding; exact-body durable receipt; idempotent retry. Not artifact acceptance.",
+      "state": "good",
+      "tone": "mint",
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49143501523"
+    },
+    {
+      "title": "ADP evidence-to-task handoff",
+      "value": "Incomplete · gates remain",
+      "detail": "No public HTTP ingress, independent provider-job observation, downloaded artifact digest verification, human approval, or Execution task transition.",
+      "state": "warn",
+      "tone": "amber",
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/blob/development/docs/CIAI_HOST_INTEGRATION.md"
     }
   ],
   "topology": [
     {
       "title": "01 · CiAi",
-      "detail": "Evidence intake"
+      "detail": "Authenticated notice receipt boundary"
     },
     {
       "title": "02 · EXECUTION",
@@ -261,7 +300,7 @@
     },
     {
       "title": "08 · PROFILES",
-      "detail": "External identity mapping"
+      "detail": "Identity binding + host resolver"
     }
   ],
   "workFlow": [
@@ -322,6 +361,22 @@
     {
       "label": "Profiles identity binding store · restart, tombstones, concurrent insert, issuer scoping, tamper and torn-tail checks",
       "state": "verified"
+    },
+    {
+      "label": "Human / producer OIDC scheme policy and validated identity claims · exact-head CI #1235",
+      "state": "verified"
+    },
+    {
+      "label": "CiAi notice receipt · dispatch/run binding, exact-body idempotency, rejection contracts · CI #1235",
+      "state": "verified"
+    },
+    {
+      "label": "HTTP ingress + independent provider run/job observation + downloaded artifact digest acceptance",
+      "state": "pending"
+    },
+    {
+      "label": "Human approval receipt + Execution task transition + restart/replay reconciliation",
+      "state": "pending"
     }
   ],
   "authority": {
@@ -354,6 +409,10 @@
     {
       "title": "Identity Store Contract ↗",
       "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/blob/development/docs/EXTERNAL_IDENTITY_BINDING_STORE.md"
+    },
+    {
+      "title": "CiAi Host Boundary ↗",
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/blob/development/docs/CIAI_HOST_INTEGRATION.md"
     }
   ]
 }
