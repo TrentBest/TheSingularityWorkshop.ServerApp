@@ -346,7 +346,7 @@ public sealed class ServerAppOidcCiAiArtifactNoticeAuthenticator : ICiAiArtifact
         return ResolveSenderIdentity(authentication.Principal, _settings);
     }
 
-    public static string ResolveSenderIdentity(ClaimsPrincipal principal, ServerAppOidcSettings settings)
+    internal static string ResolveSenderIdentity(ClaimsPrincipal principal, ServerAppOidcSettings settings)
     {
         ArgumentNullException.ThrowIfNull(principal);
         ArgumentNullException.ThrowIfNull(settings);
