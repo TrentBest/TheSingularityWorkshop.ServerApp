@@ -71,7 +71,8 @@ static async Task HttpEndpointEnforcesBoundary()
         context.Request.ContentType = contentType;
         context.Request.Body = new MemoryStream(body);
         context.Response.Body = new MemoryStream();
-        var requestDelegate = endpoint.RequestDelegate;
+        var requestDelegate = endpoint.RequestDelegate
+            ?? throw new InvalidOperationException("Mapped HTTP endpoint did not expose a request delegate.");
         await requestDelegate(context);
         context.Response.Body.Position = 0;
         using var reader = new StreamReader(context.Response.Body);
