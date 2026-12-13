@@ -116,7 +116,7 @@ internal static class ProfileExternalIdentityBindingStoreContractChecks
         Assert(await store.TryAddAsync(new ProfileExternalIdentityBinding(ProfileId.New(), external)),
             "The initial identity binding could not be created.");
         var journal = Path.Combine(directory.Path, "profile-external-identities.jsonl");
-        await File.AppendAllTextAsync(journal, "{\\"schemaVersion\\":");
+        await File.AppendAllTextAsync(journal, "{\"schemaVersion\":");
 
         await AssertThrows<InvalidDataException>(
             () => store.FindByExternalIdentityAsync(external).AsTask(),
