@@ -6,6 +6,7 @@ on:
     paths:
       - "site/**"
       - "tests/pages-browser-smoke.mjs"
+      - "tests/validate-pages-manifest.py"
       - ".github/workflows/pages.yml"
   pull_request:
     branches: [development]
