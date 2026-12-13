@@ -1,3 +1,13 @@
+## Current checkpoint — 2026-12-12 (manifest validation, evidence refresh, StoryBuilder handoff)
+
+- **Authoritative source:** [`1d28825e`](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/commit/1d28825e0133840f2affb3b7d0c54bd1932d5fcf) is the current source checkpoint. Exact-head ServerApp CI [#1156](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49079691438) passed full solution builds and Core, Economy, DataWarehouse, FileStore durability, and Execution-host contract checks.
+- **Operations Control Room:** Pages artifact [#69](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49079691544) passed the additive manifest validator, Jazz Hands stamping, Chromium browser acceptance, and static artifact upload. Deployment was skipped. The validator checks schema, identity, static-only capability declarations, evidence SHA/HTTPS provenance, local navigation targets, and minimum collection sizes while allowing new cards/checks.
+- **Journal correction:** [`d1959483`](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/commit/d1959483df7f661c6bd253d9b43da9815f30982e) replaces the malformed escaped newline character literal with a named `LineFeed` byte constant. The exact-head CI above passed all FileStore and host checks.
+- **StoryBuilder handoff:** roster commit [`efe319d0`](https://github.com/TrentBest/StoryBuilder/commit/efe319d03fb9caf3ab01c0f60b4dfafa482b37ed) now records ServerApp's exact source, CI, Pages, static/live boundaries, and the bounded JSONL observation journal. StoryBuilder .NET and Pages/CiAi validation were queued at checkpoint time; refresh this note when those runs complete.
+- **Boundaries:** Pages remains a static client, not a ServerApp process. No public listener, authenticated remote operations, live fleet telemetry, operational ADP handoff, active-role restart reconciliation, or production deployment is established. Sith Policy [#978](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49079691439) remains fail-closed because seven refs exist; no branch deletion or release action was taken.
+
+---
+
 ## Current checkpoint — 2026-12-12 (Pages manifest validation + journal line-feed correction)
 
 - **Pages contract:** added `tests/validate-pages-manifest.py` and wired it into the Operations Control Room Pages workflow. It validates the supported schema, repository identity, static-only runtime declarations, five-beat opening, expected manifest collections, evidence commit SHAs and HTTPS links, and local navigation destinations against the actual `site/` artifact. The validator is included in Pages path filters.
