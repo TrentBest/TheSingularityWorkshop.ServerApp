@@ -1,3 +1,13 @@
+## Current checkpoint — 2026-12-12 (Pages manifest validation + journal line-feed correction)
+
+- **Pages contract:** added `tests/validate-pages-manifest.py` and wired it into the Operations Control Room Pages workflow. It validates the supported schema, repository identity, static-only runtime declarations, five-beat opening, expected manifest collections, evidence commit SHAs and HTTPS links, and local navigation destinations against the actual `site/` artifact. The validator is included in Pages path filters.
+- **Pages evidence:** artifact/browser acceptance [#49078742936](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49078742936) passed manifest validation, Jazz Hands stamping, Chromium browser acceptance, and static artifact upload. Deployment was skipped.
+- **Journal compile correction:** `FileServerRoleExecutionObserver` now names the JSONL line-feed byte explicitly rather than relying on an escaped character literal. This avoids the malformed multi-character literal that caused the preceding build attempt to fail.
+- **Exact-head verification:** ServerApp CI [#49078994509](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49078994509) passed all solution builds and Core, Economy, DataWarehouse, file-store durability, and Execution-host contract checks at [`d1959483`](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/commit/d1959483df7f661c6bd253d9b43da9815f30982e).
+- **Boundary:** Pages validation proves the static artifact and its declared evidence/route structure. It does not establish a live ServerApp listener, authenticated remote operations, live fleet telemetry, active-role restart recovery, or production hosting. The shared StoryBuilder/CiAi manifest contract remains a separate cross-repository increment. Sith Policy remains fail-closed with seven refs; owner-led reconciliation is required.
+
+---
+
 ## Current checkpoint — 2026-12-12 (stable completion observation)
 
 - **Implementation:** [68ca3a87](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/commit/68ca3a877640ba47cd08305f15ae83113a69c84e) captures an optional hosted component's natural-completion Task once during startup, observes a faulted task, and stores the task on the active component record. Completion queries reuse that stable reference rather than re-reading a component-controlled property.
