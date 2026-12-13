@@ -214,7 +214,8 @@ public static class ServerAppOidcAuthenticationExtensions
             OnTokenValidated = context =>
             {
                 var issuer = context.SecurityToken?.Issuer;
-                var subject = context.Principal?.FindFirst("sub")?.Value;
+                var subjectClaims = context.Principal?.FindAll("sub").ToArray() ?? [];
+                var subject = subjectClaims.Length == 1 ? subjectClaims[0].Value : null;
                 if (string.IsNullOrWhiteSpace(issuer) || string.IsNullOrWhiteSpace(subject) ||
                     issuer.Length > 2048 || subject.Length > 512 ||
                     issuer.Any(char.IsControl) || subject.Any(char.IsControl))
@@ -320,7 +321,8 @@ public sealed class ServerAppOidcCiAiArtifactNoticeAuthenticator : ICiAiArtifact
         var authentication = await context.AuthenticateAsync(ServerAppAuthenticationSchemes.CiAiProducer)
             .ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
-        if (!authentication.Succeeded || authentication.Principal is null)
+        if (!authentication.Succeeded || authentication.Principal is null ||
+            !string.Equals(authentication.Ticket?.AuthenticationScheme, ServerAppAuthenticationSchemes.CiAiProducer, StringComparison.Ordinal))
             throw new UnauthorizedAccessException("CiAi producer OIDC authentication failed.");
         return ResolveSenderIdentity(authentication.Principal, _settings);
     }
@@ -334,7 +336,8 @@ public sealed class ServerAppOidcCiAiArtifactNoticeAuthenticator : ICiAiArtifact
 
         var issuer = principal.FindFirst(ServerAppAuthenticationSchemes.ExternalIssuerClaim)?.Value;
         var subject = principal.FindFirst(ServerAppAuthenticationSchemes.ExternalSubjectClaim)?.Value;
-        var repository = principal.FindFirst(settings.ProducerRepositoryClaim)?.Value;
+        var repositoryClaims = principal.FindAll(settings.ProducerRepositoryClaim).ToArray();
+        var repository = repositoryClaims.Length == 1 ? repositoryClaims[0].Value : null;
         if (!string.Equals(issuer, settings.ProducerIssuer, StringComparison.Ordinal) ||
             !string.Equals(subject, settings.ProducerSubject, StringComparison.Ordinal) ||
             !string.Equals(repository, settings.ProducerRepository, StringComparison.OrdinalIgnoreCase) ||
