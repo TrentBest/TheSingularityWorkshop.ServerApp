@@ -64,6 +64,13 @@ static Task SettingsRequireExplicitTrustedConfiguration()
         ["ServerApp:Authentication:Human:DecideScope"] = "serverapp:approvals:read"
     });
     AssertThrows<InvalidOperationException>(() => ServerAppOidcSettings.FromConfiguration(sharedScope));
+
+    var relativeIdentityDirectory = Configuration(new Dictionary<string, string?>
+    {
+        ["ServerApp:Storage:ProfileIdentityBindingsDirectory"] = "relative/profile-bindings"
+    });
+    AssertThrows<InvalidOperationException>(() =>
+        ServerAppOidcSettings.FromConfiguration(relativeIdentityDirectory));
     var sharedScheme = Configuration(new Dictionary<string, string?>
     {
         ["ServerApp:Authentication:CiAiProducer:Authority"] = "https://human.example/",
