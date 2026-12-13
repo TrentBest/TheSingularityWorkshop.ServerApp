@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using ServerApp.Authentication;
 using TheSingularityWorkshop.CiAi;
 using TheSingularityWorkshop.Execution;
 
