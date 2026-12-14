@@ -9,7 +9,7 @@
 - [README](README.md) — project orientation and current maturity.
 - [Architecture](docs/ARCHITECTURE.md) — system boundaries, server-role taxonomy, manifest-driven provisioning, and proof sequence.
 - [Deterministic Simulation Message Fabric](docs/SIMULATION_MESSAGE_FABRIC.md) — in-process message ordering, expiry, duplicate handling, failure isolation, evidence, and limits.
-- [Execution Integration Boundary](docs/EXECUTION_INTEGRATION.md) — the Execution → FSM_COS → role-adapter workflow, pinned source dependencies, and proof boundaries.
+- [Repository LLM Lifecycle Journal](docs/REPOSITORY_LLM_LIFECYCLE_JOURNAL.md) — durable expected-response identity, interprocess locking, exact admission, replay, and limits.\n- [Execution Integration Boundary](docs/EXECUTION_INTEGRATION.md) — the Execution → FSM_COS → role-adapter workflow, pinned source dependencies, and proof boundaries.
 - [Hosted Bot-Build Registry Role](docs/HOSTED_BOT_BUILD_REGISTRY_ROLE.md) — host-owned factory registration, durable registry startup, bounded work, health/readiness, drain/stop, and restart semantics.
 - [Competitive Ladder Composition](docs/COMPETITIVE_LADDER_COMPOSITION.md) — proposed boundaries, ownership, trust model, match-format progression, and evidence gates.
 - [Founding Fleet Notes](docs/SERVER_FLEET_MODEL.md) — product vision captured 2026-11-01, including landing experiences, service roles, authentication flow, elastic Experience compute, and Renderer.

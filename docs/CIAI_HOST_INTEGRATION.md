@@ -17,6 +17,18 @@ The executable HTTP host remains loopback-only. The separate `ServerApp.Executio
 - **Receipt is durable but deliberately provisional.** The receiver stores the exact notice body in the Execution JSONL receipt ledger and returns `pending-independent-verification`. Exact retries return the original receipt; changed payloads conflict. The receipt does not mean artifact bytes were downloaded, provider jobs were independently observed, evidence was accepted, or a task changed state.
 - **A separate Execution provisioning path is already implemented.** `ServerApp.ExecutionHost.ExecutionComposedProvisioningHost` submits a host-authored Execution workflow that validates a server-role manifest, composes an approved runtime through `ServerRoleRuntimeComposer` / FSM_COS, and activates only a host-registered role adapter. Its source also exposes role health, bounded-work admission snapshots, and explicit drain/stop lifecycle seams. This is a distinct in-process provisioning path: its operation/role state is held in host memory, and it does not consume the CiAi evidence receipt, independently verify a candidate workflow, or gate a task transition on accepted CiAi evidence and human approval. Do not describe this existing role-provisioning workflow as the missing CiAi evidence-to-Execution handoff.
 
+## Repository LLM response lifecycle journal
+
+`ServerApp.ExecutionHost.JsonlRepositoryLlmLifecycleJournal` is a separate host-owned persistence primitive for the repository-scoped LLM interaction lifecycle. It is not the CiAi artifact-notice receipt ledger and does not itself consume provider responses.
+
+- State transitions are explicit: Dormant → Developing → AwaitingResponse → ProcessingResponse, with host-owned timeout/cancellation disposition and completion back to a permitted state.
+- The host durably appends the exact expected response identity before it may send an outbound prompt. Admission requires the persisted repository, request, task, candidate SHA, turn, response schema, validity window, and a unique response ID to match.
+- Each operation takes an exclusive sidecar file lock and reloads the journal before reading or transitioning. Accepted records are flushed to disk before success is returned. The lock acquisition bound is ten seconds.
+- Replay validates revision continuity, allowed transitions, unique request identities, and record shape. An incomplete trailing JSONL record fails closed; the journal does not silently repair or discard it.
+- Exact-head CI [run 49225567093](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49225567093) passed independent-process contract checks for competing transitions, restart replay and illegal-transition rejection, lock-holder termination/reacquisition, and lock-timeout immutability.
+
+The primitive assumes one host filesystem with working exclusive file-handle semantics. It is not a multi-host consensus lock, provider listener/poller, response queue consumer, automatic timeout scheduler, approval authority, artifact verifier, or Execution task transition. Those integrations remain separate and incomplete. See [Repository LLM Lifecycle Journal](REPOSITORY_LLM_LIFECYCLE_JOURNAL.md) for the full contract and limitations.
+
 ## CI contract coverage
 
 The host authentication and notice-receipt contracts passed exact-head CI [#1235](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49143501523). The mapped producer-only HTTP route and its direct handler/authorization-metadata contract then passed exact-head CI [#1251](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49147786807). The combined checks cover:
