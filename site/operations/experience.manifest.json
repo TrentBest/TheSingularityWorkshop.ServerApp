@@ -107,26 +107,25 @@
       ]
     },
     "pagesManifestValidation": {
-      "commit": "ffa5910b20c70bec0818f367f8013cacce0c4012",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49209368137",
+      "commit": "1966b93da33ea06b93f12b7ee1430cea645e97c6",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49211097529",
       "status": "passed",
-      "claims": [
-        "versioned-manifest-validation",
-        "provenance-stamping",
-        "Jazz Hands stamping",
-        "Chromium browser acceptance",
-        "static Pages artifact upload; deployment skipped"
-      ],
       "claims": [
         "versioned-manifest-validation",
         "static-vs-live-capability-guard",
         "evidence-commit-and-https-validation",
         "local-navigation-target-validation",
         "additive-manifest-collection-validation",
-        "seven-status-cards-nine-evidence-gates",
-        "browser-acceptance",
-        "static-artifact-upload"
-      ]
+        "provenance-stamping",
+        "Jazz Hands stamping",
+        "Chromium browser acceptance",
+        "static-artifact-upload; deployment skipped"
+      ],
+      "artifact": {
+        "id": 16717041376,
+        "sizeBytes": 29081,
+        "sha256": "404778c04fbf3351eddeb153b9af79f563fb8074b4a26420378dfa36001f2987"
+      }
     },
     "executionObservationJournal": {
       "commit": "f4ec2afafbf0cacc27daa848c2457155ac020fe7",
@@ -233,8 +232,8 @@
   ],
   "snapshot": {
     "date": "2026-12-14",
-    "sourceRevision": "ffa5910b20c70bec0818f367f8013cacce0c4012",
-    "label": "Development evidence snapshot · CiAi host boundary documentation, exact-head CI #1344, Pages artifact #96"
+    "sourceRevision": "1966b93da33ea06b93f12b7ee1430cea645e97c6",
+    "label": "Development evidence snapshot · manifest revision, Pages artifact #97; CI #1345 pending"
   },
   "statusCards": [
     {
