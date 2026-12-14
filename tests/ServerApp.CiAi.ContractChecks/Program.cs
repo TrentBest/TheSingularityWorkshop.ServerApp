@@ -22,6 +22,7 @@ using TheSingularityWorkshop.Execution;
 
 var tests = new (string Name, Func<Task> Run)[]
 {
+    ("CiAi workflow-evidence notice capability is the canonical V1 contract", NoticeCapabilityIsV1),
     ("host configuration requires loopback binding and distinct durable journals", HostConfigurationIsLoopbackOnly),
     ("HTTP endpoint enforces producer authorization metadata and bounded receipt statuses", HttpEndpointEnforcesBoundary),
     ("full authentication and authorization middleware protects durable producer ingress", HttpEndpointEnforcesMiddlewarePipeline),
@@ -58,6 +59,18 @@ if (failures.Count > 0)
 else
 {
     Console.WriteLine($"All {tests.Length} CiAi notice contract checks passed.");
+}
+
+
+static Task NoticeCapabilityIsV1()
+{
+    Assert(CiWorkflowEvidenceExecutionNoticeEnqueuer.CapabilityId == "ciai.workflow-evidence",
+        "ServerApp is not bound to the canonical CiAi workflow-evidence capability.");
+    Assert(CiWorkflowEvidenceExecutionNoticeEnqueuer.CapabilityVersion == "1",
+        "ServerApp is not bound to the canonical V1 workflow-evidence notice contract.");
+    Assert(CiWorkflowEvidenceExecutionNoticeEnqueuer.MediaType == "application/json",
+        "ServerApp is not bound to the canonical workflow-evidence JSON media type.");
+    return Task.CompletedTask;
 }
 
 static Task HostConfigurationIsLoopbackOnly()

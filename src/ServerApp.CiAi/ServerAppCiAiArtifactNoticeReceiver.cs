@@ -163,7 +163,7 @@ public sealed class ServerAppCiAiArtifactNoticeReceiver
         if (!string.Equals(manifest.CapabilityId, CiWorkflowEvidenceExecutionNoticeEnqueuer.CapabilityId, StringComparison.Ordinal) ||
             !string.Equals(manifest.CapabilityVersion, CiWorkflowEvidenceExecutionNoticeEnqueuer.CapabilityVersion, StringComparison.Ordinal) ||
             !string.Equals(manifest.MediaType, CiWorkflowEvidenceExecutionNoticeEnqueuer.MediaType, StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException("CiAi artifact notice does not identify the registered workflow-evidence v2 capability.");
+            throw new InvalidDataException("CiAi artifact notice does not identify the registered workflow-evidence v1 capability.");
         if (!string.Equals(manifest.ClientIdentity, _options.ReceiverIdentity, StringComparison.Ordinal) ||
             !string.Equals(notice.RecipientIdentity, _options.ReceiverIdentity, StringComparison.Ordinal))
             throw new UnauthorizedAccessException("CiAi artifact is not addressed to this registered ServerApp receiver.");
