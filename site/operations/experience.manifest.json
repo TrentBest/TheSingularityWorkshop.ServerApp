@@ -70,14 +70,14 @@
   },
   "evidence": {
     "latestDocumentationCheckpoint": {
-      "commit": "525f246c73cfce4b31a83449e0a90af35db25d02",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49209124484",
+      "commit": "2d118daa604097fc4e0e5ccf54e2270734a14bbc",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49221898557",
       "status": "passed",
-      "note": "README checkpoint 3f5d19f0 passed exact-head CI #1342; CiAi integration boundary 525f246c passed exact-head CI #1343."
+      "note": "README, Domain Charter, and Experience Brief evidence checkpoints align with the ordered per-run execution-observation contract and current static Pages maturity."
     },
     "implementationEvidence": {
-      "commit": "f4ec2afafbf0cacc27daa848c2457155ac020fe7",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49142191247",
+      "commit": "2a06e107482d1bc640054291e8a71c72b172420c",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49221343012",
       "status": "passed",
       "claims": [
         "bounded-redacted-diagnostics",
@@ -87,7 +87,8 @@
         "stable-single-captured-completion-task",
         "jsonl-observation-journal-writer-completion-observable",
         "concurrent-disposal-awaits-shared-drain",
-        "128-record-concurrent-disposal-contract"
+        "per-run-observation-sequence-and-synchronous-delivery-serialized",
+        "concurrent-observer-delivery-order-contract"
       ]
     },
     "aggregatePersistence": {
@@ -128,8 +129,8 @@
       }
     },
     "executionObservationJournal": {
-      "commit": "f4ec2afafbf0cacc27daa848c2457155ac020fe7",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49142191247",
+      "commit": "2a06e107482d1bc640054291e8a71c72b172420c",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49221343012",
       "status": "passed",
       "claims": [
         "opt-in-bounded-nonblocking-observer-queue",
@@ -139,7 +140,9 @@
         "queue-overflow-counter",
         "incomplete-final-record-recovery",
         "writer-completion-task-exposes-persistence-faults",
-        "all-concurrent-disposers-await-writer-completion"
+        "all-concurrent-disposers-await-writer-completion",
+        "per-run-sequence-allocation-and-synchronous-observer-delivery-are-serialized",
+        "observer-callbacks-remain-synchronous-and-must-be-fast-nonblocking"
       ]
     },
     "profileIdentityBindings": {
