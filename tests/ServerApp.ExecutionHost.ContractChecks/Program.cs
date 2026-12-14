@@ -21,6 +21,7 @@ internal static class Program
         await ActiveInstanceReservationIsReleasedOnlyAfterConfirmedStop();
         await InProcessHostedComponentRequiresExplicitReadinessAndStopsCleanly();
         await InProcessHostedComponentHealthIsSeparateFromReadinessAndLifecycle();
+        await ConcurrentObservationsAreDeliveredInSequence();
         await InProcessHostedComponentCompletionIsObservableWithoutRewritingReadiness();
         await InProcessHostedComponentHealthTimeoutDoesNotBlockDrainOrStop();
         await InProcessHostedComponentWorkAdmissionIsBoundedAndDrainWaitsForInflightWork();
@@ -374,6 +375,41 @@ internal static class Program
             "drain, stop, and disposal should each occur exactly once");
         Assert(host.GetLifecycleController(submission.RunId)?.State == ServerRoleLifecycleState.Stopped,
             "the host lifecycle should finish only after the component stops");
+    }
+
+    private static async Task ConcurrentObservationsAreDeliveredInSequence()
+    {
+        var bundle = new TestBundle(407, "1.0.0", new List<ulong>());
+        var definition = new ServerRoleCompositionDefinition(
+            "contract.observation-order",
+            new[] { new MicroBundleManifestEntry(407, "1.0.0") });
+        var composer = new ServerRoleRuntimeComposer(
+            new FsmCos(new TestBundleCatalog(bundle)),
+            new TestRoleCompositionCatalog(definition));
+        var component = new RecordingHealthyHostedComponent();
+        var factory = new RecordingHealthyHostedComponentFactory("contract.observation-order", component);
+        var adapter = new InProcessServerRoleRuntimeAdapter(factory, TimeSpan.FromSeconds(1));
+        var observer = new BlockingExecutionObserver();
+        await using var host = new ExecutionComposedProvisioningHost(composer, new[] { adapter }, observer);
+        var submission = host.Submit(CreateManifest("instance-observation-order", "contract.observation-order"));
+        var started = await host.StartAsync(submission.RunId);
+        Assert(started.Status == WorkflowStatus.Succeeded, "the observation-order fixture must become ready");
+
+        var first = Task.Run(async () => await host.GetRoleHealthAsync(submission.RunId));
+        await observer.FirstHealthObservationEntered.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        var second = Task.Run(async () => await host.GetRoleHealthAsync(submission.RunId));
+        var secondEntered = await Task.WhenAny(
+            observer.SecondHealthObservationEntered.Task,
+            Task.Delay(TimeSpan.FromMilliseconds(100)));
+        Assert(secondEntered != observer.SecondHealthObservationEntered.Task,
+            "a concurrent observer callback must wait until the earlier sequence has been delivered");
+
+        observer.ReleaseFirstHealthObservation.TrySetResult();
+        await Task.WhenAll(first, second);
+        var health = observer.Observations.Where(item => item.Phase == "role-health").ToArray();
+        Assert(health.Length == 2 &&
+            health.Select(item => item.Sequence).SequenceEqual(health.Select(item => item.Sequence).OrderBy(value => value)),
+            "per-run observation delivery order must match monotonically increasing sequence values");
     }
 
     private static async Task InProcessHostedComponentHealthIsSeparateFromReadinessAndLifecycle()
@@ -772,6 +808,37 @@ internal static class Program
     {
         if (!condition)
             throw new InvalidOperationException(message);
+    }
+
+    private sealed class BlockingExecutionObserver : IServerRoleExecutionObserver
+    {
+        private readonly System.Collections.Concurrent.ConcurrentQueue<ServerRoleExecutionObservation> _observations = new();
+        private int _healthObservationCount;
+
+        public IReadOnlyCollection<ServerRoleExecutionObservation> Observations => _observations.ToArray();
+        public TaskCompletionSource FirstHealthObservationEntered { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource SecondHealthObservationEntered { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource ReleaseFirstHealthObservation { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void OnObservation(ServerRoleExecutionObservation observation)
+        {
+            _observations.Enqueue(observation);
+            if (observation.Phase != "role-health")
+                return;
+
+            if (Interlocked.Increment(ref _healthObservationCount) == 1)
+            {
+                FirstHealthObservationEntered.TrySetResult();
+                ReleaseFirstHealthObservation.Task.GetAwaiter().GetResult();
+            }
+            else
+            {
+                SecondHealthObservationEntered.TrySetResult();
+            }
+        }
     }
 
     private sealed class RecordingExecutionObserver : IServerRoleExecutionObserver
