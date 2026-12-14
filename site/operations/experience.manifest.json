@@ -70,14 +70,14 @@
   },
   "evidence": {
     "latestDocumentationCheckpoint": {
-      "commit": "b18be04ab22dee3c4edaba09a2b374d9b7aaaf18",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49223402079",
+      "commit": "185dcbf95153e9fff6c65f376f0d4a12b59cbc65",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49226633985",
       "status": "passed",
-      "note": "README, Domain Charter, and Experience Brief align with the latest deterministic per-run observer delivery test, current static Pages artifact, and remaining production/deployment boundaries."
+      "note": "README, Domain Charter, CiAi host integration, and the Repository LLM Lifecycle Journal document the durable exact-response journal and its independent-process acceptance evidence."
     },
     "implementationEvidence": {
-      "commit": "872d56e9cb1b1fe4b9275ada9807a171af3e214c",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49222618648",
+      "commit": "7ea7668e44dc343829f81eac037fa3c9dec63fd2",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49225567093",
       "status": "passed",
       "claims": [
         "bounded-redacted-diagnostics",
@@ -89,7 +89,13 @@
         "concurrent-disposal-awaits-shared-drain",
         "per-run-observation-sequence-and-synchronous-delivery-serialized",
         "concurrent-observer-delivery-order-contract",
-        "deterministic-second-provider-query-barrier-in-concurrent-observer-delivery-test"
+        "deterministic-second-provider-query-barrier-in-concurrent-observer-delivery-test",
+        "repository-scoped-llm-append-only-jsonl-lifecycle-journal",
+        "exclusive-sidecar-lock-and-reload-before-every-operation",
+        "durable-flush-before-transition-acknowledgement",
+        "exact-unexpired-response-identity-admission",
+        "fail-closed-replay-on-invalid-or-incomplete-records",
+        "independent-process-transition-race-restart-lock-holder-crash-and-timeout-contracts"
       ]
     },
     "aggregatePersistence": {
@@ -223,6 +229,23 @@
         "relative identity-binding paths rejected before path resolution",
         "regression contract check for relative-path rejection"
       ]
+    },
+    "repositoryLlmLifecycleJournal": {
+      "commit": "7ea7668e44dc343829f81eac037fa3c9dec63fd2",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49225567093",
+      "status": "passed",
+      "claims": [
+        "append-only-jsonl-host-owned-repository-response-lifecycle",
+        "expected-response-identity-durable-before-outbound-send",
+        "exact-repository-request-task-candidate-turn-schema-expiry-response-match",
+        "exclusive-sidecar-file-lock-with-ten-second-bound",
+        "reload-before-read-and-transition-to-prevent-stale-instance-decisions",
+        "durable-flush-before-acknowledgement",
+        "replay-validates-revisions-transitions-and-request-identity-uniqueness",
+        "incomplete-final-record-fails-closed",
+        "independent-process-race-restart-lock-holder-termination-and-lock-timeout-contracts",
+        "no-provider-transport-poller-approval-or-execution-handoff-claim"
+      ]
     }
   },
   "guardrails": [
@@ -237,25 +260,25 @@
   ],
   "snapshot": {
     "date": "2026-12-14",
-    "sourceRevision": "1966b93da33ea06b93f12b7ee1430cea645e97c6",
-    "label": "Development evidence snapshot · manifest revision, Pages artifact #97; CI #1345 pending"
+    "sourceRevision": "185dcbf95153e9fff6c65f376f0d4a12b59cbc65",
+    "label": "Development evidence snapshot · repository LLM lifecycle process proof and documentation checkpoint"
   },
   "statusCards": [
     {
       "title": "Latest verified baseline · development",
-      "value": "Exact-head CI #1344 passed",
-      "detail": "Documentation and evidence-manifest checkpoint; host remains loopback-only and CiAi evidence admission is still incomplete.",
+      "value": "Exact-head CI #49225567093 passed",
+      "detail": "Repository LLM lifecycle journal and independent-process acceptance; docs checkpoint also passed.",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49209368137"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49225567093"
     },
     {
       "title": "Permanent branch policy",
       "value": "Non-compliant · owner-controlled",
-      "detail": "7 refs present · exactly 2 required · no automatic deletion",
+      "detail": "7 refs present · exactly 2 required · 2 superseded refs reported safe for owner deletion after closing PRs; no automatic deletion.",
       "state": "warn",
       "tone": "amber",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49179794405"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49225567096"
     },
     {
       "title": "External host / listener",
@@ -304,6 +327,14 @@
       "state": "good",
       "tone": "mint",
       "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49142191247"
+    },
+    {
+      "title": "Repository LLM lifecycle journal",
+      "value": "CI verified · process-level",
+      "detail": "Append-only JSONL; expected response before send; exact identity admission; exclusive lock and fail-closed replay. No provider transport.",
+      "state": "good",
+      "tone": "mint",
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/blob/development/docs/REPOSITORY_LLM_LIFECYCLE_JOURNAL.md"
     },
     {
       "title": "External identity bindings",
@@ -466,6 +497,10 @@
     {
       "label": "Loopback ServerApp.Host executable · JWT bearer composition, Profiles binding, durable journals, loopback-only configuration · exact-head CI #1293",
       "state": "verified"
+    },
+    {
+      "label": "Repository LLM response lifecycle journal · independent-process race/restart/lock-holder recovery/timeout · exact-head CI",
+      "state": "verified"
     }
   ],
   "authority": {
@@ -502,6 +537,10 @@
     {
       "title": "CiAi Host Boundary ↗",
       "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/blob/development/docs/CIAI_HOST_INTEGRATION.md"
+    },
+    {
+      "title": "Repository LLM Journal ↗",
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/blob/development/docs/REPOSITORY_LLM_LIFECYCLE_JOURNAL.md"
     }
   ]
 }
