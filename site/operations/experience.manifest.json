@@ -70,8 +70,8 @@
   },
   "evidence": {
     "latestDocumentationCheckpoint": {
-      "commit": "586a5098d9423dd7e7ed451d06560dee88c6753b",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49201670777",
+      "commit": "525f246c73cfce4b31a83449e0a90af35db25d02",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49209124484",
       "status": "passed"
     },
     "implementationEvidence": {
