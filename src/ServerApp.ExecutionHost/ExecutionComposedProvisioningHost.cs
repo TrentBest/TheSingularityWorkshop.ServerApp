@@ -478,16 +478,22 @@ public sealed class ExecutionComposedProvisioningHost : IAsyncDisposable
         if (_observer is null || !_runOperations.ContainsKey(runId))
             return;
 
-        var observation = new ServerRoleExecutionObservation(
-            runId, Interlocked.Increment(ref state.ObservationSequence), phase, status,
-            DateTimeOffset.UtcNow, runtimeId, bundleId, bundleVersion, detail);
-        try
+        // Sequence allocation and synchronous delivery share one per-operation gate.
+        // This makes callback order match the sequence observed by downstream consumers.
+        // Observer implementations must remain fast and non-blocking; failures are isolated.
+        lock (state.ObservationGate)
         {
-            _observer.OnObservation(observation);
-        }
-        catch
-        {
-            // Telemetry must never change the provisioning result or suppress cleanup.
+            var observation = new ServerRoleExecutionObservation(
+                runId, ++state.ObservationSequence, phase, status,
+                DateTimeOffset.UtcNow, runtimeId, bundleId, bundleVersion, detail);
+            try
+            {
+                _observer.OnObservation(observation);
+            }
+            catch
+            {
+                // Telemetry must never change the provisioning result or suppress cleanup.
+            }
         }
     }
 
@@ -571,5 +577,6 @@ public sealed class ExecutionComposedProvisioningHost : IAsyncDisposable
         public ServerRoleLifecycleController? Lifecycle { get; set; }
         public ProvisioningResult? Result { get; set; }
         public long ObservationSequence;
+        public object ObservationGate { get; } = new();
     }
 }
