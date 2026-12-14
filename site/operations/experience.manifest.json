@@ -72,7 +72,8 @@
     "latestDocumentationCheckpoint": {
       "commit": "525f246c73cfce4b31a83449e0a90af35db25d02",
       "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49209124484",
-      "status": "passed"
+      "status": "passed",
+      "note": "README checkpoint 3f5d19f0 passed exact-head CI #1342; CiAi integration boundary 525f246c passed exact-head CI #1343."
     },
     "implementationEvidence": {
       "commit": "f4ec2afafbf0cacc27daa848c2457155ac020fe7",
@@ -106,9 +107,16 @@
       ]
     },
     "pagesManifestValidation": {
-      "commit": "73ff954216b122f41b30ec03fe96e4300d49d526",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49080972373",
+      "commit": "ffa5910b20c70bec0818f367f8013cacce0c4012",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49209368137",
       "status": "passed",
+      "claims": [
+        "versioned-manifest-validation",
+        "provenance-stamping",
+        "Jazz Hands stamping",
+        "Chromium browser acceptance",
+        "static Pages artifact upload; deployment skipped"
+      ],
       "claims": [
         "versioned-manifest-validation",
         "static-vs-live-capability-guard",
@@ -224,18 +232,18 @@
     "In-memory TestServer middleware acceptance uses deterministic test credentials; the executable registers actual JWT bearer schemes but has not been exercised against a configured production IdP or remote HTTPS listener."
   ],
   "snapshot": {
-    "date": "2026-12-13",
-    "sourceRevision": "10a4c15e341d5c58275876b3917750f60e146a4b",
-    "label": "Development evidence snapshot · loopback host, identity-path hardening, exact-head CI #1330"
+    "date": "2026-12-14",
+    "sourceRevision": "ffa5910b20c70bec0818f367f8013cacce0c4012",
+    "label": "Development evidence snapshot · CiAi host boundary documentation, exact-head CI #1344, Pages artifact #96"
   },
   "statusCards": [
     {
       "title": "Latest verified baseline · development",
-      "value": "Exact-head CI #1330 passed",
-      "detail": "Full solution integrations, pinned dependencies, loopback host composition, producer middleware, durable journals, and host-authentication contracts; absolute Profiles identity-journal path hardening is included in the verified source history.",
+      "value": "Exact-head CI #1344 passed",
+      "detail": "Documentation and evidence-manifest checkpoint; host remains loopback-only and CiAi evidence admission is still incomplete.",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49180390373"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49209368137"
     },
     {
       "title": "Permanent branch policy",
