@@ -398,10 +398,8 @@ internal static class Program
         var first = Task.Run(async () => await host.GetRoleHealthAsync(submission.RunId));
         await observer.FirstHealthObservationEntered.Task.WaitAsync(TimeSpan.FromSeconds(2));
         var second = Task.Run(async () => await host.GetRoleHealthAsync(submission.RunId));
-        var secondEntered = await Task.WhenAny(
-            observer.SecondHealthObservationEntered.Task,
-            Task.Delay(TimeSpan.FromMilliseconds(100)));
-        Assert(secondEntered != observer.SecondHealthObservationEntered.Task,
+        await component.SecondHealthQueryEntered.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        Assert(!observer.SecondHealthObservationEntered.Task.IsCompleted,
             "a concurrent observer callback must wait until the earlier sequence has been delivered");
 
         observer.ReleaseFirstHealthObservation.TrySetResult();
@@ -1035,7 +1033,10 @@ internal static class Program
             new(TaskCreationOptions.RunContinuationsAsynchronously);
         public ServerRoleHostedComponentHealth Health { get; set; } =
             new(ServerRoleHostedComponentHealthStatus.Healthy, "All fixture checks are healthy.");
-        public int HealthObservationCount { get; private set; }
+        private int _healthObservationCount;
+        public int HealthObservationCount => Volatile.Read(ref _healthObservationCount);
+        public TaskCompletionSource SecondHealthQueryEntered { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
         public bool BlockHealth { get; set; }
 
         public ValueTask StartAsync(ServerRoleHostedComponentContext context, CancellationToken cancellationToken)
@@ -1065,7 +1066,8 @@ internal static class Program
         public async ValueTask<ServerRoleHostedComponentHealth> GetHealthAsync(CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            HealthObservationCount++;
+            if (Interlocked.Increment(ref _healthObservationCount) == 2)
+                SecondHealthQueryEntered.TrySetResult();
             if (BlockHealth)
                 await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
             return Health;
