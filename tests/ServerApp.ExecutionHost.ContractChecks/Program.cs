@@ -6,8 +6,15 @@ using TheSingularityWorkshop.MicroBundleDomain;
 
 internal static class Program
 {
-    private static async Task Main()
+    private static async Task Main(string[] args)
     {
+        if (RepositoryLlmJournalProcessContractChecks.TryRunChild(args, out var childExitCode))
+        {
+            Environment.ExitCode = childExitCode;
+            return;
+        }
+
+        RepositoryLlmJournalProcessContractChecks.Run();
         BoundedDiagnosticsExcludeExceptionMessages();
         await SuccessfulRoleActivationIsAExecutionWorkflow();
         await FailedRoleActivationFailsTheExecutionWorkflow();
