@@ -19,31 +19,37 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: TrentBest/TheSingularityWorkshop.FSM_Execution
-          ref: 9907f158b6fa38ab7556bbbc373a0b4097ae53c2
+          ref: 12209c84dc9432b7585ba82bb199808dcca658b3
           path: _deps/FSM_Execution
+      - name: Checkout FSM_API source for Execution workflow project (pinned)
+        uses: actions/checkout@v4
+        with:
+          repository: TrentBest/FSM_API
+          ref: 10357ca26470d7a2e72c7107f093b6b83210bfb1
+          path: _deps/FSM_Execution/fsm-api
       - name: Checkout FSM_COS source (pinned)
         uses: actions/checkout@v4
         with:
           repository: TrentBest/TheSingularityWorkshop.FSM_COS
-          ref: cad5775fe55a6a8d0b6df8bbd22017c1179141c4
+          ref: 1c6eed1eb59fb29a31db937c9b09d45c719cf38a
           path: _deps/FSM_COS
       - name: Checkout FSM_API source (pinned)
         uses: actions/checkout@v4
         with:
           repository: TrentBest/FSM_API
-          ref: 4db572f5e0e74df028b01ee22fb393e2bd203eb6
+          ref: 10357ca26470d7a2e72c7107f093b6b83210bfb1
           path: _deps/FSM_API
       - name: Checkout FSM_UserIO source (pinned)
         uses: actions/checkout@v4
         with:
           repository: TrentBest/FSM_UserIO
-          ref: db5b59d0521a341f97e6077e3508eb2bd7171607
+          ref: b47915da1570dd77d2cc618920347677cea9df6f
           path: _deps/FSM_UserIO
       - name: Checkout MicroBundleDomain source (pinned)
         uses: actions/checkout@v4
         with:
           repository: TrentBest/TheSingularityWorkshop.MicroBundleDomain
-          ref: d8c1f52d3550591aec2337ad4470bfadb20fb11e
+          ref: 42afaa644a5dd036bcc3cce0477d14883593f339
           path: _deps/TheSingularityWorkshop.MicroBundleDomain
       - name: Checkout DataWarehouse source (pinned)
         uses: actions/checkout@v4
@@ -61,13 +67,13 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: TrentBest/TheSingularityWorkshop.Profiles
-          ref: dedbaf512fadc62c514863bff7fa308892de7d07
+          ref: 7ea559d1110005ded648eddb86c7945a58258966
           path: _deps/Profiles
       - name: Checkout CiAi source and exact submodules (pinned)
         uses: actions/checkout@v4
         with:
           repository: TrentBest/TheSingularityWorkshop.CiAi
-          ref: 37fe7505e4f2e54df7a54926a86d4179f0fbe01e
+          ref: 0682429918406a67e577e647b4eaed39c41a8042
           path: _deps/CiAi
           submodules: recursive
       - name: Setup .NET

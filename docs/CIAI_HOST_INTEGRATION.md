@@ -28,7 +28,7 @@ The middleware contract uses a deterministic test authentication handler. The ex
 
 ## Pinned CiAi composition inventory
 
-The ServerApp CI dependency pin for CiAi is `37fe7505e4f2e54df7a54926a86d4179f0fbe01e`. That source already provides the read-only provider primitives ServerApp should compose rather than reimplement:
+The ServerApp CI dependency pin for CiAi is `0682429918406a67e577e647b4eaed39c41a8042`. That source already provides the read-only provider primitives ServerApp should compose rather than reimplement:
 
 - `GitHubActionsWorkflowRunCollector` discovers runs for an exact repository/commit and preserves run-attempt identity, workflow path/ref, status, conclusion, pagination completeness, and provider-returned pull-request identities.
 - `GitHubActionsWorkflowJobCollector` observes jobs and steps for one explicit run attempt and rejects mismatched run/attempt identities, duplicate job IDs, and incomplete pagination.
@@ -36,7 +36,7 @@ The ServerApp CI dependency pin for CiAi is `37fe7505e4f2e54df7a54926a86d4179f0f
 - `CiWorkflowProvenanceArtifactReader` validates the downloaded provenance archive against independently supplied provider run, attempt, repository, candidate, workflow, event, and checkout identities.
 - `CiWorkflowDefinitionTrustPolicy` compares workflow bytes at the observed revision with bytes at a host-approved protected revision. Its inputs must come from host control-plane policy, never from the callback notice or artifact alone.
 - `GitHubActionsWorkflowEvidenceCollector` independently retrieves workflow/job-log evidence and derives the checked-out revision from provider logs.
-- `CiWorkflowEvidencePacket` and `CiWorkflowEvidencePacketV2` compose the run, job, provenance, trust, and host-registered required-check observations into exact-run evidence.
+- The canonical V1 `CiWorkflowEvidencePacket` composes the run, job, provenance, trust, and host-registered required-check observations into exact-run evidence.
 
 **Composition gap:** these primitives exist in the pinned CiAi source, but the current ServerApp host does not yet orchestrate them into a durable evidence-acceptance ledger or approval/Execution transition. A direct source audit of `src/ServerApp.CiAi` confirms that the project currently contains only `ServerAppCiAiArtifactNoticeReceiver` and `ServerAppCiAiArtifactNoticeEndpoint`; the contract suite exercises twelve receipt/host-boundary cases. No run/job/artifact collector is constructed or called by this project, no `CiWorkflowObserverProfile` is loaded by ServerApp, and no provider-evidence transport or acceptance-stage journal is registered. The gap is therefore an implementation gap, not merely missing production credentials. The current endpoint stops at a durable provisional notice receipt. The next implementation slice is a ServerApp-owned coordinator that loads the pre-dispatch mapping and protected observer profile, performs the provider observations and artifact-byte verification, records each stage with replay-safe identity, and produces a non-actionable evidence decision until the Profiles-backed human approval and FSM_Execution handoff are separately committed. Keep provider access behind injected host-owned transport/credential configuration; do not make the static Pages client a provider proxy.
 
@@ -57,7 +57,7 @@ The ServerApp CI dependency pin for CiAi is `37fe7505e4f2e54df7a54926a86d4179f0f
 - **ServerApp** owns listener configuration, OIDC settings, host allowlists, durable host persistence, authorization, evidence admission, and operational consequences.
 - **StoryBuilder** owns visitor continuity and experience coordination, not technical implementation or status claims.
 
-The current ServerApp CI workflow pins FSM_Execution at `9907f158b6fa38ab7556bbbc373a0b4097ae53c`, Profiles at `dedbaf512fadc62c514863bff7fa308892de7d07`, and CiAi at `37fe7505e4f2e54df7a54926a86d4179f0fbe01e`. These pins are tested as repository source inputs; do not substitute stale PR donor dependencies without an explicit contract comparison.
+The ServerApp CI workflow now pins exact `development` snapshots for the source composition chain: FSM_Execution `12209c84dc9432b7585ba82bb199808dcca658b3`, FSM_API `10357ca26470d7a2e72c7107f093b6b83210bfb1`, FSM_COS `1c6eed1eb59fb29a31db937c9b09d45c719cf38a`, FSM_UserIO `b47915da1570dd77d2cc618920347677cea9df6f`, MicroBundleDomain `42afaa644a5dd036bcc3cce0477d14883593f339`, Profiles `7ea559d1110005ded648eddb86c7945a58258966`, and CiAi `0682429918406a67e577e647b4eaed39c41a8042`. FSM_API is checked out at the same exact SHA in both the sibling path used by FSM_COS and the nested `FSM_Execution/fsm-api` path required by `Execution.Workflow.csproj`. These are source pins, not package releases. CI validation of this dependency refresh is pending; do not substitute stale PR donor dependencies without an explicit contract comparison.
 
 ## Non-claims
 

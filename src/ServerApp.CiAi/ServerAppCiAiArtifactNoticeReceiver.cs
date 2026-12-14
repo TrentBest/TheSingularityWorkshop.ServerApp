@@ -160,16 +160,16 @@ public sealed class ServerAppCiAiArtifactNoticeReceiver
             !string.Equals(manifest.ImplementationRevision, mapping.TrustedWorkflowSha, StringComparison.OrdinalIgnoreCase) ||
             manifest.ProviderRunId != runBinding.RunId)
             throw new UnauthorizedAccessException("CiAi artifact manifest is not bound to the persisted repository, candidate, trusted workflow, and exact provider run.");
-        if (!string.Equals(manifest.CapabilityId, CiWorkflowEvidenceV2ExecutionNoticeEnqueuer.CapabilityId, StringComparison.Ordinal) ||
-            !string.Equals(manifest.CapabilityVersion, CiWorkflowEvidenceV2ExecutionNoticeEnqueuer.CapabilityVersion, StringComparison.Ordinal) ||
-            !string.Equals(manifest.MediaType, CiWorkflowEvidenceV2ExecutionNoticeEnqueuer.MediaType, StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(manifest.CapabilityId, CiWorkflowEvidenceExecutionNoticeEnqueuer.CapabilityId, StringComparison.Ordinal) ||
+            !string.Equals(manifest.CapabilityVersion, CiWorkflowEvidenceExecutionNoticeEnqueuer.CapabilityVersion, StringComparison.Ordinal) ||
+            !string.Equals(manifest.MediaType, CiWorkflowEvidenceExecutionNoticeEnqueuer.MediaType, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("CiAi artifact notice does not identify the registered workflow-evidence v2 capability.");
         if (!string.Equals(manifest.ClientIdentity, _options.ReceiverIdentity, StringComparison.Ordinal) ||
             !string.Equals(notice.RecipientIdentity, _options.ReceiverIdentity, StringComparison.Ordinal))
             throw new UnauthorizedAccessException("CiAi artifact is not addressed to this registered ServerApp receiver.");
 
         var identity = new CiAiArtifactDeliveryIdentity(mapping.RequestId, mapping.OperationId, mapping.IdempotencyKey);
-        var capabilityScope = $"{CiWorkflowEvidenceV2ExecutionNoticeEnqueuer.CapabilityId}:run-{runBinding.RunId}:attempt-{runBinding.RunAttempt}";
+        var capabilityScope = $"{CiWorkflowEvidenceExecutionNoticeEnqueuer.CapabilityId}:run-{runBinding.RunId}:attempt-{runBinding.RunAttempt}";
         var expectedIdempotencyKey = identity.DeriveIdempotencyKey(capabilityScope);
         if (!string.Equals(manifest.IdempotencyKey, expectedIdempotencyKey, StringComparison.Ordinal))
             throw new UnauthorizedAccessException("CiAi artifact idempotency key does not match the persisted dispatch and exact run attempt.");

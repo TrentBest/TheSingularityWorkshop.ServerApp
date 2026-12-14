@@ -432,7 +432,7 @@ static byte[] CreateNoticeBytes(
 {
     var identity = new CiAiArtifactDeliveryIdentity(
         fixture.Mapping.RequestId, fixture.Mapping.OperationId, fixture.Mapping.IdempotencyKey);
-    var capabilityScope = $"{CiWorkflowEvidenceV2ExecutionNoticeEnqueuer.CapabilityId}:run-{fixture.RunBinding.RunId}:attempt-{fixture.RunBinding.RunAttempt}";
+    var capabilityScope = $"{CiWorkflowEvidenceExecutionNoticeEnqueuer.CapabilityId}:run-{fixture.RunBinding.RunId}:attempt-{fixture.RunBinding.RunAttempt}";
     var idempotencyKey = identity.DeriveIdempotencyKey(capabilityScope);
     var noticeId = "ciai-workflow-evidence-" +
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(idempotencyKey))).ToLowerInvariant();
@@ -446,15 +446,15 @@ static byte[] CreateNoticeBytes(
         fixture.Mapping.OperationId,
         idempotencyKey,
         fixture.Mapping.Repository,
-        CiWorkflowEvidenceV2ExecutionNoticeEnqueuer.CapabilityId,
-        CiWorkflowEvidenceV2ExecutionNoticeEnqueuer.CapabilityVersion,
+        CiWorkflowEvidenceExecutionNoticeEnqueuer.CapabilityId,
+        CiWorkflowEvidenceExecutionNoticeEnqueuer.CapabilityVersion,
         fixture.Mapping.TrustedWorkflowSha,
         "artifact-123",
         "v1",
         sourceSha ?? fixture.Mapping.CandidateSha,
         "SHA-256",
         new string('c', 64),
-        CiWorkflowEvidenceV2ExecutionNoticeEnqueuer.MediaType,
+        CiWorkflowEvidenceExecutionNoticeEnqueuer.MediaType,
         sizeBytes ?? 1024,
         retrievalUri,
         now.AddMinutes(-2),
