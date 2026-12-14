@@ -1,4 +1,4 @@
-<!-- The Singularity Workshop moniker -->
+**Status: Execution → FSM_COS → role-adapter composition is CI-verified; current development-source refresh is being revalidated.** The last recorded end-to-end composition proof passed ServerApp CI [#1024](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/47999770981) on the earlier source set. ServerApp dependency-refresh commit [`19971b7e`](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/commit/19971b7ed2364d731b9fcf7eb4fd0e8f91d1ac1b) advances FSM_Execution, FSM_API, FSM_COS, FSM_UserIO, and MicroBundleDomain to exact `development` snapshots and adds the nested FSM_API source path required by current `Execution.Workflow.csproj`; exact-head CI [#1350](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49214445441) is running. No package publication, production listener, repository-backed artifact verification, or distributed hosting is claimed.
 <p align="center"><a href="https://github.com/TrentBest"><img src="https://raw.githubusercontent.com/TrentBest/TheSingularityWorkshop.Visualize/development/docs/assets/moniker.svg" alt="The Singularity Workshop animated moniker" width="720" /></a></p>
 
 # Execution Integration Boundary
@@ -99,32 +99,34 @@ Both Execution and FSM_COS are built from pinned source; no new NuGet package is
 
 | Repository | Commit |
 |---|---|
-| [Execution](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution) | `9907f158b6fa38ab7556bbbc373a0b4097ae53c2` |
-| [FSM_COS](https://github.com/TrentBest/TheSingularityWorkshop.FSM_COS) | `cad5775fe55a6a8d0b6df8bbd22017c1179141c4` |
-| [FSM_API](https://github.com/TrentBest/FSM_API) | `4db572f5e0e74df028b01ee22fb393e2bd203eb6` |
-| [FSM_UserIO](https://github.com/TrentBest/FSM_UserIO) | `db5b59d0521a341f97e6077e3508eb2bd7171607` |
-| [MicroBundleDomain](https://github.com/TrentBest/TheSingularityWorkshop.MicroBundleDomain) | `d8c1f52d3550591aec2337ad4470bfadb20fb11e` |
+| [Execution](https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution) | `12209c84dc9432b7585ba82bb199808dcca658b3` |
+| [FSM_COS](https://github.com/TrentBest/TheSingularityWorkshop.FSM_COS) | `1c6eed1eb59fb29a31db937c9b09d45c719cf38a` |
+| [FSM_API](https://github.com/TrentBest/FSM_API) | `10357ca26470d7a2e72c7107f093b6b83210bfb1` |
+| [FSM_UserIO](https://github.com/TrentBest/FSM_UserIO) | `b47915da1570dd77d2cc618920347677cea9df6f` |
+| [MicroBundleDomain](https://github.com/TrentBest/TheSingularityWorkshop.MicroBundleDomain) | `42afaa644a5dd036bcc3cce0477d14883593f339` |
 
-FSM_COS source mode expects the sibling directory name `_deps/TheSingularityWorkshop.MicroBundleDomain`; the CI checkout uses that exact name. The host project references `_deps/FSM_Execution/src/Execution.Workflow/Execution.Workflow.csproj` and `_deps/FSM_COS/src/FSM_COS/FSM_COS.csproj`. Build with `-p:WorkshopUseRepositorySources=true` so FSM_COS uses the pinned FSM_API, FSM_UserIO, and MicroBundleDomain source projects instead of package references.
+FSM_COS source mode expects the sibling directory name `_deps/TheSingularityWorkshop.MicroBundleDomain`; the CI checkout uses that exact name. The host project references `_deps/FSM_Execution/src/Execution.Workflow/Execution.Workflow.csproj` and `_deps/FSM_COS/src/FSM_COS/FSM_COS.csproj`. Build with `-p:WorkshopUseRepositorySources=true` so FSM_COS uses the pinned FSM_API, FSM_UserIO, and MicroBundleDomain source projects instead of package references. Current `Execution.Workflow.csproj` also resolves FSM_API from `_deps/FSM_Execution/fsm-api/FSM_API/FSM_API.csproj`; CI checks out the same exact FSM_API SHA in that nested path and in the sibling `_deps/FSM_API` path used by FSM_COS.
 
 For a local checkout from the ServerApp repository root:
 
 ```bash
 git clone https://github.com/TrentBest/TheSingularityWorkshop.FSM_Execution.git _deps/FSM_Execution
-git -C _deps/FSM_Execution checkout 9907f158b6fa38ab7556bbbc373a0b4097ae53c2
+git -C _deps/FSM_Execution checkout 12209c84dc9432b7585ba82bb199808dcca658b3
+git clone https://github.com/TrentBest/FSM_API.git _deps/FSM_Execution/fsm-api
+git -C _deps/FSM_Execution/fsm-api checkout 10357ca26470d7a2e72c7107f093b6b83210bfb1
 git clone https://github.com/TrentBest/TheSingularityWorkshop.FSM_COS.git _deps/FSM_COS
-git -C _deps/FSM_COS checkout cad5775fe55a6a8d0b6df8bbd22017c1179141c4
+git -C _deps/FSM_COS checkout 1c6eed1eb59fb29a31db937c9b09d45c719cf38a
 git clone https://github.com/TrentBest/FSM_API.git _deps/FSM_API
-git -C _deps/FSM_API checkout 4db572f5e0e74df028b01ee22fb393e2bd203eb6
+git -C _deps/FSM_API checkout 10357ca26470d7a2e72c7107f093b6b83210bfb1
 git clone https://github.com/TrentBest/FSM_UserIO.git _deps/FSM_UserIO
-git -C _deps/FSM_UserIO checkout db5b59d0521a341f97e6077e3508eb2bd7171607
+git -C _deps/FSM_UserIO checkout b47915da1570dd77d2cc618920347677cea9df6f
 git clone https://github.com/TrentBest/TheSingularityWorkshop.MicroBundleDomain.git _deps/TheSingularityWorkshop.MicroBundleDomain
-git -C _deps/TheSingularityWorkshop.MicroBundleDomain checkout d8c1f52d3550591aec2337ad4470bfadb20fb11e
+git -C _deps/TheSingularityWorkshop.MicroBundleDomain checkout 42afaa644a5dd036bcc3cce0477d14883593f339
 dotnet build src/ServerApp.ExecutionHost/ServerApp.ExecutionHost.csproj --configuration Release -p:WorkshopUseRepositorySources=true
 dotnet run --project tests/ServerApp.ExecutionHost.ContractChecks/ServerApp.ExecutionHost.ContractChecks.csproj --configuration Release -p:WorkshopUseRepositorySources=true
 ```
 
-A floating branch checkout is not acceptable verification. `ServerApp.Core` remains independent of Execution and FSM_COS. CI passed with 10 documentation/compiler warnings originating in the pinned FSM_API and FSM_COS source projects; there were zero build errors, and the ServerApp contract executables passed. No package publication is authorized.
+A floating branch checkout is not acceptable verification. `ServerApp.Core` remains independent of Execution and FSM_COS. The earlier pinned-source build recorded documentation/compiler warnings in FSM_API and FSM_COS. The current development-source refresh is re-establishing that warning baseline under CI #1350; package publication remains unauthorized. No package publication is authorized.
 
 
 
