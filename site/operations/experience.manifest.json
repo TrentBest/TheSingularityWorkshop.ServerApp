@@ -70,14 +70,14 @@
   },
   "evidence": {
     "latestDocumentationCheckpoint": {
-      "commit": "2d118daa604097fc4e0e5ccf54e2270734a14bbc",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49221898557",
+      "commit": "83a650d381307059638410b200590a372611dab2",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49222458699",
       "status": "passed",
-      "note": "README, Domain Charter, and Experience Brief evidence checkpoints align with the ordered per-run execution-observation contract and current static Pages maturity."
+      "note": "README, Domain Charter, and Experience Brief now record the ordered per-run observer contract, latest static Pages artifact, and the remaining deployment/production boundaries."
     },
     "implementationEvidence": {
-      "commit": "2a06e107482d1bc640054291e8a71c72b172420c",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49221343012",
+      "commit": "872d56e9cb1b1fe4b9275ada9807a171af3e214c",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49222618648",
       "status": "passed",
       "claims": [
         "bounded-redacted-diagnostics",
@@ -88,7 +88,8 @@
         "jsonl-observation-journal-writer-completion-observable",
         "concurrent-disposal-awaits-shared-drain",
         "per-run-observation-sequence-and-synchronous-delivery-serialized",
-        "concurrent-observer-delivery-order-contract"
+        "concurrent-observer-delivery-order-contract",
+        "deterministic-second-provider-query-barrier-in-concurrent-observer-delivery-test"
       ]
     },
     "aggregatePersistence": {
@@ -129,8 +130,8 @@
       }
     },
     "executionObservationJournal": {
-      "commit": "2a06e107482d1bc640054291e8a71c72b172420c",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49221343012",
+      "commit": "872d56e9cb1b1fe4b9275ada9807a171af3e214c",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49222618648",
       "status": "passed",
       "claims": [
         "opt-in-bounded-nonblocking-observer-queue",
@@ -142,7 +143,8 @@
         "writer-completion-task-exposes-persistence-faults",
         "all-concurrent-disposers-await-writer-completion",
         "per-run-sequence-allocation-and-synchronous-observer-delivery-are-serialized",
-        "observer-callbacks-remain-synchronous-and-must-be-fast-nonblocking"
+        "observer-callbacks-remain-synchronous-and-must-be-fast-nonblocking",
+        "deterministic-concurrent-observer-test-waits-for-second-health-query-before-asserting-delivery-gate"
       ]
     },
     "profileIdentityBindings": {
