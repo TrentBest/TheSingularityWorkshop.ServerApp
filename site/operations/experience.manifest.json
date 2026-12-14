@@ -70,10 +70,10 @@
   },
   "evidence": {
     "latestDocumentationCheckpoint": {
-      "commit": "83a650d381307059638410b200590a372611dab2",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49222458699",
+      "commit": "b18be04ab22dee3c4edaba09a2b374d9b7aaaf18",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49223402079",
       "status": "passed",
-      "note": "README, Domain Charter, and Experience Brief now record the ordered per-run observer contract, latest static Pages artifact, and the remaining deployment/production boundaries."
+      "note": "README, Domain Charter, and Experience Brief align with the latest deterministic per-run observer delivery test, current static Pages artifact, and remaining production/deployment boundaries."
     },
     "implementationEvidence": {
       "commit": "872d56e9cb1b1fe4b9275ada9807a171af3e214c",
