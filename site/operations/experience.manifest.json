@@ -256,12 +256,13 @@
     "External identity persistence maps a provider-qualified issuer/subject to ProfileId; it does not authenticate or authorize the principal.",
     "The identity journal hash chain is unkeyed integrity evidence, not protection against a privileged actor who can rewrite the whole file.",
     "The loopback executable composes OIDC policy, Profiles identity binding, producer-protected route mapping, and durable journals; production IdP settings, HTTPS ingress, and public hosting are not configured.",
-    "In-memory TestServer middleware acceptance uses deterministic test credentials; the executable registers actual JWT bearer schemes but has not been exercised against a configured production IdP or remote HTTPS listener."
+    "In-memory TestServer middleware acceptance uses deterministic test credentials; the executable registers actual JWT bearer schemes but has not been exercised against a configured production IdP or remote HTTPS listener.",
+    "Hosted component completion is host-queryable only; proactive notification, automatic restart, active-role restart reconciliation, and OS process supervision are not implemented."
   ],
   "snapshot": {
     "date": "2026-12-14",
-    "sourceRevision": "185dcbf95153e9fff6c65f376f0d4a12b59cbc65",
-    "label": "Development evidence snapshot · repository LLM lifecycle process proof and documentation checkpoint"
+    "sourceRevision": "141582761ff83dd3ebcaa2ce39e6aadc003e1dd8",
+    "label": "Development evidence snapshot · durable repository LLM lifecycle journal and independent-process proof"
   },
   "statusCards": [
     {
@@ -299,7 +300,7 @@
     {
       "title": "Role lifecycle + diagnostics",
       "value": "CI verified",
-      "detail": "Retry-safe lifecycle; bounded diagnostics; completion task captured once; stable query snapshots",
+      "detail": "Retry-safe lifecycle; bounded diagnostics; completion task captured once and queryable. No proactive completion notification or automatic restart.",
       "state": "good",
       "tone": "mint",
       "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49142191247"
