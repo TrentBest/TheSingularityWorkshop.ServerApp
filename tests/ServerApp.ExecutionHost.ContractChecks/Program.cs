@@ -321,6 +321,7 @@ internal static class Program
 
         var injected = new InvalidOperationException("Secret component failure detail must not escape.");
         component.FailCompletion(injected);
+        await observer.CompletionObserved.Task.WaitAsync(TimeSpan.FromSeconds(2));
         var failed = host.GetRoleCompletionSnapshot(submission.RunId);
         Assert(failed?.Status == ServerRoleHostedComponentCompletionStatus.FaultedUnexpectedly,
             "a faulted lifetime task before confirmed stop should be observable as an unexpected component exit");
@@ -887,7 +888,15 @@ internal static class Program
     {
         private readonly System.Collections.Concurrent.ConcurrentQueue<ServerRoleExecutionObservation> _observations = new();
         public IReadOnlyCollection<ServerRoleExecutionObservation> Observations => _observations.ToArray();
-        public void OnObservation(ServerRoleExecutionObservation observation) => _observations.Enqueue(observation);
+        public TaskCompletionSource CompletionObserved { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void OnObservation(ServerRoleExecutionObservation observation)
+        {
+            _observations.Enqueue(observation);
+            if (observation.Phase == "role-completion")
+                CompletionObserved.TrySetResult();
+        }
     }
 
     private sealed class ReadyRoleAdapter : IServerRoleAdapter
