@@ -257,21 +257,21 @@
     "The identity journal hash chain is unkeyed integrity evidence, not protection against a privileged actor who can rewrite the whole file.",
     "The loopback executable composes OIDC policy, Profiles identity binding, producer-protected route mapping, and durable journals; production IdP settings, HTTPS ingress, and public hosting are not configured.",
     "In-memory TestServer middleware acceptance uses deterministic test credentials; the executable registers actual JWT bearer schemes but has not been exercised against a configured production IdP or remote HTTPS listener.",
-    "Hosted component completion is host-queryable only; proactive notification, automatic restart, active-role restart reconciliation, and OS process supervision are not implemented."
+    "Hosted component completion is host-queryable and proactively observable through an optional in-process adapter; notifications are ordered and bounded, observer failures are counted without changing readiness/workflow/lifecycle, and no automatic restart, restart reconciliation, OS process supervision, durable completion journal, or live Pages telemetry is claimed."
   ],
   "snapshot": {
-    "date": "2026-12-14",
-    "sourceRevision": "141582761ff83dd3ebcaa2ce39e6aadc003e1dd8",
-    "label": "Development evidence snapshot · durable repository LLM lifecycle journal and independent-process proof"
+    "date": "2026-12-15",
+    "sourceRevision": "637878b6daf3e23d141e068755fed2a15c43a6fb",
+    "label": "Development evidence snapshot · proactive hosted-component completion notification and observer-failure isolation; exact-head ServerApp CI #1386 passed"
   },
   "statusCards": [
     {
       "title": "Latest verified baseline · development",
-      "value": "Exact-head CI #49225567093 passed",
-      "detail": "Repository LLM lifecycle journal and independent-process acceptance; docs checkpoint also passed.",
+      "value": "Exact-head CI #1386 passed",
+      "detail": "Proactive bounded role-completion notifications, expected-stop race coordination, and observer-failure isolation; full ServerApp CI passed.",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49225567093"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49442655495"
     },
     {
       "title": "Permanent branch policy",
@@ -299,11 +299,11 @@
     },
     {
       "title": "Role lifecycle + diagnostics",
-      "value": "CI verified",
-      "detail": "Retry-safe lifecycle; bounded diagnostics; completion task captured once and queryable. No proactive completion notification or automatic restart.",
+      "value": "CI verified · proactive notification",
+      "detail": "Bounded unexpected-completion observation correlated to hosted instance; expected stop suppressed; observer failures counted. No automatic restart or process supervision.",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49142191247"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49442655495"
     },
     {
       "title": "Host-queryable role health",
@@ -501,6 +501,10 @@
     },
     {
       "label": "Repository LLM response lifecycle journal · independent-process race/restart/lock-holder recovery/timeout · exact-head CI",
+      "state": "verified"
+    },
+    {
+      "label": "Proactive hosted-component completion notification · expected-stop race · observer-failure isolation · exact-head CI #1386",
       "state": "verified"
     }
   ],
