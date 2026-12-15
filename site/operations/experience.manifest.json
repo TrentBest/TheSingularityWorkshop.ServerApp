@@ -261,17 +261,17 @@
   ],
   "snapshot": {
     "date": "2026-12-15",
-    "sourceRevision": "637878b6daf3e23d141e068755fed2a15c43a6fb",
-    "label": "Development evidence snapshot · proactive hosted-component completion notification and observer-failure isolation; exact-head ServerApp CI #1386 passed"
+    "sourceRevision": "692d5fb0cb9717fc68a53b316d1cf7ab30201b40",
+    "label": "Development evidence snapshot · proactive role-completion notifications, stop/cleanup race coordination, and observer-failure isolation; exact-head ServerApp CI passed"
   },
   "statusCards": [
     {
       "title": "Latest verified baseline · development",
-      "value": "Exact-head CI #1386 passed",
-      "detail": "Proactive bounded role-completion notifications, expected-stop race coordination, and observer-failure isolation; full ServerApp CI passed.",
+      "value": "Exact-head CI passed · completion notifications",
+      "detail": "Proactive bounded role-completion notifications, expected-stop and failed-start cleanup coordination, and observer-failure isolation.",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49442655495"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49458990587"
     },
     {
       "title": "Permanent branch policy",
@@ -300,10 +300,10 @@
     {
       "title": "Role lifecycle + diagnostics",
       "value": "CI verified · proactive notification",
-      "detail": "Bounded unexpected-completion observation correlated to hosted instance; expected stop suppressed; observer failures counted. No automatic restart or process supervision.",
+      "detail": "Bounded unexpected-completion observation; expected stop and failed-start cleanup coordinated; observer failures counted. No automatic restart or process supervision.",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49442655495"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49458990587"
     },
     {
       "title": "Host-queryable role health",
