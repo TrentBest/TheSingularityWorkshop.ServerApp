@@ -257,6 +257,18 @@
         "runtime-assembly-and-instance-reservation-remain-held-after-timeout",
         "successful-stop-retry-releases-reservation-without-duplicate-observation"
       ]
+    },
+    "hostDisposalCompletion": {
+      "commit": "d70a27db81c82491ff36bcc4ae328347050df8e6",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49468223555",
+      "status": "passed",
+      "claims": [
+        "host-disposal-stop-failure-remains-retryable",
+        "completion-notification-subscription-remains-active-after-failed-disposal",
+        "natural-completion-after-failed-disposal-is-observed-exactly-once",
+        "successful-disposal-retry-confirms-stop-and-releases-runtime-assembly",
+        "workflow-coordinator-disposal-is-not-repeated-after-success"
+      ]
     }
   },
   "guardrails": [
@@ -272,17 +284,17 @@
   ],
   "snapshot": {
     "date": "2026-12-15",
-    "sourceRevision": "12f73b105346aa8f5975e5cf46ebb8d66b532fd5",
-    "label": "Development evidence snapshot · proactive completion, failed-stop and timed-out-stop retry semantics, reservation retention, observer-failure isolation; exact-head CI #1406 passed"
+    "sourceRevision": "d70a27db81c82491ff36bcc4ae328347050df8e6",
+    "label": "Development evidence snapshot · proactive completion, failed/timed-out stop retry, host-disposal retry, retained reservation and observer isolation; exact-head CI #1413 passed"
   },
   "statusCards": [
     {
       "title": "Latest verified baseline · development",
-      "value": "Exact-head CI passed · timed-out-stop completion coverage",
-      "detail": "Proactive bounded role-completion notifications; expected-stop and failed-start cleanup coordination; failed-stop and timed-out-stop retry semantics; reservation retention; observer-failure isolation.",
+      "value": "Exact-head CI passed · host-disposal completion retry",
+      "detail": "Proactive bounded role-completion notifications; expected-stop and failed-start cleanup coordination; failed/timed-out stop and host-disposal retry semantics; reservation retention; observer-failure isolation.",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49462491841"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49468223555"
     },
     {
       "title": "Permanent branch policy",
@@ -310,11 +322,11 @@
     },
     {
       "title": "Role lifecycle + diagnostics",
-      "value": "CI verified · timed-out-stop completion",
-      "detail": "Unexpected completion is observed exactly once during timed-out stop; role and reservation remain held until a successful retry confirms stop. Observer failures counted. No automatic restart or process supervision.",
+      "value": "CI verified · stop + disposal retry completion",
+      "detail": "Unexpected completion is observed exactly once during failed/timed-out stop or failed host disposal; role and reservation remain held until confirmed stop. Observer failures counted. No automatic restart or process supervision.",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49462491841"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49468223555"
     },
     {
       "title": "Host-queryable role health",
@@ -524,6 +536,10 @@
     },
     {
       "label": "Completion during timed-out hosted stop · exactly-once observation + retained reservation until confirmed stop retry · exact-head CI #1406",
+      "state": "verified"
+    },
+    {
+      "label": "Completion during failed host disposal · observer retained through stop retry · exact-head CI #1413",
       "state": "verified"
     }
   ],
