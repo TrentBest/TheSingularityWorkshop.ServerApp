@@ -70,10 +70,10 @@
   },
   "evidence": {
     "latestDocumentationCheckpoint": {
-      "commit": "185dcbf95153e9fff6c65f376f0d4a12b59cbc65",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49226633985",
+      "commit": "d70eb04e8c020760b3f29724d8349d9b2ee167c2",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49480249367",
       "status": "passed",
-      "note": "README, Domain Charter, CiAi host integration, and the Repository LLM Lifecycle Journal document the durable exact-response journal and its independent-process acceptance evidence."
+      "note": "Latest Domain Charter documentation checkpoint; exact-head ServerApp CI #1430 passed. The seven-ref Sith Policy failure is recorded as an owner-controlled branch-governance finding; Pages remains a static artifact with deployment skipped."
     },
     "implementationEvidence": {
       "commit": "7ea7668e44dc343829f81eac037fa3c9dec63fd2",
