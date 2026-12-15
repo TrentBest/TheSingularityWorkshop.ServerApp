@@ -74,6 +74,18 @@ public interface IServerRoleHostedComponentCompletionAdapter : IServerRoleRuntim
         RuntimeAssembly assembly);
 }
 
+/// <summary>One bounded, unexpected natural-completion notification from an in-process hosted component.</summary>
+public sealed record ServerRoleHostedComponentCompletionNotification(
+    string InstanceId,
+    ulong RuntimeId,
+    ServerRoleHostedComponentCompletionSnapshot Snapshot);
+
+/// <summary>Optional event surface for proactive hosted-component completion observations.</summary>
+public interface IServerRoleHostedComponentCompletionNotificationAdapter : IServerRoleRuntimeAdapter
+{
+    event Action<ServerRoleHostedComponentCompletionNotification>? CompletionObserved;
+}
+
 /// <summary>Host-owned allowlist entry; factories must never be selected from client manifest data.</summary>
 public interface IServerRoleHostedComponentFactory
 {
@@ -86,7 +98,7 @@ public interface IServerRoleHostedComponentFactory
 /// It starts only one pre-registered component factory; it never launches shells, scripts,
 /// arbitrary executable paths, or assemblies from downloaded artifact bytes.
 /// </summary>
-public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdapter, IServerRoleHealthAdapter, IServerRoleWorkAdmissionAdapter, IServerRoleHostedComponentCompletionAdapter
+public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdapter, IServerRoleHealthAdapter, IServerRoleWorkAdmissionAdapter, IServerRoleHostedComponentCompletionAdapter, IServerRoleHostedComponentCompletionNotificationAdapter
 {
     private readonly IServerRoleHostedComponentFactory _factory;
     private readonly ConcurrentDictionary<string, ActiveComponent> _active = new(StringComparer.Ordinal);
@@ -113,6 +125,21 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
 
     public string RoleId => _factory.RoleId;
 
+    public event Action<ServerRoleHostedComponentCompletionNotification>? CompletionObserved;
+
+    private void PublishCompletion(ServerRoleHostedComponentCompletionNotification notification)
+    {
+        var handlers = CompletionObserved;
+        if (handlers is null)
+            return;
+
+        foreach (Action<ServerRoleHostedComponentCompletionNotification> handler in handlers.GetInvocationList())
+        {
+            try { handler(notification); }
+            catch { /* Notification consumers must not affect component lifetime or cleanup. */ }
+        }
+    }
+
     public async ValueTask<RoleStartResult> StartAsync(
         ServerRoleManifest manifest,
         RuntimeAssembly assembly,
@@ -138,9 +165,17 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
                     ?? throw new InvalidOperationException($"Hosted component '{RoleId}' returned a null completion task.");
                 active.SetCompletionTask(completion);
                 _ = completion.ContinueWith(
-                    static task => { _ = task.Exception; },
+                    task =>
+                    {
+                        var notification = active.TryCreateUnexpectedCompletionNotification(
+                            manifest.InstanceId, assembly.RuntimeId, task);
+                        if (notification is not null)
+                            PublishCompletion(notification);
+                        if (task.IsFaulted)
+                            _ = task.Exception;
+                    },
                     CancellationToken.None,
-                    TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+                    TaskContinuationOptions.ExecuteSynchronously,
                     TaskScheduler.Default);
             }
 
@@ -337,6 +372,7 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
             return new RoleLifecycleResult(true, "No active hosted component remains for this instance.");
 
         await active.Gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        ServerRoleHostedComponentCompletionNotification? completionNotification = null;
         try
         {
             if (!active.StopConfirmed)
@@ -368,7 +404,8 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
                 try
                 {
                     await active.Component.StopAsync(stopDeadline.Token).ConfigureAwait(false);
-                    active.StopConfirmed = true;
+                    completionNotification = active.ConfirmStop(
+                        manifest.InstanceId, assembly.RuntimeId);
                 }
                 catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
                 {
@@ -401,6 +438,8 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
         finally
         {
             active.Gate.Release();
+            if (completionNotification is not null)
+                PublishCompletion(completionNotification);
         }
     }
 
@@ -470,6 +509,9 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
 
     private sealed class ActiveComponent(IServerRoleHostedComponent component)
     {
+        private readonly object _completionGate = new();
+        private bool _completionNotificationRaised;
+
         public IServerRoleHostedComponent Component { get; } = component;
         public Task? CompletionTask { get; private set; }
         public SemaphoreSlim Gate { get; } = new(1, 1);
@@ -481,6 +523,50 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
                 throw new InvalidOperationException("The hosted component completion task can only be captured once.");
             CompletionTask = completionTask;
         }
+
+        public ServerRoleHostedComponentCompletionNotification? TryCreateUnexpectedCompletionNotification(
+            string instanceId, ulong runtimeId, Task completionTask)
+        {
+            lock (_completionGate)
+            {
+                if (StopConfirmed || _completionNotificationRaised)
+                    return null;
+                _completionNotificationRaised = true;
+                return CreateNotification(instanceId, runtimeId, completionTask);
+            }
+        }
+
+        public ServerRoleHostedComponentCompletionNotification? ConfirmStop(
+            string instanceId, ulong runtimeId)
+        {
+            lock (_completionGate)
+            {
+                ServerRoleHostedComponentCompletionNotification? notification = null;
+                if (CompletionTask is { IsCompleted: true } completion && !_completionNotificationRaised)
+                {
+                    _completionNotificationRaised = true;
+                    notification = CreateNotification(instanceId, runtimeId, completion);
+                }
+
+                StopConfirmed = true;
+                return notification;
+            }
+        }
+
+        private static ServerRoleHostedComponentCompletionNotification CreateNotification(
+            string instanceId, ulong runtimeId, Task completionTask)
+        {
+            var snapshot = completionTask.IsCanceled
+                ? new ServerRoleHostedComponentCompletionSnapshot(ServerRoleHostedComponentCompletionStatus.CancelledUnexpectedly)
+                : completionTask.IsFaulted
+                    ? new ServerRoleHostedComponentCompletionSnapshot(
+                        ServerRoleHostedComponentCompletionStatus.FaultedUnexpectedly,
+                        completionTask.Exception?.GetBaseException().GetType().Name,
+                        completionTask.Exception?.GetBaseException().HResult)
+                    : new ServerRoleHostedComponentCompletionSnapshot(ServerRoleHostedComponentCompletionStatus.ExitedUnexpectedly);
+            return new ServerRoleHostedComponentCompletionNotification(instanceId, runtimeId, snapshot);
+        }
+
         public bool Drained { get; set; }
         public bool StopConfirmed { get; set; }
         public bool Disposed { get; set; }

@@ -12,6 +12,11 @@ namespace ServerApp.ExecutionHost;
 /// Live RuntimeAssembly references remain in host-owned operation state; Execution's bounded
 /// JSON workflow context carries only an opaque operation correlation ID.
 /// </summary>
+/// <summary>Bounded diagnostics for failures delivering host observations to an optional observer.</summary>
+public sealed record ServerRoleExecutionObserverHealthSnapshot(
+    long FailureCount,
+    DateTimeOffset? LastFailureAt);
+
 public sealed class ExecutionComposedProvisioningHost : IAsyncDisposable
 {
     private const string OperationIdInput = "serverapp-operation-id";
@@ -47,6 +52,9 @@ public sealed class ExecutionComposedProvisioningHost : IAsyncDisposable
         }
 
         _adapters = map;
+        foreach (var notificationAdapter in map.Values.OfType<IServerRoleHostedComponentCompletionNotificationAdapter>())
+            notificationAdapter.CompletionObserved += OnHostedComponentCompletionObserved;
+
         var handlers = new WorkflowHandlerRegistry();
         handlers.Register(ValidateHandler, ValidateAsync);
         handlers.Register(ComposeHandler, ComposeAsync);
@@ -180,6 +188,36 @@ public sealed class ExecutionComposedProvisioningHost : IAsyncDisposable
     /// <summary>Returns the host-owned lifecycle controller for a successfully activated role.</summary>
     public ServerRoleLifecycleController? GetLifecycleController(Guid runId) =>
         TryGetOperation(runId, out var state) ? state.Lifecycle : null;
+
+    /// <summary>Returns bounded observer-delivery failure metadata without exposing exception messages.</summary>
+    public ServerRoleExecutionObserverHealthSnapshot GetObserverDeliveryHealthSnapshot(Guid runId)
+    {
+        if (!TryGetOperation(runId, out var state))
+            throw new KeyNotFoundException($"No provisioning operation exists for run '{runId}'.");
+
+        var failureCount = Interlocked.Read(ref state.ObserverFailureCount);
+        var lastFailureTicks = Interlocked.Read(ref state.LastObserverFailureUtcTicks);
+        return new ServerRoleExecutionObserverHealthSnapshot(
+            failureCount,
+            lastFailureTicks == 0
+                ? null
+                : new DateTimeOffset(lastFailureTicks, TimeSpan.Zero));
+    }
+
+    private void OnHostedComponentCompletionObserved(ServerRoleHostedComponentCompletionNotification notification)
+    {
+        if (!_pendingInstances.TryGetValue(notification.InstanceId, out var operationId) ||
+            !_operations.TryGetValue(operationId, out var state) ||
+            state.RunId == Guid.Empty)
+            return;
+
+        var snapshot = notification.Snapshot;
+        var detail = snapshot.ExceptionType is null
+            ? null
+            : $"{snapshot.ExceptionType}; HRESULT 0x{snapshot.HResult.GetValueOrDefault():X8}";
+        Observe(state.RunId, state, "role-completion",
+            snapshot.Status.ToString().ToLowerInvariant(), notification.RuntimeId, detail: detail);
+    }
 
     /// <summary>
     /// Queries current role health through the host-registered adapter. Health is an observation,
@@ -493,6 +531,8 @@ public sealed class ExecutionComposedProvisioningHost : IAsyncDisposable
             catch
             {
                 // Telemetry must never change the provisioning result or suppress cleanup.
+                Interlocked.Increment(ref state.ObserverFailureCount);
+                Interlocked.Exchange(ref state.LastObserverFailureUtcTicks, DateTimeOffset.UtcNow.UtcDateTime.Ticks);
             }
         }
     }
@@ -553,6 +593,9 @@ public sealed class ExecutionComposedProvisioningHost : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        foreach (var notificationAdapter in _adapters.Values.OfType<IServerRoleHostedComponentCompletionNotificationAdapter>())
+            notificationAdapter.CompletionObserved -= OnHostedComponentCompletionObserved;
+
         await _workflows.DisposeAsync().ConfigureAwait(false);
         foreach (var state in _operations.Values)
         {
@@ -577,6 +620,8 @@ public sealed class ExecutionComposedProvisioningHost : IAsyncDisposable
         public ServerRoleLifecycleController? Lifecycle { get; set; }
         public ProvisioningResult? Result { get; set; }
         public long ObservationSequence;
+        public long ObserverFailureCount;
+        public long LastObserverFailureUtcTicks;
         public object ObservationGate { get; } = new();
     }
 }

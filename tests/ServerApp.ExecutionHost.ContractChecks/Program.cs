@@ -30,6 +30,7 @@ internal static class Program
         await InProcessHostedComponentHealthIsSeparateFromReadinessAndLifecycle();
         await ConcurrentObservationsAreDeliveredInSequence();
         await InProcessHostedComponentCompletionIsObservableWithoutRewritingReadiness();
+        await ObserverFailuresAreCountedWithoutChangingWorkflowOutcome();
         await InProcessHostedComponentHealthTimeoutDoesNotBlockDrainOrStop();
         await InProcessHostedComponentWorkAdmissionIsBoundedAndDrainWaitsForInflightWork();
         await InProcessHostedComponentWorkDrainTimeoutIsRetryable();
@@ -308,7 +309,8 @@ internal static class Program
         var component = new RecordingCompletionHostedComponent();
         var factory = new RecordingCompletionHostedComponentFactory("contract.hosted-completion", component);
         var adapter = new InProcessServerRoleRuntimeAdapter(factory, TimeSpan.FromSeconds(1));
-        await using var host = new ExecutionComposedProvisioningHost(composer, new[] { adapter });
+        var observer = new RecordingExecutionObserver();
+        await using var host = new ExecutionComposedProvisioningHost(composer, new[] { adapter }, observer);
         var submission = host.Submit(CreateManifest("instance-hosted-completion", "contract.hosted-completion"));
 
         var started = await host.StartAsync(submission.RunId);
@@ -322,6 +324,11 @@ internal static class Program
         var failed = host.GetRoleCompletionSnapshot(submission.RunId);
         Assert(failed?.Status == ServerRoleHostedComponentCompletionStatus.FaultedUnexpectedly,
             "a faulted lifetime task before confirmed stop should be observable as an unexpected component exit");
+        Assert(observer.Observations.Any(item =>
+                item.Phase == "role-completion" && item.Status == "faultedunexpectedly"),
+            "the host should proactively notify its observer when the captured completion task faults");
+        Assert(host.GetObserverDeliveryHealthSnapshot(submission.RunId).FailureCount == 0,
+            "successful completion notification delivery should leave observer health clear");
         Assert(failed!.ExceptionType == nameof(InvalidOperationException) && failed.HResult == injected.HResult,
             "the completion snapshot should retain safe exception type and HRESULT metadata");
         Assert(!failed!.ToString().Contains("Secret component failure detail", StringComparison.Ordinal),
@@ -335,6 +342,30 @@ internal static class Program
         await host.StopRoleAsync(submission.RunId);
         Assert(host.GetRoleCompletionSnapshot(submission.RunId)?.Status == ServerRoleHostedComponentCompletionStatus.Stopped,
             "confirmed host stop should supersede the active completion snapshot with Stopped");
+    }
+
+    private static async Task ObserverFailuresAreCountedWithoutChangingWorkflowOutcome()
+    {
+        var bundle = new TestBundle(409, "1.0.0", new List<ulong>());
+        var definition = new ServerRoleCompositionDefinition(
+            "contract.observer-failure",
+            new[] { new MicroBundleManifestEntry(409, "1.0.0") });
+        var composer = new ServerRoleRuntimeComposer(
+            new FsmCos(new TestBundleCatalog(bundle)),
+            new TestRoleCompositionCatalog(definition));
+        var adapter = new RecordingRuntimeAdapter("contract.observer-failure", isReady: true);
+        await using var host = new ExecutionComposedProvisioningHost(
+            composer, new[] { adapter }, new ThrowingExecutionObserver());
+
+        var submission = host.Submit(CreateManifest("instance-observer-failure", "contract.observer-failure"));
+        var result = await host.StartAsync(submission.RunId);
+        var observerHealth = host.GetObserverDeliveryHealthSnapshot(submission.RunId);
+
+        Assert(result.Status == WorkflowStatus.Succeeded &&
+            host.GetProvisioningResult(submission.RunId)?.IsReady == true,
+            "observer failures must not rewrite the authoritative workflow outcome or readiness");
+        Assert(observerHealth.FailureCount > 0 && observerHealth.LastFailureAt is not null,
+            "observer delivery failures should be visible through bounded failure count and timestamp metadata");
     }
 
     private static async Task InProcessHostedComponentRequiresExplicitReadinessAndStopsCleanly()
@@ -844,6 +875,12 @@ internal static class Program
                 SecondHealthObservationEntered.TrySetResult();
             }
         }
+    }
+
+    private sealed class ThrowingExecutionObserver : IServerRoleExecutionObserver
+    {
+        public void OnObservation(ServerRoleExecutionObservation observation) =>
+            throw new InvalidOperationException("Observer fixture detail must not escape.");
     }
 
     private sealed class RecordingExecutionObserver : IServerRoleExecutionObserver
