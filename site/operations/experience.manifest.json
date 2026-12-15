@@ -70,10 +70,10 @@
   },
   "evidence": {
     "latestDocumentationCheckpoint": {
-      "commit": "00fbeee30372c9dd6ffb8b3645fc3309c59ddd9c",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49490002966",
+      "commit": "699c2090ac0cdaf7e9340b456b390c73a817b9ab",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49491679365",
       "status": "passed",
-      "note": "Latest Domain Charter documentation checkpoint; exact-head ServerApp CI #1432 passed. The seven-ref Sith Policy failure is an owner-controlled branch-governance finding; all five extra refs are preserved. Pages #115 passed manifest validation, provenance/Jazz Hands stamping, Chromium browser acceptance, and static artifact upload; deployment was skipped."
+      "note": "Latest Domain Charter checkpoint; exact-head ServerApp CI #1434 passed. Pages #116 on manifest predecessor 84afd1a1 passed manifest validation, provenance/Jazz Hands stamping, Chromium browser acceptance, and static artifact upload (artifact 16855054117, 31710 bytes, SHA-256 800503b888486d87883147980386e2562240c1189a9675dea0c37e614887005c); deployment skipped. ServerApp Sith Policy #1257/#1258 remains fail-closed with seven refs; five extras preserved."
     },
     "implementationEvidence": {
       "commit": "7ea7668e44dc343829f81eac037fa3c9dec63fd2",
@@ -115,8 +115,8 @@
       ]
     },
     "pagesManifestValidation": {
-      "commit": "8631c66034e91e8d3c53904abe86dfd1f309b091",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49489997398",
+      "commit": "84afd1a10320534b50dda2e37a473ad596918469",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49491653506",
       "status": "passed",
       "claims": [
         "versioned-manifest-validation",
@@ -130,9 +130,9 @@
         "static-artifact-upload; deployment skipped"
       ],
       "artifact": {
-        "id": 16855107339,
-        "sizeBytes": 31677,
-        "sha256": "3b693a179823018c5f50986d6ca715e7274836ab64dd464e75e973e68339aae2"
+        "id": 16855054117,
+        "sizeBytes": 31710,
+        "sha256": "800503b888486d87883147980386e2562240c1189a9675dea0c37e614887005c"
       }
     },
     "executionObservationJournal": {
