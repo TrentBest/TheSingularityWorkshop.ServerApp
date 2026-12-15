@@ -31,6 +31,9 @@ public sealed class ExecutionComposedProvisioningHost : IAsyncDisposable
     private readonly ConcurrentDictionary<Guid, OperationState> _operations = new();
     private readonly ConcurrentDictionary<Guid, Guid> _runOperations = new();
     private readonly ConcurrentDictionary<string, Guid> _pendingInstances = new(StringComparer.Ordinal);
+    private readonly SemaphoreSlim _disposeGate = new(1, 1);
+    private bool _workflowsDisposed;
+    private bool _disposed;
 
     public ExecutionComposedProvisioningHost(
         ServerRoleRuntimeComposer composer,
@@ -593,21 +596,39 @@ public sealed class ExecutionComposedProvisioningHost : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        foreach (var notificationAdapter in _adapters.Values.OfType<IServerRoleHostedComponentCompletionNotificationAdapter>())
-            notificationAdapter.CompletionObserved -= OnHostedComponentCompletionObserved;
-
-        await _workflows.DisposeAsync().ConfigureAwait(false);
-        foreach (var state in _operations.Values)
+        await _disposeGate.WaitAsync().ConfigureAwait(false);
+        try
         {
-            if (state.Lifecycle is null || state.Lifecycle.State == ServerRoleLifecycleState.Stopped)
-                continue;
+            if (_disposed)
+                return;
 
-            await state.Lifecycle.StopAsync(CancellationToken.None).ConfigureAwait(false);
-            if (state.Lifecycle.State == ServerRoleLifecycleState.Stopped)
+            if (!_workflowsDisposed)
             {
-                state.Assembly = null;
-                ReleasePendingInstance(state.RunId);
+                await _workflows.DisposeAsync().ConfigureAwait(false);
+                _workflowsDisposed = true;
             }
+
+            foreach (var state in _operations.Values)
+            {
+                if (state.Lifecycle is null || state.Lifecycle.State == ServerRoleLifecycleState.Stopped)
+                    continue;
+
+                await state.Lifecycle.StopAsync(CancellationToken.None).ConfigureAwait(false);
+                if (state.Lifecycle.State == ServerRoleLifecycleState.Stopped)
+                {
+                    state.Assembly = null;
+                    ReleasePendingInstance(state.RunId);
+                }
+            }
+
+            foreach (var notificationAdapter in _adapters.Values.OfType<IServerRoleHostedComponentCompletionNotificationAdapter>())
+                notificationAdapter.CompletionObserved -= OnHostedComponentCompletionObserved;
+
+            _disposed = true;
+        }
+        finally
+        {
+            _disposeGate.Release();
         }
     }
 
