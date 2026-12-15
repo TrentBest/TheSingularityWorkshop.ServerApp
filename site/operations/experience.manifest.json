@@ -261,17 +261,17 @@
   ],
   "snapshot": {
     "date": "2026-12-15",
-    "sourceRevision": "692d5fb0cb9717fc68a53b316d1cf7ab30201b40",
-    "label": "Development evidence snapshot · proactive role-completion notifications, stop/cleanup race coordination, and observer-failure isolation; exact-head ServerApp CI passed"
+    "sourceRevision": "7b5f4bd4d205b3d7c902df40df6996a9da8d7bee",
+    "label": "Development evidence snapshot · proactive completion, failed-stop retry semantics, stop/cleanup coordination, observer-failure isolation; exact-head CI #1401 passed"
   },
   "statusCards": [
     {
       "title": "Latest verified baseline · development",
-      "value": "Exact-head CI passed · completion notifications",
-      "detail": "Proactive bounded role-completion notifications, expected-stop and failed-start cleanup coordination, and observer-failure isolation.",
+      "value": "Exact-head CI passed · failed-stop completion coverage",
+      "detail": "Proactive bounded role-completion notifications; expected-stop and failed-start cleanup coordination; failed-stop retry semantics; observer-failure isolation.",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49458990587"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49459962694"
     },
     {
       "title": "Permanent branch policy",
@@ -300,10 +300,10 @@
     {
       "title": "Role lifecycle + diagnostics",
       "value": "CI verified · proactive notification",
-      "detail": "Bounded unexpected-completion observation; expected stop and failed-start cleanup coordinated; observer failures counted. No automatic restart or process supervision.",
+      "detail": "Unexpected completion is observed exactly once after failed stop; role remains retryable until stop confirmation. Observer failures counted. No automatic restart or process supervision.",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49458990587"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49459962694"
     },
     {
       "title": "Host-queryable role health",
@@ -506,6 +506,10 @@
     {
       "label": "Proactive hosted-component completion notification · expected-stop race · observer-failure isolation · exact-head CI #1386",
       "state": "verified"
+    },
+    {
+      "label": "Completion after failed hosted stop · exactly-once observation + retryable role until confirmed stop · exact-head CI #1401",
+      "state": "verified"
     }
   ],
   "authority": {
@@ -548,4 +552,4 @@
       "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/blob/development/docs/REPOSITORY_LLM_LIFECYCLE_JOURNAL.md"
     }
   ]
-}
+}\n
