@@ -70,10 +70,10 @@
   },
   "evidence": {
     "latestDocumentationCheckpoint": {
-      "commit": "d70eb04e8c020760b3f29724d8349d9b2ee167c2",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49480249367",
+      "commit": "00fbeee30372c9dd6ffb8b3645fc3309c59ddd9c",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49490002966",
       "status": "passed",
-      "note": "Latest Domain Charter documentation checkpoint; exact-head ServerApp CI #1430 passed. The seven-ref Sith Policy failure is recorded as an owner-controlled branch-governance finding; Pages remains a static artifact with deployment skipped."
+      "note": "Latest Domain Charter documentation checkpoint; exact-head ServerApp CI #1432 passed. The seven-ref Sith Policy failure is an owner-controlled branch-governance finding; all five extra refs are preserved. Pages #115 passed manifest validation, provenance/Jazz Hands stamping, Chromium browser acceptance, and static artifact upload; deployment was skipped."
     },
     "implementationEvidence": {
       "commit": "7ea7668e44dc343829f81eac037fa3c9dec63fd2",
@@ -115,8 +115,8 @@
       ]
     },
     "pagesManifestValidation": {
-      "commit": "1966b93da33ea06b93f12b7ee1430cea645e97c6",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49211097529",
+      "commit": "8631c66034e91e8d3c53904abe86dfd1f309b091",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49489997398",
       "status": "passed",
       "claims": [
         "versioned-manifest-validation",
@@ -130,9 +130,9 @@
         "static-artifact-upload; deployment skipped"
       ],
       "artifact": {
-        "id": 16717041376,
-        "sizeBytes": 29081,
-        "sha256": "404778c04fbf3351eddeb153b9af79f563fb8074b4a26420378dfa36001f2987"
+        "id": 16855107339,
+        "sizeBytes": 31677,
+        "sha256": "3b693a179823018c5f50986d6ca715e7274836ab64dd464e75e973e68339aae2"
       }
     },
     "executionObservationJournal": {
