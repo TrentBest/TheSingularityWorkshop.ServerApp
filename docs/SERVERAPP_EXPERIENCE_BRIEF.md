@@ -110,7 +110,7 @@ Keep these separate:
 - [x] Domain-specific Operations Control Room navigation is clear before required interaction.
 - [x] Tested controls behave as described; unverified touch/zoom behavior remains explicitly open.
 - [x] Status and source/provenance evidence are visible and destination-checked.
-- [x] Eight topology stations, thirteen status cards, and seventeen evidence gates render and pass browser acceptance.
+- [x] Eight topology stations, fourteen status cards, and nineteen evidence gates render and pass browser acceptance.
 - [x] Static, illustrative, simulated, planned, and live-host claims are distinguished.
 - [ ] Canonical return-to-Workshop front-door URL is still unconfirmed.
 - [x] Owning repository build and contract tests pass at the latest verified development revision (CI #1257).
@@ -120,7 +120,7 @@ Keep these separate:
 
 **Reviewed by repository owner:** Pending  
 **Review date (UTC):** Pending  
-**Verified source baseline:** `4087c30deb83438d5a7bd02ff39865a0b319f3b7`; exact-head CI #1293 passed. Pages #90 passed manifest validation, Jazz Hands stamping, Chromium browser acceptance, and static upload with thirteen status cards and seventeen evidence gates; deployment was skipped. Subsequent absolute identity-journal path hardening is on `development` and awaits exact-head CI.  
+**Verified source baseline:** `4087c30deb83438d5a7bd02ff39865a0b319f3b7`; exact-head CI #1293 passed. Pages #90 passed manifest validation, Jazz Hands stamping, Chromium browser acceptance, and static upload with fourteen status cards and nineteen evidence gates; deployment was skipped. Subsequent absolute identity-journal path hardening is on `development` and awaits exact-head CI.  
 **Outstanding decisions:** Confirm the canonical Workshop front-door URL; approve the cinematic premise and whether the control-room scene should be the primary entry; complete browser zoom/touch and owner visual review; decide when the static Operations candidate is ready for owner-authorized publication.
 
 
