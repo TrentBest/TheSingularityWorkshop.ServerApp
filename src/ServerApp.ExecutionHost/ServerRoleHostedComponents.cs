@@ -198,7 +198,7 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
         {
             try
             {
-                await CleanupFailedStartAsync(manifest.InstanceId, active).ConfigureAwait(false);
+                await CleanupFailedStartAsync(manifest.InstanceId, assembly.RuntimeId, active).ConfigureAwait(false);
             }
             catch (Exception cleanupException)
             {
@@ -461,8 +461,10 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
             throw new InvalidOperationException($"Adapter '{RoleId}' cannot operate on role '{manifest.RoleId}'.");
     }
 
-    private async ValueTask CleanupFailedStartAsync(string instanceId, ActiveComponent active)
+    private async ValueTask CleanupFailedStartAsync(
+        string instanceId, ulong runtimeId, ActiveComponent active)
     {
+        ServerRoleHostedComponentCompletionNotification? completionNotification = null;
         await active.Gate.WaitAsync(CancellationToken.None).ConfigureAwait(false);
         try
         {
@@ -470,7 +472,7 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
             {
                 using var stopDeadline = CreateDeadline(CancellationToken.None, _stopTimeout);
                 await active.Component.StopAsync(stopDeadline.Token).ConfigureAwait(false);
-                active.StopConfirmed = true;
+                completionNotification = active.ConfirmStop(instanceId, runtimeId);
             }
 
             if (!active.Disposed)
@@ -484,6 +486,8 @@ public sealed class InProcessServerRoleRuntimeAdapter : IServerRoleLifecycleAdap
         finally
         {
             active.Gate.Release();
+            if (completionNotification is not null)
+                PublishCompletion(completionNotification);
         }
     }
 
