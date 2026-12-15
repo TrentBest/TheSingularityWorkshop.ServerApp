@@ -30,6 +30,7 @@ internal static class Program
         await InProcessHostedComponentHealthIsSeparateFromReadinessAndLifecycle();
         await ConcurrentObservationsAreDeliveredInSequence();
         await InProcessHostedComponentCompletionIsObservableWithoutRewritingReadiness();
+        await CompletionAfterFailedStopIsObservedOnceAndRemainsRetryable();
         await ObserverFailuresAreCountedWithoutChangingWorkflowOutcome();
         await InProcessHostedComponentHealthTimeoutDoesNotBlockDrainOrStop();
         await InProcessHostedComponentWorkAdmissionIsBoundedAndDrainWaitsForInflightWork();
@@ -343,6 +344,60 @@ internal static class Program
         await host.StopRoleAsync(submission.RunId);
         Assert(host.GetRoleCompletionSnapshot(submission.RunId)?.Status == ServerRoleHostedComponentCompletionStatus.Stopped,
             "confirmed host stop should supersede the active completion snapshot with Stopped");
+    }
+
+    private static async Task CompletionAfterFailedStopIsObservedOnceAndRemainsRetryable()
+    {
+        var bundle = new TestBundle(411, "1.0.0", new List<ulong>());
+        var definition = new ServerRoleCompositionDefinition(
+            "contract.failed-stop-completion",
+            new[] { new MicroBundleManifestEntry(411, "1.0.0") });
+        var composer = new ServerRoleRuntimeComposer(
+            new FsmCos(new TestBundleCatalog(bundle)),
+            new TestRoleCompositionCatalog(definition));
+        var component = new RecordingCompletionHostedComponent { StopFailuresRemaining = 1 };
+        var factory = new RecordingCompletionHostedComponentFactory("contract.failed-stop-completion", component);
+        var adapter = new InProcessServerRoleRuntimeAdapter(
+            factory, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+        var observer = new RecordingExecutionObserver();
+        await using var host = new ExecutionComposedProvisioningHost(composer, new[] { adapter }, observer);
+        var manifest = CreateManifest("instance-failed-stop-completion", "contract.failed-stop-completion");
+        var submission = host.Submit(manifest);
+        var started = await host.StartAsync(submission.RunId);
+        Assert(started.Status == WorkflowStatus.Succeeded, "the component should become ready before stop is attempted");
+
+        var stopFailed = false;
+        try
+        {
+            await host.StopRoleAsync(submission.RunId);
+        }
+        catch (InvalidOperationException)
+        {
+            stopFailed = true;
+        }
+        Assert(stopFailed, "the injected negative stop acknowledgement must be surfaced");
+        Assert(host.GetLifecycleController(submission.RunId)?.State == ServerRoleLifecycleState.Drained,
+            "a failed stop must remain retryable from Drained");
+        Assert(host.GetRuntimeAssembly(submission.RunId) is not null,
+            "the runtime assembly must remain retained until stop is confirmed");
+
+        component.CompleteNormally();
+        await observer.CompletionObserved.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        var completion = host.GetRoleCompletionSnapshot(submission.RunId);
+        Assert(completion?.Status == ServerRoleHostedComponentCompletionStatus.ExitedUnexpectedly,
+            "natural completion before confirmed stop must remain an unexpected exit");
+        Assert(observer.Observations.Count(item => item.Phase == "role-completion") == 1,
+            "completion after a failed stop must produce exactly one proactive observation");
+
+        await host.StopRoleAsync(submission.RunId);
+        Assert(host.GetLifecycleController(submission.RunId)?.State == ServerRoleLifecycleState.Stopped,
+            "a subsequent confirmed stop must complete the retryable lifecycle");
+        Assert(host.GetRoleCompletionSnapshot(submission.RunId)?.Status == ServerRoleHostedComponentCompletionStatus.Stopped,
+            "confirmed stop must supersede the unexpected completion snapshot");
+        Assert(observer.Observations.Count(item => item.Phase == "role-completion") == 1,
+            "stop retry must not publish a duplicate completion observation");
+        Assert(component.StopCount == 2,
+            "the failed stop should be retried exactly once");
     }
 
     private static async Task ObserverFailuresAreCountedWithoutChangingWorkflowOutcome()
@@ -1137,6 +1192,8 @@ internal static class Program
             new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public int CompletionReadCount { get; private set; }
+        public int StopCount { get; private set; }
+        public int StopFailuresRemaining { get; set; }
         public Task Completion
         {
             get
@@ -1147,6 +1204,7 @@ internal static class Program
         }
 
         public void FailCompletion(Exception exception) => _completion.TrySetException(exception);
+        public void CompleteNormally() => _completion.TrySetResult();
 
         public ValueTask StartAsync(ServerRoleHostedComponentContext context, CancellationToken cancellationToken)
         {
@@ -1167,6 +1225,12 @@ internal static class Program
         public ValueTask StopAsync(CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            StopCount++;
+            if (StopFailuresRemaining > 0)
+            {
+                StopFailuresRemaining--;
+                throw new InvalidOperationException("Injected completion-component stop failure.");
+            }
             return ValueTask.CompletedTask;
         }
 
