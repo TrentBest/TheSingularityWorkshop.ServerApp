@@ -31,6 +31,7 @@ internal static class Program
         await ConcurrentObservationsAreDeliveredInSequence();
         await InProcessHostedComponentCompletionIsObservableWithoutRewritingReadiness();
         await CompletionAfterFailedStopIsObservedOnceAndRemainsRetryable();
+        await CompletionDuringTimedOutStopIsObservedAndReservationRemainsHeld();
         await ObserverFailuresAreCountedWithoutChangingWorkflowOutcome();
         await InProcessHostedComponentHealthTimeoutDoesNotBlockDrainOrStop();
         await InProcessHostedComponentWorkAdmissionIsBoundedAndDrainWaitsForInflightWork();
@@ -398,6 +399,79 @@ internal static class Program
             "stop retry must not publish a duplicate completion observation");
         Assert(component.StopCount == 2,
             "the failed stop should be retried exactly once");
+    }
+
+    private static async Task CompletionDuringTimedOutStopIsObservedAndReservationRemainsHeld()
+    {
+        var bundle = new TestBundle(412, "1.0.0", new List<ulong>());
+        var definition = new ServerRoleCompositionDefinition(
+            "contract.stop-timeout-completion",
+            new[] { new MicroBundleManifestEntry(412, "1.0.0") });
+        var composer = new ServerRoleRuntimeComposer(
+            new FsmCos(new TestBundleCatalog(bundle)),
+            new TestRoleCompositionCatalog(definition));
+        var component = new RecordingCompletionHostedComponent { BlockStop = true };
+        var factory = new RecordingCompletionHostedComponentFactory("contract.stop-timeout-completion", component);
+        var adapter = new InProcessServerRoleRuntimeAdapter(
+            factory, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1), TimeSpan.FromMilliseconds(20));
+        var observer = new RecordingExecutionObserver();
+        await using var host = new ExecutionComposedProvisioningHost(composer, new[] { adapter }, observer);
+        var manifest = CreateManifest("instance-stop-timeout-completion", "contract.stop-timeout-completion");
+        var submission = host.Submit(manifest);
+        var started = await host.StartAsync(submission.RunId);
+        Assert(started.Status == WorkflowStatus.Succeeded, "the component should become ready before timed stop");
+
+        var stopTimedOut = false;
+        try
+        {
+            await host.StopRoleAsync(submission.RunId);
+        }
+        catch (InvalidOperationException)
+        {
+            stopTimedOut = true;
+        }
+        Assert(stopTimedOut, "a stop deadline must fail explicitly when the component does not stop");
+        Assert(host.GetLifecycleController(submission.RunId)?.State == ServerRoleLifecycleState.Drained,
+            "a timed-out stop must remain retryable from Drained");
+        Assert(host.GetRuntimeAssembly(submission.RunId) is not null,
+            "a timed-out stop must retain the runtime assembly and instance reservation");
+
+        var duplicateRejected = false;
+        try
+        {
+            host.Submit(manifest);
+        }
+        catch (InvalidOperationException)
+        {
+            duplicateRejected = true;
+        }
+        Assert(duplicateRejected, "a timed-out stop must not release the instance reservation");
+
+        component.CompleteNormally();
+        await observer.CompletionObserved.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        Assert(host.GetRoleCompletionSnapshot(submission.RunId)?.Status ==
+            ServerRoleHostedComponentCompletionStatus.ExitedUnexpectedly,
+            "completion before confirmed stop must be reported as unexpected after stop timeout");
+        Assert(observer.Observations.Count(item => item.Phase == "role-completion") == 1,
+            "completion during timed-out stop must produce exactly one proactive observation");
+
+        component.BlockStop = false;
+        await host.StopRoleAsync(submission.RunId);
+        Assert(host.GetLifecycleController(submission.RunId)?.State == ServerRoleLifecycleState.Stopped,
+            "a later confirmed stop must finish the lifecycle");
+        Assert(host.GetRuntimeAssembly(submission.RunId) is null,
+            "the runtime assembly must be released only after confirmed stop");
+        Assert(host.GetRoleCompletionSnapshot(submission.RunId)?.Status ==
+            ServerRoleHostedComponentCompletionStatus.Stopped,
+            "confirmed stop must replace the earlier unexpected completion snapshot");
+        Assert(observer.Observations.Count(item => item.Phase == "role-completion") == 1,
+            "successful retry must not duplicate the completion observation");
+        Assert(component.StopCount == 2, "the timed-out stop must be retried exactly once");
+
+        var replacement = host.Submit(manifest);
+        Assert(replacement.Status == WorkflowRunStatus.Accepted,
+            "the instance reservation should be released after stop confirmation");
+        Assert(host.Cancel(replacement.RunId), "the replacement acceptance should be cancellable");
     }
 
     private static async Task ObserverFailuresAreCountedWithoutChangingWorkflowOutcome()
@@ -1194,6 +1268,7 @@ internal static class Program
         public int CompletionReadCount { get; private set; }
         public int StopCount { get; private set; }
         public int StopFailuresRemaining { get; set; }
+        public bool BlockStop { get; set; }
         public Task Completion
         {
             get
@@ -1222,7 +1297,7 @@ internal static class Program
             return ValueTask.CompletedTask;
         }
 
-        public ValueTask StopAsync(CancellationToken cancellationToken)
+        public async ValueTask StopAsync(CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
             StopCount++;
@@ -1231,7 +1306,8 @@ internal static class Program
                 StopFailuresRemaining--;
                 throw new InvalidOperationException("Injected completion-component stop failure.");
             }
-            return ValueTask.CompletedTask;
+            if (BlockStop)
+                await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
         }
 
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
