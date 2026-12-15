@@ -246,6 +246,17 @@
         "independent-process-race-restart-lock-holder-termination-and-lock-timeout-contracts",
         "no-provider-transport-poller-approval-or-execution-handoff-claim"
       ]
+    },
+    "timedStopCompletion": {
+      "commit": "12f73b105346aa8f5975e5cf46ebb8d66b532fd5",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49462491841",
+      "status": "passed",
+      "claims": [
+        "natural-completion-during-timed-out-stop-is-observed-exactly-once",
+        "role-remains-drained-and-retryable-until-stop-confirmation",
+        "runtime-assembly-and-instance-reservation-remain-held-after-timeout",
+        "successful-stop-retry-releases-reservation-without-duplicate-observation"
+      ]
     }
   },
   "guardrails": [
@@ -261,25 +272,25 @@
   ],
   "snapshot": {
     "date": "2026-12-15",
-    "sourceRevision": "7b5f4bd4d205b3d7c902df40df6996a9da8d7bee",
-    "label": "Development evidence snapshot · proactive completion, failed-stop retry semantics, stop/cleanup coordination, observer-failure isolation; exact-head CI #1401 passed"
+    "sourceRevision": "12f73b105346aa8f5975e5cf46ebb8d66b532fd5",
+    "label": "Development evidence snapshot · proactive completion, failed-stop and timed-out-stop retry semantics, reservation retention, observer-failure isolation; exact-head CI #1406 passed"
   },
   "statusCards": [
     {
       "title": "Latest verified baseline · development",
-      "value": "Exact-head CI passed · failed-stop completion coverage",
-      "detail": "Proactive bounded role-completion notifications; expected-stop and failed-start cleanup coordination; failed-stop retry semantics; observer-failure isolation.",
+      "value": "Exact-head CI passed · timed-out-stop completion coverage",
+      "detail": "Proactive bounded role-completion notifications; expected-stop and failed-start cleanup coordination; failed-stop and timed-out-stop retry semantics; reservation retention; observer-failure isolation.",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49459962694"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49462491841"
     },
     {
       "title": "Permanent branch policy",
       "value": "Non-compliant · owner-controlled",
-      "detail": "7 refs present · exactly 2 required · 2 superseded refs reported safe for owner deletion after closing PRs; no automatic deletion.",
+      "detail": "7 refs present · exactly 2 required · five extra refs remain; no automatic deletion.",
       "state": "warn",
       "tone": "amber",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49225567096"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49462491848"
     },
     {
       "title": "External host / listener",
@@ -299,11 +310,11 @@
     },
     {
       "title": "Role lifecycle + diagnostics",
-      "value": "CI verified · proactive notification",
-      "detail": "Unexpected completion is observed exactly once after failed stop; role remains retryable until stop confirmation. Observer failures counted. No automatic restart or process supervision.",
+      "value": "CI verified · timed-out-stop completion",
+      "detail": "Unexpected completion is observed exactly once during timed-out stop; role and reservation remain held until a successful retry confirms stop. Observer failures counted. No automatic restart or process supervision.",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49459962694"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49462491841"
     },
     {
       "title": "Host-queryable role health",
@@ -509,6 +520,10 @@
     },
     {
       "label": "Completion after failed hosted stop · exactly-once observation + retryable role until confirmed stop · exact-head CI #1401",
+      "state": "verified"
+    },
+    {
+      "label": "Completion during timed-out hosted stop · exactly-once observation + retained reservation until confirmed stop retry · exact-head CI #1406",
       "state": "verified"
     }
   ],
