@@ -32,6 +32,7 @@ internal static class Program
         await InProcessHostedComponentCompletionIsObservableWithoutRewritingReadiness();
         await CompletionAfterFailedStopIsObservedOnceAndRemainsRetryable();
         await CompletionDuringTimedOutStopIsObservedAndReservationRemainsHeld();
+        await CompletionDuringFailedHostDisposalRemainsObservedAndDisposalIsRetryable();
         await ObserverFailuresAreCountedWithoutChangingWorkflowOutcome();
         await InProcessHostedComponentHealthTimeoutDoesNotBlockDrainOrStop();
         await InProcessHostedComponentWorkAdmissionIsBoundedAndDrainWaitsForInflightWork();
@@ -472,6 +473,63 @@ internal static class Program
         Assert(replacement.Status == WorkflowRunStatus.Accepted,
             "the instance reservation should be released after stop confirmation");
         Assert(host.Cancel(replacement.RunId), "the replacement acceptance should be cancellable");
+    }
+
+    private static async Task CompletionDuringFailedHostDisposalRemainsObservedAndDisposalIsRetryable()
+    {
+        var bundle = new TestBundle(413, "1.0.0", new List<ulong>());
+        var definition = new ServerRoleCompositionDefinition(
+            "contract.dispose-completion",
+            new[] { new MicroBundleManifestEntry(413, "1.0.0") });
+        var composer = new ServerRoleRuntimeComposer(
+            new FsmCos(new TestBundleCatalog(bundle)),
+            new TestRoleCompositionCatalog(definition));
+        var component = new RecordingCompletionHostedComponent { StopFailuresRemaining = 1 };
+        var factory = new RecordingCompletionHostedComponentFactory("contract.dispose-completion", component);
+        var adapter = new InProcessServerRoleRuntimeAdapter(
+            factory, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+        var observer = new RecordingExecutionObserver();
+        var host = new ExecutionComposedProvisioningHost(composer, new[] { adapter }, observer);
+        var manifest = CreateManifest("instance-dispose-completion", "contract.dispose-completion");
+        var submission = host.Submit(manifest);
+        var started = await host.StartAsync(submission.RunId);
+        Assert(started.Status == WorkflowStatus.Succeeded, "the component should become ready before host disposal");
+
+        var disposalFailed = false;
+        try
+        {
+            await host.DisposeAsync();
+        }
+        catch (InvalidOperationException)
+        {
+            disposalFailed = true;
+        }
+        Assert(disposalFailed, "the injected stop failure must be surfaced by host disposal");
+        Assert(host.GetLifecycleController(submission.RunId)?.State == ServerRoleLifecycleState.Drained,
+            "failed host disposal must leave the role drained and retryable");
+        Assert(host.GetRuntimeAssembly(submission.RunId) is not null,
+            "failed host disposal must retain the runtime assembly until stop is confirmed");
+
+        component.CompleteNormally();
+        await observer.CompletionObserved.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        Assert(host.GetRoleCompletionSnapshot(submission.RunId)?.Status ==
+            ServerRoleHostedComponentCompletionStatus.ExitedUnexpectedly,
+            "natural completion after failed host disposal must remain observable");
+        Assert(observer.Observations.Count(item => item.Phase == "role-completion") == 1,
+            "completion after failed host disposal must produce exactly one observation");
+
+        await host.DisposeAsync();
+        Assert(host.GetLifecycleController(submission.RunId)?.State == ServerRoleLifecycleState.Stopped,
+            "a second host disposal must retry and confirm stop");
+        Assert(host.GetRuntimeAssembly(submission.RunId) is null,
+            "successful disposal retry must release the runtime assembly");
+        Assert(host.GetRoleCompletionSnapshot(submission.RunId)?.Status ==
+            ServerRoleHostedComponentCompletionStatus.Stopped,
+            "confirmed stop during disposal retry must supersede the unexpected completion snapshot");
+        Assert(observer.Observations.Count(item => item.Phase == "role-completion") == 1,
+            "successful disposal retry must not duplicate the completion observation");
+        Assert(component.StopCount == 2,
+            "host disposal must retry only the failed stop operation");
     }
 
     private static async Task ObserverFailuresAreCountedWithoutChangingWorkflowOutcome()
