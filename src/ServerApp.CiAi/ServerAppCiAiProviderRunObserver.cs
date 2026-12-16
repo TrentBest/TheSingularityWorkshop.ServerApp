@@ -8,6 +8,7 @@ namespace ServerApp.CiAi;
 /// </summary>
 public sealed record ServerAppCiAiProviderRunRequest(
     string Repository,
+    string WorkflowPath,
     string ProviderHeadSha,
     long RunId,
     int RunAttempt,
@@ -21,6 +22,7 @@ public sealed record ServerAppCiAiProviderRunRequest(
         if (parts.Length != 2 || parts.Any(part => string.IsNullOrWhiteSpace(part) ||
             part.Any(character => !char.IsAsciiLetterOrDigit(character) && character is not '-' and not '_')))
             throw new ArgumentException("Provider repository must use canonical owner/name identity.", nameof(Repository));
+        ValidateWorkflowPath(WorkflowPath);
         ValidateSha(ProviderHeadSha, nameof(ProviderHeadSha));
         if (RunId <= 0 || RunAttempt <= 0)
             throw new ArgumentOutOfRangeException(nameof(RunId), "Exact provider run and attempt identities must be positive.");
@@ -28,6 +30,15 @@ public sealed record ServerAppCiAiProviderRunRequest(
         ValidateRef(EventRef, nameof(EventRef));
         ValidateRef(WorkflowRef, nameof(WorkflowRef));
         return this;
+    }
+
+    private static void ValidateWorkflowPath(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value) || !value.StartsWith(".github/workflows/", StringComparison.Ordinal) ||
+            !(value.EndsWith(".yml", StringComparison.Ordinal) || value.EndsWith(".yaml", StringComparison.Ordinal)) ||
+            value.Contains('\\') || value.Contains(':') || value.Contains('?') || value.Contains('#') ||
+            value.Split('/').Any(part => part.Length == 0 || part is "." or ".."))
+            throw new ArgumentException("Workflow path must be a safe path under .github/workflows.", nameof(value));
     }
 
     private static void ValidateSha(string value, string name)
@@ -105,8 +116,7 @@ public sealed class ServerAppCiAiProviderRunObserver
         ArgumentNullException.ThrowIfNull(request);
         request.Validate();
 
-        if (!string.Equals(_profile.WorkflowPath, request.WorkflowPathOrProfile(_profile),
-            StringComparison.Ordinal))
+        if (!string.Equals(_profile.WorkflowPath, request.WorkflowPath, StringComparison.Ordinal))
             throw new UnauthorizedAccessException("Host observer profile does not match the registered workflow path.");
 
         var token = await _credentials.GetReadTokenAsync(request.Repository, cancellationToken)
@@ -129,7 +139,7 @@ public sealed class ServerAppCiAiProviderRunObserver
         var run = matches[0];
         if (!string.Equals(run.Run.Repository, request.Repository, StringComparison.OrdinalIgnoreCase) ||
             !string.Equals(run.Run.HeadSha, request.ProviderHeadSha, StringComparison.OrdinalIgnoreCase) ||
-            !string.Equals(run.WorkflowPath, _profile.WorkflowPath, StringComparison.Ordinal) ||
+            !string.Equals(run.WorkflowPath, request.WorkflowPath, StringComparison.Ordinal) ||
             !string.Equals(run.Event, request.EventName, StringComparison.Ordinal) ||
             !string.Equals(run.WorkflowRef, request.WorkflowRef, StringComparison.Ordinal) ||
             (run.Event == "pull_request" && !run.PullRequestIdentitiesComplete))
