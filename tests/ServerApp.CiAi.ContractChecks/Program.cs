@@ -22,6 +22,7 @@ using TheSingularityWorkshop.Execution;
 
 var tests = new (string Name, Func<Task> Run)[]
 {
+    ("provider observer rejects malformed exact-run identity before credential access", ServerAppCiAiProviderObservationContractChecks.RejectsMalformedIdentityBeforeCredentialAccess),
     ("CiAi workflow-evidence notice capability is the canonical V1 contract", NoticeCapabilityIsV1),
     ("host configuration requires loopback binding and distinct durable journals", HostConfigurationIsLoopbackOnly),
     ("HTTP endpoint enforces producer authorization metadata and bounded receipt statuses", HttpEndpointEnforcesBoundary),
