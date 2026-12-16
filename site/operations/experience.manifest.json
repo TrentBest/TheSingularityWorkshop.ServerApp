@@ -269,6 +269,21 @@
         "successful-disposal-retry-confirms-stop-and-releases-runtime-assembly",
         "workflow-coordinator-disposal-is-not-repeated-after-success"
       ]
+    },
+    "providerRunObservation": {
+      "commit": "f3e5bd8030c9f5bee18ad0b79f08f4b3591a7e07",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49936571741",
+      "status": "passed",
+      "claims": [
+        "host-resolved-repository-workflow-head-run-attempt-event-and-ref-identity",
+        "pinned-CiAi-exact-SHA-run-collector",
+        "attempt-specific-job-and-step-observation",
+        "complete-pagination-required-for-run-and-job-collections",
+        "pull-request-provider-identity-completeness-required",
+        "provider-provenance-and-test-artifact-metadata-selected-by-host-profile",
+        "read-only-provider-credential-supplied-through-injected-interface",
+        "observation-only-no-artifact-bytes-no-provenance-trust-no-evidence-acceptance-no-task-transition"
+      ]
     }
   },
   "guardrails": [
@@ -280,12 +295,13 @@
     "The identity journal hash chain is unkeyed integrity evidence, not protection against a privileged actor who can rewrite the whole file.",
     "The loopback executable composes OIDC policy, Profiles identity binding, producer-protected route mapping, and durable journals; production IdP settings, HTTPS ingress, and public hosting are not configured.",
     "In-memory TestServer middleware acceptance uses deterministic test credentials; the executable registers actual JWT bearer schemes but has not been exercised against a configured production IdP or remote HTTPS listener.",
-    "Hosted component completion is host-queryable and proactively observable through an optional in-process adapter; notifications are ordered and bounded, observer failures are counted without changing readiness/workflow/lifecycle, and no automatic restart, restart reconciliation, OS process supervision, durable completion journal, or live Pages telemetry is claimed."
+    "Hosted component completion is host-queryable and proactively observable through an optional in-process adapter; notifications are ordered and bounded, observer failures are counted without changing readiness/workflow/lifecycle, and no automatic restart, restart reconciliation, OS process supervision, durable completion journal, or live Pages telemetry is claimed.",
+    "The CiAi provider observer is an observation-only source component; the executable host does not register a provider credential adapter, retrieve artifact bytes, accept V1 evidence, or transition an Execution task."
   ],
   "snapshot": {
-    "date": "2026-12-15",
-    "sourceRevision": "d70a27db81c82491ff36bcc4ae328347050df8e6",
-    "label": "Development evidence snapshot · proactive completion, failed/timed-out stop retry, host-disposal retry, retained reservation and observer isolation; exact-head CI #1413 passed"
+    "date": "2026-12-16",
+    "sourceRevision": "f3e5bd8030c9f5bee18ad0b79f08f4b3591a7e07",
+    "label": "Development evidence snapshot · exact-run provider metadata observer, complete run/job inventory, injected read-only credential boundary; exact-head CI #1445 passed"
   },
   "statusCards": [
     {
@@ -399,6 +415,14 @@
       "state": "good",
       "tone": "mint",
       "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49147786807"
+    },
+    {
+      "title": "CiAi provider run observation",
+      "value": "CI verified · metadata only",
+      "detail": "Exact SHA run/attempt, complete job/step inventory, workflow/ref binding, and provenance/test artifact metadata. Observer is not wired into the executable host; no archive bytes or evidence acceptance are claimed.",
+      "state": "good",
+      "tone": "mint",
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/blob/development/src/ServerApp.CiAi/ServerAppCiAiProviderRunObserver.cs"
     }
   ],
   "topology": [
@@ -540,6 +564,10 @@
     },
     {
       "label": "Completion during failed host disposal · observer retained through stop retry · exact-head CI #1413",
+      "state": "verified"
+    },
+    {
+      "label": "CiAi exact provider run/job/artifact metadata observation · exact-head CI #1445",
       "state": "verified"
     }
   ],
