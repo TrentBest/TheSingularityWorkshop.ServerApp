@@ -20,6 +20,7 @@ public static class ServerAppCiAiProviderObservationContractChecks
         var observer = new ServerAppCiAiProviderRunObserver(client, credentials, profile);
         var request = new ServerAppCiAiProviderRunRequest(
             "TrentBest/ServerApp",
+            ".github/workflows/ci.yml",
             "not-a-full-sha",
             42,
             1,
