@@ -239,7 +239,7 @@ public static class ServerAppCiAiProviderEvidenceCompositionContractChecks
                 {
                     var entry = zip.CreateEntry(profile.ProvenanceEntryName, CompressionLevel.Optimal);
                     await using var entryStream = entry.Open();
-                    await using var writer = new StreamWriter(entryStream, Encoding.UTF8);
+                    await using var writer = new StreamWriter(entryStream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
                     await writer.WriteAsync(provenanceJson);
                 }
                 provenanceArchive = buffer.ToArray();
