@@ -15,7 +15,8 @@ try {
 
   assert.equal(await desktop.locator("#topology-map .node").count(), 8, "all topology stations should render");
   assert.equal(await desktop.locator("#status-grid .status").count(), 15, "the fifteen-card operations contract should render");
-  assert.ok((await desktop.locator("#status-grid").innerText()).includes("CiAi provider run observation"),
+  const statusTitles = await desktop.locator("#status-grid .status h3").allTextContents();
+  assert.ok(statusTitles.some(title => title.trim().toLowerCase() === "ciai provider run observation"),
     "the current provider-observation evidence card should render");
   assert.equal(await desktop.locator("#work-flow .work-step").count(), 4, "the bounded work lifecycle should render");
   assert.equal(await desktop.locator("#evidence-checks .check").count(), 23, "all twenty-three evidence gates should render");
