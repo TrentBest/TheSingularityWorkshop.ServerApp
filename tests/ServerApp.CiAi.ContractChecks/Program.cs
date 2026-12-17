@@ -23,6 +23,10 @@ using TheSingularityWorkshop.Execution;
 var tests = new (string Name, Func<Task> Run)[]
 {
     ("provider observer rejects malformed exact-run identity before credential access", ServerAppCiAiProviderObservationContractChecks.RejectsMalformedIdentityBeforeCredentialAccess),
+    ("CiAi provenance and protected workflow compose into an exact V1 packet", ServerAppCiAiProviderEvidenceCompositionContractChecks.ComposesTrustedV1Packet),
+    ("protected workflow content mismatch remains untrusted", ServerAppCiAiProviderEvidenceCompositionContractChecks.WorkflowContentMismatchRemainsUntrusted),
+    ("provider pull-request identity mismatch rejects packet composition", ServerAppCiAiProviderEvidenceCompositionContractChecks.RejectsMismatchedPullRequestIdentity),
+    ("malformed provenance archive rejects packet composition", ServerAppCiAiProviderEvidenceCompositionContractChecks.RejectsMalformedProvenanceArchive),
     ("CiAi workflow-evidence notice capability is the canonical V1 contract", NoticeCapabilityIsV1),
     ("host configuration requires loopback binding and distinct durable journals", HostConfigurationIsLoopbackOnly),
     ("HTTP endpoint enforces producer authorization metadata and bounded receipt statuses", HttpEndpointEnforcesBoundary),
