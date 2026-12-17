@@ -1,3 +1,17 @@
+
+/// <summary>
+/// Provider archives downloaded only after the metadata observer has selected exact artifacts.
+/// Returned bytes have passed CiAi's provider size and SHA-256 checks, but are not yet provenance
+/// evidence and must still be parsed and checked against host-owned workflow policy.
+/// </summary>
+public sealed record ServerAppCiAiProviderArtifactArchives(
+    ReadOnlyMemory<byte> ProvenanceArchive,
+    ReadOnlyMemory<byte> TestResultsArchive,
+    long ProvenanceArtifactId,
+    long TestResultsArtifactId,
+    string ProvenanceArchiveSha256,
+    string TestResultsArchiveSha256);
+
 using TheSingularityWorkshop.CiAi;
 
 namespace ServerApp.CiAi;
@@ -172,4 +186,67 @@ public sealed class ServerAppCiAiProviderRunObserver
             runs, run, jobs, provenanceArtifact, testResultsArtifact, _profile.Id,
             _timeProvider.GetUtcNow());
     }
+
+    /// <summary>
+    /// Downloads the two artifacts selected by a prior exact-run observation. Metadata identity
+    /// and expiry are rechecked before any archive request; CiAi verifies archive size and digest.
+    /// This method deliberately does not parse provenance, trust workflow bytes, or accept evidence.
+    /// </summary>
+    public async Task<ServerAppCiAiProviderArtifactArchives> DownloadObservedArtifactsAsync(
+        ServerAppCiAiProviderRunRequest request,
+        ServerAppCiAiProviderRunObservation observation,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(observation);
+        request.Validate();
+
+        if (!string.Equals(observation.ObserverProfileId, _profile.Id, StringComparison.Ordinal) ||
+            observation.Run.Run.RunId != request.RunId ||
+            observation.Run.RunAttempt != request.RunAttempt ||
+            !string.Equals(observation.Run.Run.Repository, request.Repository, StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(observation.Run.Run.HeadSha, request.ProviderHeadSha, StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(observation.Run.WorkflowPath, request.WorkflowPath, StringComparison.Ordinal) ||
+            !string.Equals(observation.Run.Event, request.EventName, StringComparison.Ordinal) ||
+            !string.Equals(observation.Run.WorkflowRef, request.WorkflowRef, StringComparison.Ordinal))
+            throw new UnauthorizedAccessException("Artifact observation does not match the host-bound run request and observer profile.");
+
+        ValidateArtifact(observation.ProvenanceArtifact,
+            request, _profile.ProvenanceArtifactName(request.RunId, request.RunAttempt));
+        ValidateArtifact(observation.TestResultsArtifact,
+            request, _profile.TestArtifactName(request.RunId, request.RunAttempt));
+
+        var token = await _credentials.GetReadTokenAsync(request.Repository, cancellationToken)
+            .ConfigureAwait(false);
+        if (token is not null && (string.IsNullOrWhiteSpace(token) || token.Any(char.IsWhiteSpace)))
+            throw new InvalidOperationException("GitHub credential provider returned an invalid read token.");
+
+        var collector = new GitHubActionsArtifactCollector(_httpClient, token);
+        var provenanceBytes = await collector.DownloadArchiveAsync(
+            observation.ProvenanceArtifact, cancellationToken: cancellationToken).ConfigureAwait(false);
+        var testResultsBytes = await collector.DownloadArchiveAsync(
+            observation.TestResultsArtifact, cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        return new ServerAppCiAiProviderArtifactArchives(
+            provenanceBytes,
+            testResultsBytes,
+            observation.ProvenanceArtifact.ArtifactId,
+            observation.TestResultsArtifact.ArtifactId,
+            Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(provenanceBytes.Span)).ToLowerInvariant(),
+            Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(testResultsBytes.Span)).ToLowerInvariant());
+    }
+
+    private void ValidateArtifact(
+        CiProviderArtifactObservation artifact,
+        ServerAppCiAiProviderRunRequest request,
+        string expectedName)
+    {
+        if (artifact.IsExpired || artifact.ExpiresAt <= _timeProvider.GetUtcNow() ||
+            !string.Equals(artifact.Repository, request.Repository, StringComparison.OrdinalIgnoreCase) ||
+            artifact.RunId != request.RunId ||
+            !string.Equals(artifact.HeadSha, request.ProviderHeadSha, StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(artifact.ArtifactName, expectedName, StringComparison.Ordinal))
+            throw new InvalidDataException("Observed provider artifact is expired or does not match the exact host-bound run and profile.");
+    }
+
 }
