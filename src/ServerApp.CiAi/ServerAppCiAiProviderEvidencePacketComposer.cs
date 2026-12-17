@@ -54,6 +54,14 @@ public static class ServerAppCiAiProviderEvidencePacketComposer
             !string.Equals(observation.Run.WorkflowRef, request.WorkflowRef, StringComparison.Ordinal))
             throw new UnauthorizedAccessException("Evidence composition inputs do not match the host-bound run request and observer profile.");
 
+        ValidateObservedArtifact(
+            observation.ProvenanceArtifact,
+            request,
+            profile.ProvenanceArtifactName(request.RunId, request.RunAttempt));
+        ValidateObservedArtifact(
+            observation.TestResultsArtifact,
+            request,
+            profile.TestArtifactName(request.RunId, request.RunAttempt));
         ValidateArchiveBinding(
             archives.ProvenanceArchive,
             archives.ProvenanceArchiveSha256,
@@ -136,6 +144,19 @@ public static class ServerAppCiAiProviderEvidencePacketComposer
             });
 
         return new ServerAppCiAiProviderEvidenceComposition(provenance, trustDecision, packet);
+    }
+
+    private static void ValidateObservedArtifact(
+        CiProviderArtifactObservation artifact,
+        ServerAppCiAiProviderRunRequest request,
+        string expectedName)
+    {
+        if (artifact.IsExpired || artifact.ExpiresAt <= DateTimeOffset.UtcNow ||
+            !string.Equals(artifact.Repository, request.Repository, StringComparison.OrdinalIgnoreCase) ||
+            artifact.RunId != request.RunId ||
+            !string.Equals(artifact.HeadSha, request.ProviderHeadSha, StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(artifact.ArtifactName, expectedName, StringComparison.Ordinal))
+            throw new InvalidDataException("Provider artifact is expired or does not match the exact host-bound run and profile.");
     }
 
     private static void ValidateArchiveBinding(
