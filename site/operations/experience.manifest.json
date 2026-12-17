@@ -70,10 +70,10 @@
   },
   "evidence": {
     "latestDocumentationCheckpoint": {
-      "commit": "699c2090ac0cdaf7e9340b456b390c73a817b9ab",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49491679365",
+      "commit": "b7129f6a704484c137c2b5f00ef5edb770e97edb",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49937685535",
       "status": "passed",
-      "note": "Latest Domain Charter checkpoint; exact-head ServerApp CI #1434 passed. Pages #116 on manifest predecessor 84afd1a1 passed manifest validation, provenance/Jazz Hands stamping, Chromium browser acceptance, and static artifact upload (artifact 16855054117, 31710 bytes, SHA-256 800503b888486d87883147980386e2562240c1189a9675dea0c37e614887005c); deployment skipped. ServerApp Sith Policy #1257/#1258 remains fail-closed with seven refs; five extras preserved."
+      "note": "Domain Charter now records the CI-verified provider-observation component, current CiAi/FSM_Execution pin compatibility boundary, thirteen host contract checks, and Operations Control Room Pages #120 artifact (17062283006; 32244 bytes; SHA-256 af7d27cbf9759b288de4efe92ca90196777e0af00cf3db9b8394f3398acf9fe8); deployment skipped. Sith Policy #1278 remains fail-closed with seven refs."
     },
     "implementationEvidence": {
       "commit": "7ea7668e44dc343829f81eac037fa3c9dec63fd2",
@@ -115,24 +115,24 @@
       ]
     },
     "pagesManifestValidation": {
-      "commit": "84afd1a10320534b50dda2e37a473ad596918469",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49491653506",
+      "commit": "573b18c9efb54ff6ed70388e3c98e2a1ddbeaf0c",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49936989326",
+      "pages": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49937427995",
       "status": "passed",
       "claims": [
         "versioned-manifest-validation",
-        "static-vs-live-capability-guard",
-        "evidence-commit-and-https-validation",
-        "local-navigation-target-validation",
-        "additive-manifest-collection-validation",
+        "provider-observation-status-card-and-evidence-gate",
+        "15-status-card-operations-contract",
+        "23-evidence-gate-browser-contract",
         "provenance-stamping",
         "Jazz Hands stamping",
         "Chromium browser acceptance",
         "static-artifact-upload; deployment skipped"
       ],
       "artifact": {
-        "id": 16855054117,
-        "sizeBytes": 31710,
-        "sha256": "800503b888486d87883147980386e2562240c1189a9675dea0c37e614887005c"
+        "id": 17062283006,
+        "sizeBytes": 32244,
+        "sha256": "af7d27cbf9759b288de4efe92ca90196777e0af00cf3db9b8394f3398acf9fe8"
       }
     },
     "executionObservationJournal": {
@@ -301,7 +301,7 @@
   "snapshot": {
     "date": "2026-12-16",
     "sourceRevision": "f3e5bd8030c9f5bee18ad0b79f08f4b3591a7e07",
-    "label": "Development evidence snapshot · exact-run provider metadata observer, complete run/job inventory, injected read-only credential boundary; exact-head CI #1445 passed"
+    "label": "Development evidence snapshot · exact-run provider metadata observer; Operations Control Room 15-card / 23-gate browser acceptance; Pages #120 passed and deployment skipped"
   },
   "statusCards": [
     {
