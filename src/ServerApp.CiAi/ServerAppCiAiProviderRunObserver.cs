@@ -1,3 +1,6 @@
+using TheSingularityWorkshop.CiAi;
+
+
 
 /// <summary>
 /// Provider archives downloaded only after the metadata observer has selected exact artifacts.
@@ -11,8 +14,6 @@ public sealed record ServerAppCiAiProviderArtifactArchives(
     long TestResultsArtifactId,
     string ProvenanceArchiveSha256,
     string TestResultsArchiveSha256);
-
-using TheSingularityWorkshop.CiAi;
 
 namespace ServerApp.CiAi;
 
