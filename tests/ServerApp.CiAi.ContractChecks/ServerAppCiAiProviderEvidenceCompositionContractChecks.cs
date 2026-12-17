@@ -1,0 +1,381 @@
+using System.IO.Compression;
+using System.Net;
+using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using ServerApp.CiAi;
+using TheSingularityWorkshop.CiAi;
+
+public static class ServerAppCiAiProviderEvidenceCompositionContractChecks
+{
+    public static async Task ComposesTrustedV1Packet()
+    {
+        using var fixture = await TestFixture.CreateAsync();
+        var result = ServerAppCiAiProviderEvidencePacketComposer.Compose(
+            fixture.Request,
+            fixture.Observation,
+            fixture.Archives,
+            fixture.Profile,
+            fixture.EventSha,
+            fixture.CheckoutRef,
+            fixture.CheckoutSha,
+            fixture.WorkflowSha,
+            "refs/heads/master",
+            new string('e', 40),
+            fixture.WorkflowBytes,
+            fixture.WorkflowBytes);
+
+        if (!result.WorkflowTrustDecision.IsTrusted ||
+            !result.WorkflowTrustDecision.IsFor(result.ProvenanceEvidence.Provenance) ||
+            result.Packet.WorkflowDefinitionTrusted != true ||
+            !result.Packet.IsSuccessful ||
+            result.Packet.RequiredChecks.Count != 1 ||
+            result.Packet.RequiredChecks[0].Key != fixture.Profile.RequiredJobKey)
+            throw new InvalidOperationException("Exact provider provenance and matching protected workflow did not produce a successful required-check V1 packet.");
+    }
+
+    public static async Task WorkflowContentMismatchRemainsUntrusted()
+    {
+        using var fixture = await TestFixture.CreateAsync();
+        var result = ServerAppCiAiProviderEvidencePacketComposer.Compose(
+            fixture.Request,
+            fixture.Observation,
+            fixture.Archives,
+            fixture.Profile,
+            fixture.EventSha,
+            fixture.CheckoutRef,
+            fixture.CheckoutSha,
+            fixture.WorkflowSha,
+            "refs/heads/master",
+            new string('e', 40),
+            fixture.WorkflowBytes,
+            Encoding.UTF8.GetBytes("different protected workflow bytes"));
+
+        if (result.WorkflowTrustDecision.IsTrusted ||
+            result.Packet.WorkflowDefinitionTrusted ||
+            result.Packet.IsSuccessful)
+            throw new InvalidOperationException("A workflow-content mismatch was treated as trusted evidence.");
+    }
+
+    public static async Task RejectsMismatchedPullRequestIdentity()
+    {
+        using var fixture = await TestFixture.CreateAsync(pullRequest: true);
+        var wrongPullRequest = new CiProviderPullRequestObservation(
+            7, "feature/candidate", new string('f', 40), "development", fixture.PullRequestBaseSha);
+        var rejected = false;
+        try
+        {
+            ServerAppCiAiProviderEvidencePacketComposer.Compose(
+                fixture.Request,
+                fixture.Observation,
+                fixture.Archives,
+                fixture.Profile,
+                fixture.EventSha,
+                fixture.CheckoutRef,
+                fixture.CheckoutSha,
+                fixture.WorkflowSha,
+                "refs/heads/master",
+                new string('e', 40),
+                fixture.WorkflowBytes,
+                fixture.WorkflowBytes,
+                expectedPullRequest: wrongPullRequest,
+                pullRequestIdentity: fixture.PullRequestIdentity);
+        }
+        catch (InvalidDataException)
+        {
+            rejected = true;
+        }
+
+        if (!rejected)
+            throw new InvalidOperationException("A mismatched pull-request head identity was accepted for packet composition.");
+    }
+
+    public static async Task RejectsMalformedProvenanceArchive()
+    {
+        using var fixture = await TestFixture.CreateAsync(malformedProvenanceArchive: true);
+        var rejected = false;
+        try
+        {
+            ServerAppCiAiProviderEvidencePacketComposer.Compose(
+                fixture.Request,
+                fixture.Observation,
+                fixture.Archives,
+                fixture.Profile,
+                fixture.EventSha,
+                fixture.CheckoutRef,
+                fixture.CheckoutSha,
+                fixture.WorkflowSha,
+                "refs/heads/master",
+                new string('e', 40),
+                fixture.WorkflowBytes,
+                fixture.WorkflowBytes);
+        }
+        catch (InvalidDataException)
+        {
+            rejected = true;
+        }
+
+        if (!rejected)
+            throw new InvalidOperationException("Malformed provenance ZIP was accepted for packet composition.");
+    }
+
+    private sealed class TestFixture : IDisposable
+    {
+        private TestFixture(
+            CiWorkflowObserverProfile profile,
+            ServerAppCiAiProviderRunRequest request,
+            ServerAppCiAiProviderRunObservation observation,
+            ServerAppCiAiProviderArtifactArchives archives,
+            string eventSha,
+            string checkoutRef,
+            string checkoutSha,
+            string workflowSha,
+            byte[] workflowBytes,
+            CiPullRequestProviderIdentity? pullRequestIdentity,
+            string pullRequestBaseSha)
+        {
+            Profile = profile;
+            Request = request;
+            Observation = observation;
+            Archives = archives;
+            EventSha = eventSha;
+            CheckoutRef = checkoutRef;
+            CheckoutSha = checkoutSha;
+            WorkflowSha = workflowSha;
+            WorkflowBytes = workflowBytes;
+            PullRequestIdentity = pullRequestIdentity;
+            PullRequestBaseSha = pullRequestBaseSha;
+        }
+
+        public CiWorkflowObserverProfile Profile { get; }
+        public ServerAppCiAiProviderRunRequest Request { get; }
+        public ServerAppCiAiProviderRunObservation Observation { get; }
+        public ServerAppCiAiProviderArtifactArchives Archives { get; }
+        public string EventSha { get; }
+        public string CheckoutRef { get; }
+        public string CheckoutSha { get; }
+        public string WorkflowSha { get; }
+        public byte[] WorkflowBytes { get; }
+        public CiPullRequestProviderIdentity? PullRequestIdentity { get; }
+        public string PullRequestBaseSha { get; }
+
+        public void Dispose() { }
+
+        public static async Task<TestFixture> CreateAsync(
+            bool pullRequest = false,
+            bool malformedProvenanceArchive = false)
+        {
+            const string repository = "TrentBest/ServerApp";
+            const string workflowPath = ".github/workflows/ci.yml";
+            const long runId = 42;
+            const int attempt = 1;
+            var profile = new CiWorkflowObserverProfile(
+                "serverapp-composition-contract-v1",
+                workflowPath,
+                "serverapp-provenance-{runId}-{attempt}",
+                "serverapp-results-{runId}-{attempt}",
+                "workflow-provenance.json",
+                "results.trx",
+                "GitHub Actions",
+                "contract",
+                "contract");
+
+            var providerHeadSha = new string('a', 40);
+            var workflowSha = new string('b', 40);
+            var baseSha = new string('c', 40);
+            var mergeSha = new string('d', 40);
+            var eventName = pullRequest ? "pull_request" : "push";
+            var eventRef = pullRequest ? "refs/pull/7/merge" : "refs/heads/development";
+            var eventSha = pullRequest ? mergeSha : providerHeadSha;
+            var checkoutRef = eventRef;
+            var checkoutSha = eventSha;
+            var workflowRef = "refs/heads/development";
+            var pullRequestObservation = pullRequest
+                ? new CiProviderPullRequestObservation(7, "feature/candidate", providerHeadSha, "development", baseSha)
+                : null;
+            var pullRequestIdentity = pullRequest
+                ? new CiPullRequestProviderIdentity(7, "feature/candidate", providerHeadSha, "development",
+                    baseSha, mergeSha, new[] { providerHeadSha, baseSha })
+                : null;
+
+            var provenanceJson = JsonSerializer.Serialize(new
+            {
+                schema = CiWorkflowProvenanceRecord.CurrentSchema,
+                repository,
+                runId,
+                runAttempt = attempt,
+                workflow = new
+                {
+                    @ref = $"{repository}/{workflowPath}@{workflowRef}",
+                    sha = workflowSha
+                },
+                @event = new
+                {
+                    name = eventName,
+                    @ref = eventRef,
+                    sha = eventSha,
+                    pullRequest = pullRequest
+                        ? new
+                        {
+                            number = 7,
+                            head = new { @ref = "feature/candidate", sha = providerHeadSha },
+                            @base = new { @ref = "development", sha = baseSha }
+                        }
+                        : null
+                },
+                checkout = new { @ref = checkoutRef, sha = checkoutSha }
+            });
+
+            byte[] provenanceArchive;
+            if (malformedProvenanceArchive)
+            {
+                provenanceArchive = Encoding.UTF8.GetBytes("not a zip archive");
+            }
+            else
+            {
+                using var buffer = new MemoryStream();
+                using (var zip = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true))
+                {
+                    var entry = zip.CreateEntry(profile.ProvenanceEntryName, CompressionLevel.Optimal);
+                    await using var entryStream = entry.Open();
+                    await using var writer = new StreamWriter(entryStream, Encoding.UTF8);
+                    await writer.WriteAsync(provenanceJson);
+                }
+                provenanceArchive = buffer.ToArray();
+            }
+
+            var testArchive = Encoding.UTF8.GetBytes("test-result-archive-placeholder");
+            const long provenanceArtifactId = 101;
+            const long testArtifactId = 102;
+            var now = DateTimeOffset.UtcNow;
+            var metadata = new Dictionary<long, object>
+            {
+                [provenanceArtifactId] = ArtifactMetadata(
+                    repository, runId, providerHeadSha, provenanceArtifactId,
+                    profile.ProvenanceArtifactName(runId, attempt), provenanceArchive, now),
+                [testArtifactId] = ArtifactMetadata(
+                    repository, runId, providerHeadSha, testArtifactId,
+                    profile.TestArtifactName(runId, attempt), testArchive, now)
+            };
+
+            using var http = new HttpClient(new ArtifactMetadataHandler(metadata));
+            var collector = new GitHubActionsArtifactCollector(http);
+            var provenanceArtifact = await collector.GetArtifactAsync(
+                repository, provenanceArtifactId, runId, providerHeadSha);
+            var testArtifact = await collector.GetArtifactAsync(
+                repository, testArtifactId, runId, providerHeadSha);
+
+            var snapshot = new CiRunSnapshot(
+                repository,
+                runId,
+                "ServerApp CI",
+                providerHeadSha,
+                CiRunStatus.Completed,
+                CiRunConclusion.Success,
+                new Uri($"https://github.com/{repository}/actions/runs/{runId}"),
+                now);
+            var runObservation = new CiWorkflowRunObservation(
+                snapshot,
+                attempt,
+                workflowPath,
+                eventName,
+                pullRequest ? new[] { 7 } : Array.Empty<int>())
+            {
+                WorkflowRef = workflowRef,
+                PullRequestIdentities = pullRequest && pullRequestObservation is not null
+                    ? new[] { pullRequestObservation }
+                    : Array.Empty<CiProviderPullRequestObservation>()
+            };
+            var runCollection = new CiWorkflowRunCollection(
+                repository, providerHeadSha, new[] { runObservation }, 1, 1, false);
+
+            var jobId = 99L;
+            var jobObservation = new CiWorkflowJobObservation(
+                jobId,
+                runId,
+                attempt,
+                profile.RequiredJobName,
+                "completed",
+                "success",
+                new Uri($"https://github.com/{repository}/actions/runs/{runId}/job/{jobId}"),
+                Array.Empty<CiWorkflowStepObservation>())
+            {
+                StartedAt = now.AddMinutes(-1),
+                CompletedAt = now
+            };
+            var jobCollection = new CiWorkflowJobCollection(
+                repository, runId, attempt, new[] { jobObservation }, 1, 1, false);
+
+            var observation = new ServerAppCiAiProviderRunObservation(
+                runCollection,
+                runObservation,
+                jobCollection,
+                provenanceArtifact,
+                testArtifact,
+                profile.Id,
+                now);
+            var archives = new ServerAppCiAiProviderArtifactArchives(
+                provenanceArchive,
+                testArchive,
+                provenanceArtifactId,
+                testArtifactId,
+                Sha256(provenanceArchive),
+                Sha256(testArchive));
+            var request = new ServerAppCiAiProviderRunRequest(
+                repository,
+                workflowPath,
+                providerHeadSha,
+                runId,
+                attempt,
+                eventName,
+                eventRef,
+                workflowRef);
+
+            return new TestFixture(
+                profile, request, observation, archives, eventSha, checkoutRef,
+                checkoutSha, workflowSha, Encoding.UTF8.GetBytes("protected workflow definition"),
+                pullRequestIdentity, baseSha);
+        }
+
+        private static object ArtifactMetadata(
+            string repository,
+            long runId,
+            string headSha,
+            long artifactId,
+            string name,
+            byte[] archive,
+            DateTimeOffset now) => new
+        {
+            id = artifactId,
+            name,
+            size_in_bytes = archive.Length,
+            digest = "sha256:" + Sha256(archive),
+            expired = false,
+            created_at = now.AddMinutes(-1),
+            expires_at = now.AddDays(1),
+            workflow_run = new { id = runId, head_sha = headSha },
+            archive_download_url = $"https://api.github.com/repos/{repository}/actions/artifacts/{artifactId}/zip"
+        };
+
+        private static string Sha256(byte[] bytes) =>
+            Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+
+        private sealed class ArtifactMetadataHandler(
+            IReadOnlyDictionary<long, object> metadata) : HttpMessageHandler
+        {
+            protected override Task<HttpResponseMessage> SendAsync(
+                HttpRequestMessage request,
+                CancellationToken cancellationToken)
+            {
+                var idText = request.RequestUri?.Segments.LastOrDefault()?.TrimEnd('/');
+                if (!long.TryParse(idText, out var id) || !metadata.TryGetValue(id, out var value))
+                    throw new InvalidOperationException("Unexpected provider artifact metadata request.");
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = JsonContent.Create(value)
+                });
+            }
+        }
+    }
+}
