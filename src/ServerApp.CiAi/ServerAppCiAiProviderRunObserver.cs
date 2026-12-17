@@ -2,19 +2,6 @@ using TheSingularityWorkshop.CiAi;
 
 
 
-/// <summary>
-/// Provider archives downloaded only after the metadata observer has selected exact artifacts.
-/// Returned bytes have passed CiAi's provider size and SHA-256 checks, but are not yet provenance
-/// evidence and must still be parsed and checked against host-owned workflow policy.
-/// </summary>
-public sealed record ServerAppCiAiProviderArtifactArchives(
-    ReadOnlyMemory<byte> ProvenanceArchive,
-    ReadOnlyMemory<byte> TestResultsArchive,
-    long ProvenanceArtifactId,
-    long TestResultsArtifactId,
-    string ProvenanceArchiveSha256,
-    string TestResultsArchiveSha256);
-
 namespace ServerApp.CiAi;
 
 /// <summary>
@@ -251,3 +238,17 @@ public sealed class ServerAppCiAiProviderRunObserver
     }
 
 }
+
+/// <summary>
+/// Provider archives downloaded only after the metadata observer has selected exact artifacts.
+/// Returned bytes have passed CiAi's provider size and SHA-256 checks, but are not yet provenance
+/// evidence and must still be parsed and checked against host-owned workflow policy.
+/// </summary>
+public sealed record ServerAppCiAiProviderArtifactArchives(
+    ReadOnlyMemory<byte> ProvenanceArchive,
+    ReadOnlyMemory<byte> TestResultsArchive,
+    long ProvenanceArtifactId,
+    long TestResultsArtifactId,
+    string ProvenanceArchiveSha256,
+    string TestResultsArchiveSha256);
+
