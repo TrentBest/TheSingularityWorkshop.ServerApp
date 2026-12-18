@@ -25,6 +25,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("provider observer rejects malformed exact-run identity before credential access", ServerAppCiAiProviderObservationContractChecks.RejectsMalformedIdentityBeforeCredentialAccess),
     ("CiAi provenance and protected workflow compose into an exact V1 packet", ServerAppCiAiProviderEvidenceCompositionContractChecks.ComposesTrustedV1Packet),
     ("protected workflow content mismatch remains untrusted", ServerAppCiAiProviderEvidenceCompositionContractChecks.WorkflowContentMismatchRemainsUntrusted),
+    ("TRX with failed tests rejects evidence packet composition", ServerAppCiAiProviderEvidenceCompositionContractChecks.RejectsFailedTestResults),
     ("provider pull-request identity mismatch rejects packet composition", ServerAppCiAiProviderEvidenceCompositionContractChecks.RejectsMismatchedPullRequestIdentity),
     ("malformed provenance archive rejects packet composition", ServerAppCiAiProviderEvidenceCompositionContractChecks.RejectsMalformedProvenanceArchive),
     ("CiAi workflow-evidence notice capability is the canonical V1 contract", NoticeCapabilityIsV1),
