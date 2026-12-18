@@ -7,12 +7,14 @@ on:
       - "site/**"
       - "tests/pages-browser-smoke.mjs"
       - "tests/validate-pages-manifest.py"
+      - "tests/validate-pages-links.py"
       - ".github/workflows/pages.yml"
   pull_request:
     branches: [development]
     paths:
       - "site/**"
       - "tests/pages-browser-smoke.mjs"
+      - "tests/validate-pages-links.py"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
     inputs:
@@ -71,6 +73,9 @@ jobs:
               page.write_text(html, encoding="utf-8")
           print(f"Jazz Hands verified on {len(pages)} published HTML page(s).")
           PY
+
+      - name: Validate every local Pages route and anchor
+        run: python3 tests/validate-pages-links.py site
 
       - name: Install pinned Playwright browser test runtime
         uses: actions/setup-node@v4
