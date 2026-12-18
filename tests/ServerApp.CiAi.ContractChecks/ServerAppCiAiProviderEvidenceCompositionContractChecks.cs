@@ -399,7 +399,7 @@ public static class ServerAppCiAiProviderEvidenceCompositionContractChecks
                 <?xml version="1.0" encoding="utf-8"?>
                 <TestRun xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
                   <ResultSummary outcome="Completed">
-                    <Counters total="2" executed="2" passed="\${passed}" failed="\${failedCount}" error="0" timeout="0" aborted="0" inconclusive="0" notExecuted="0" />
+                    <Counters total="2" executed="2" passed="{passed}" failed="{failedCount}" error="0" timeout="0" aborted="0" inconclusive="0" notExecuted="0" />
                   </ResultSummary>
                 </TestRun>
                 """;
