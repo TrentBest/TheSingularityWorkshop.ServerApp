@@ -278,6 +278,14 @@
         "read-only-provider-credential-supplied-through-injected-interface",
         "observation-only-no-artifact-bytes-no-provenance-trust-no-evidence-acceptance-no-task-transition"
       ]
+    },
+    "latestPagesBrowserAcceptance": {
+      "commit": "f8276781152ef14eb1ce775524bf93bb2457e82d",
+      "status": "rerun-pending",
+      "note": "The previous Pages browser run failed because its smoke test still expected the retired card title 'CiAi provider run observation' and twenty-three evidence gates. The current manifest exposes 'CiAi provider evidence verification' and twenty-four gates. The smoke test has been aligned to the current manifest; this record remains pending until the next Chromium run passes.",
+      "expectedStatusCards": 15,
+      "expectedEvidenceGates": 24,
+      "deployment": "not-authorized; static artifact validation only"
     }
   },
   "guardrails": [
@@ -294,8 +302,8 @@
   ],
   "snapshot": {
     "date": "2026-12-17",
-    "sourceRevision": "9593c47b784175d1e6058e25637f86ca1b7d9b59",
-    "label": "Development evidence snapshot · provider artifact retrieval, pinned CiAi V1 provenance/trust evaluation, canonical packet composition, and profile-bound TRX verification; executable host wiring and evidence acceptance remain gated · 24 evidence gates"
+    "sourceRevision": "f8276781152ef14eb1ce775524bf93bb2457e82d",
+    "label": "Development evidence snapshot · fifteen operations cards and twenty-four evidence gates; browser acceptance contract synchronized with the current provider-evidence verification card"
   },
   "statusCards": [
     {
