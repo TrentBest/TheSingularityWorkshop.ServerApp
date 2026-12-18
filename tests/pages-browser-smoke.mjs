@@ -16,10 +16,10 @@ try {
   assert.equal(await desktop.locator("#topology-map .node").count(), 8, "all topology stations should render");
   assert.equal(await desktop.locator("#status-grid .status").count(), 15, "the fifteen-card operations contract should render");
   const statusTitles = await desktop.locator("#status-grid .status h3").allTextContents();
-  assert.ok(statusTitles.some(title => title.trim().toLowerCase() === "ciai provider run observation"),
-    "the current provider-observation evidence card should render");
+  assert.ok(statusTitles.some(title => title.trim().toLowerCase() === "ciai provider evidence verification"),
+    "the current provider-evidence verification card should render");
   assert.equal(await desktop.locator("#work-flow .work-step").count(), 4, "the bounded work lifecycle should render");
-  assert.equal(await desktop.locator("#evidence-checks .check").count(), 23, "all twenty-three evidence gates should render");
+  assert.equal(await desktop.locator("#evidence-checks .check").count(), 24, "all twenty-four evidence gates should render");
   assert.equal(await desktop.locator("#snapshot-label a").count(), 2, "build and source provenance links should render");
 
   const evidenceLinks = await desktop.locator("#status-grid a, #evidence-checks a, #navigation-links a, #authority-panel a").evaluateAll(
@@ -76,7 +76,7 @@ try {
 
   await reducedContext.close();
   assert.deepEqual(pageErrors, [], "the experience must not emit uncaught browser errors");
-  console.log("ServerApp Pages browser acceptance passed: manifest, provenance, fifteen-card and twenty-three-gate contract, Skip/Replay, short desktop, mobile, reduced motion, dialog keyboard loop, and focus restoration.");
+  console.log("ServerApp Pages browser acceptance passed: manifest, provenance, fifteen-card and twenty-four-gate contract, Skip/Replay, short desktop, mobile, reduced motion, dialog keyboard loop, and focus restoration.");
 } finally {
   await browser.close();
 }
