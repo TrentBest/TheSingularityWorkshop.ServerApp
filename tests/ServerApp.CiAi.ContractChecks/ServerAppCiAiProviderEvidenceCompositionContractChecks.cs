@@ -31,7 +31,10 @@ public static class ServerAppCiAiProviderEvidenceCompositionContractChecks
             result.Packet.WorkflowDefinitionTrusted != true ||
             !result.Packet.IsSuccessful ||
             result.Packet.RequiredChecks.Count != 1 ||
-            result.Packet.RequiredChecks[0].Key != fixture.Profile.RequiredJobKey)
+            result.Packet.RequiredChecks[0].Key != fixture.Profile.RequiredJobKey ||
+            !result.TestResultsEvidence.IsSuccessful ||
+            result.TestResultsEvidence.Total != 2 ||
+            result.TestResultsEvidence.Passed != 2)
             throw new InvalidOperationException("Exact provider provenance and matching protected workflow did not produce a successful required-check V1 packet.");
     }
 
@@ -89,6 +92,35 @@ public static class ServerAppCiAiProviderEvidenceCompositionContractChecks
 
         if (!rejected)
             throw new InvalidOperationException("A mismatched pull-request head identity was accepted for packet composition.");
+    }
+
+    public static async Task RejectsFailedTestResults()
+    {
+        using var fixture = await TestFixture.CreateAsync(failedTestResults: true);
+        var rejected = false;
+        try
+        {
+            ServerAppCiAiProviderEvidencePacketComposer.Compose(
+                fixture.Request,
+                fixture.Observation,
+                fixture.Archives,
+                fixture.Profile,
+                fixture.EventSha,
+                fixture.CheckoutRef,
+                fixture.CheckoutSha,
+                fixture.WorkflowSha,
+                "refs/heads/master",
+                new string('e', 40),
+                fixture.WorkflowBytes,
+                fixture.WorkflowBytes);
+        }
+        catch (InvalidDataException)
+        {
+            rejected = true;
+        }
+
+        if (!rejected)
+            throw new InvalidOperationException("A TRX report containing a failed test was accepted for packet composition.");
     }
 
     public static async Task RejectsMalformedProvenanceArchive()
@@ -164,7 +196,8 @@ public static class ServerAppCiAiProviderEvidenceCompositionContractChecks
 
         public static async Task<TestFixture> CreateAsync(
             bool pullRequest = false,
-            bool malformedProvenanceArchive = false)
+            bool malformedProvenanceArchive = false,
+            bool failedTestResults = false)
         {
             const string repository = "TrentBest/ServerApp";
             const string workflowPath = ".github/workflows/ci.yml";
@@ -245,7 +278,7 @@ public static class ServerAppCiAiProviderEvidenceCompositionContractChecks
                 provenanceArchive = buffer.ToArray();
             }
 
-            var testArchive = Encoding.UTF8.GetBytes("test-result-archive-placeholder");
+            var testArchive = CreateTestResultsArchive(profile.TrxEntryName, failedTestResults);
             const long provenanceArtifactId = 101;
             const long testArtifactId = 102;
             var now = DateTimeOffset.UtcNow;
@@ -357,6 +390,29 @@ public static class ServerAppCiAiProviderEvidenceCompositionContractChecks
             workflow_run = new { id = runId, head_sha = headSha },
             archive_download_url = $"https://api.github.com/repos/{repository}/actions/artifacts/{artifactId}/zip"
         };
+
+        private static byte[] CreateTestResultsArchive(string entryName, bool failed)
+        {
+            var passed = failed ? 1 : 2;
+            var failedCount = failed ? 1 : 0;
+            var trx = $"""
+                <?xml version="1.0" encoding="utf-8"?>
+                <TestRun xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+                  <ResultSummary outcome="Completed">
+                    <Counters total="2" executed="2" passed="\${passed}" failed="\${failedCount}" error="0" timeout="0" aborted="0" inconclusive="0" notExecuted="0" />
+                  </ResultSummary>
+                </TestRun>
+                """;
+            using var buffer = new MemoryStream();
+            using (var zip = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true))
+            {
+                var entry = zip.CreateEntry(entryName, CompressionLevel.Optimal);
+                using var stream = entry.Open();
+                using var writer = new StreamWriter(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+                writer.Write(trx);
+            }
+            return buffer.ToArray();
+        }
 
         private static string Sha256(byte[] bytes) =>
             Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
