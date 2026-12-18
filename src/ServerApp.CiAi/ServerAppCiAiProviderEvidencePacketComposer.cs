@@ -11,6 +11,7 @@ namespace ServerApp.CiAi;
 public sealed record ServerAppCiAiProviderEvidenceComposition(
     CiWorkflowProvenanceArtifactEvidence ProvenanceEvidence,
     CiWorkflowDefinitionTrustDecision WorkflowTrustDecision,
+    ServerAppCiAiTestResultsEvidence TestResultsEvidence,
     CiWorkflowEvidencePacket Packet);
 
 /// <summary>
@@ -72,6 +73,13 @@ public static class ServerAppCiAiProviderEvidencePacketComposer
             archives.TestResultsArchiveSha256,
             archives.TestResultsArtifactId,
             observation.TestResultsArtifact.ArtifactId);
+
+        var testResults = ServerAppCiAiTrxArtifactReader.Read(
+            archives.TestResultsArchive,
+            profile,
+            archives.TestResultsArchiveSha256);
+        if (!testResults.IsSuccessful)
+            throw new InvalidDataException("Profile-bound TRX evidence does not report a complete all-passed test run.");
 
         if (request.EventName == "pull_request")
         {
@@ -143,7 +151,7 @@ public static class ServerAppCiAiProviderEvidencePacketComposer
                 new CiWorkflowRequiredCheckBinding(profile.RequiredJobKey, profile.RequiredJobName)
             });
 
-        return new ServerAppCiAiProviderEvidenceComposition(provenance, trustDecision, packet);
+        return new ServerAppCiAiProviderEvidenceComposition(provenance, trustDecision, testResults, packet);
     }
 
     private static void ValidateObservedArtifact(
