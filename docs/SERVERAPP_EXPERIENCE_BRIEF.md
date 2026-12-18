@@ -142,3 +142,12 @@ Observer callback exceptions are isolated. A bounded `ServerRoleExecutionObserve
 This does not persist completion notifications by itself, restart a role, reconcile active roles after process restart, supervise an operating-system process, or provide a live event feed to Pages. Automatic restart remains explicitly out of scope until a separate policy defines retry limits, idempotency, resource reacquisition, and operator authority. Resource-specific drain/stop failure injection remains required before claiming stronger supervision.
 
 For the Operations Control Room, present this as a newly implemented, CI-verified in-process notification capability and a known supervision frontier—not as live fleet telemetry or automatic recovery. The page remains a static 2D evidence instrument.
+
+
+## Evidence refresh — 2026-12-17
+
+ServerApp exact-head CI [#1477](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50198782608) passed on [`9593c47b`](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/commit/9593c47b784175d1e6058e25637f86ca1b7d9b59). Provider artifact retrieval, pinned CiAi V1 provenance/trust evaluation, canonical evidence-packet composition, and profile-bound TRX verification are source-implemented. The TRX reader applies bounded archive/entry/XML parsing, exact profile-entry identity, valid summary counters, and all-passed completion before returning a packet candidate.
+
+These are source and contract-test capabilities, not an operational ADP ingress claim: the observer/composer are not registered in the executable host; no provider HTTP client or credential provider is configured; durable evidence acceptance, human approval, and FSM_Execution task transition remain unimplemented.
+
+The Operations Control Room manifest now records this exact-head evidence and has been expanded to twenty-four evidence gates. The corresponding Pages artifact build is [#123](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50206450116); its result is pending at this checkpoint. Static artifact validation is separate from publication, and no deployment is claimed. The cinematic experience brief remains owner-review pending, including touch/zoom review and confirmation of the canonical Workshop return URL.
