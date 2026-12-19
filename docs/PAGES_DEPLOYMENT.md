@@ -16,11 +16,11 @@ The Pages workflow on `development`:
 
 The local-route validator uses Python's standard library and performs no network requests. It does not certify external destinations or remote assets. The browser acceptance suite remains the separate check for the actual visitor interactions.
 
-## Deployment authorization
+## Development preview publication
 
-A successful Pages build is an artifact, not a deployment. The deploy job runs only for an explicit `workflow_dispatch` on `development` with `deploy: true`, after the build succeeds. Do not remove this owner-authorization gate or infer a live public route from a green artifact build.
+Every push to `development` deploys automatically after the Pages manifest/link/browser checks and exact-source ServerApp CI succeed. Pull requests build review artifacts without deployment. The separate Sith Policy workflow reports branch-governance status, but branch cleanup is not a prerequisite for an explicitly authorized development preview. Manual dispatch with `deploy: true` remains available for a deliberate redeployment.
 
-After an authorized deployment, independently inspect the public route and compare its served provenance with the intended source SHA before calling it deployed.
+After deployment, independently inspect the public route and compare its served provenance with the intended source SHA before claiming public-route verification.
 
 ## StoryBuilder coordination
 
@@ -34,6 +34,4 @@ StoryBuilder owns canonical Workshop destinations, scene/beat identity, chronolo
 - Public Pages availability does not imply a public ServerApp listener, production identity provider, or remotely reachable operations API.
 
 
-## Development preview publication
 
-Every push to `development` deploys automatically only after the Pages manifest/link/browser checks, exact-source ServerApp CI, and canonical `development` + `master` branch-pair gate pass. Pull requests build review artifacts without deployment. Manual dispatch with `deploy: true` remains available for a deliberate redeployment.
