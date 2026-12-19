@@ -32,3 +32,8 @@ StoryBuilder owns canonical Workshop destinations, scene/beat identity, chronolo
 - Browser simulations do not execute the C# host or mutate authoritative runtime state.
 - Host and identity integration claims require exact-source tests and must remain distinct from Pages presentation.
 - Public Pages availability does not imply a public ServerApp listener, production identity provider, or remotely reachable operations API.
+
+
+## Development preview publication
+
+Every push to `development` deploys automatically only after the Pages manifest/link/browser checks, exact-source ServerApp CI, and canonical `development` + `master` branch-pair gate pass. Pull requests build review artifacts without deployment. Manual dispatch with `deploy: true` remains available for a deliberate redeployment.
