@@ -70,10 +70,10 @@
   },
   "evidence": {
     "latestDocumentationCheckpoint": {
-      "commit": "9593c47b784175d1e6058e25637f86ca1b7d9b59",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50198782608",
+      "commit": "971a8b7982fcb8fe880f4ab2f4ae24c6e2a9b050",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50420188629",
       "status": "passed",
-      "note": "2026-12-17 exact-head CI passed provider artifact retrieval, pinned CiAi V1 provenance/trust evaluation, canonical packet composition, and profile-bound TRX verification. The observer/composer are not registered in the executable host; no provider HTTP client or credential provider is configured. Durable evidence acceptance, human approval, and FSM_Execution transition remain unimplemented. Seven refs remain; Sith Policy fails closed. Pages artifact #121 is static and deployment was skipped."
+      "note": "2026-12-19 exact-head ServerApp CI #1495 passed the pinned cross-repository builds and all host, persistence, authentication, CiAi notice, and Execution contract checks. Pages #126 passed Chromium browser acceptance for 15 status cards and 24 evidence gates and uploaded a static artifact; deployment was skipped. Provider artifact retrieval and pinned CiAi V1 provenance/trust composition remain source-implemented; executable-host registration, durable evidence acceptance, human approval, and FSM_Execution transition remain incomplete. Seven refs remain; Sith Policy fails closed."
     },
     "implementationEvidence": {
       "commit": "9593c47b784175d1e6058e25637f86ca1b7d9b59",
@@ -280,18 +280,18 @@
       ]
     },
     "latestPagesBrowserAcceptance": {
-      "commit": "9882a33f0354ea310e24294fc2f282c794c7fd4c",
+      "commit": "971a8b7982fcb8fe880f4ab2f4ae24c6e2a9b050",
       "status": "passed",
-      "workflow": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50208826419",
-      "note": "2026-12-18 Pages build passed manifest validation, Jazz Hands stamping, local route/anchor validation, pinned Playwright runtime installation, and Operations Control Room Chromium browser acceptance. Static artifact uploaded; deploy job was skipped because publication was not authorized.",
+      "workflow": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50420188837",
+      "note": "2026-12-19 Pages #126 passed manifest validation, Jazz Hands stamping, local route/anchor validation, pinned Playwright/Chromium setup, and Operations Control Room browser acceptance. Static artifact uploaded; deploy job skipped because publication was not authorized.",
       "expectedStatusCards": 15,
       "expectedEvidenceGates": 24,
       "artifact": {
-        "id": 17187976877,
+        "id": 17281201540,
         "name": "github-pages",
-        "sizeBytes": 32409,
-        "sha256": "ff6b3b6a6a63321971b033699d950f88737bc5b44c74aac6eb6f34862acbee98",
-        "expiresAt": "2026-12-19T02:24:45Z"
+        "sizeBytes": 31339,
+        "sha256": "18ca68b596bbdb972ac09bdb9e252882f5404a2ea8cf53a19a07fc1ba003ed24",
+        "expiresAt": "2026-12-20T00:44:22Z"
       },
       "deployment": "not-authorized; static artifact validation only"
     }
@@ -309,26 +309,26 @@
     "The CiAi provider observer is an observation-only source component; the executable host does not register a provider credential adapter, retrieve artifact bytes, accept V1 evidence, or transition an Execution task."
   ],
   "snapshot": {
-    "date": "2026-12-18",
-    "sourceRevision": "9882a33f0354ea310e24294fc2f282c794c7fd4c",
-    "label": "Development evidence snapshot · fifteen operations cards and twenty-four evidence gates; Chromium browser acceptance passed and static artifact uploaded; deployment remains owner-gated"
+    "date": "2026-12-19",
+    "sourceRevision": "971a8b7982fcb8fe880f4ab2f4ae24c6e2a9b050",
+    "label": "Development evidence snapshot · fifteen operations cards and twenty-four evidence gates; Pages #126 Chromium acceptance passed and static artifact uploaded; deployment remains owner-gated"
   },
   "statusCards": [
     {
       "title": "Latest verified baseline · development",
       "value": "Exact-head CI passed · provider evidence verification source",
-      "detail": "Provider artifact retrieval, pinned CiAi V1 provenance/trust evaluation, canonical packet composition, and profile-bound TRX validation. Host registration, durable acceptance, human approval, and Execution transition remain gated.",
+      "detail": "Pinned cross-repository builds and all host, persistence, authentication, CiAi notice, and Execution contract checks passed in CI #1495. Provider artifact retrieval, pinned CiAi V1 provenance/trust evaluation, and canonical packet composition are source-implemented. Host registration, durable acceptance, human approval, and Execution transition remain gated.",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50198782608"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50420188629"
     },
     {
       "title": "Permanent branch policy",
       "value": "Non-compliant · owner-controlled",
-      "detail": "7 refs present · exactly 2 required · five extra refs remain; no automatic deletion.",
+      "detail": "7 refs present · exactly 2 required · five extra refs remain; Sith Policy #1323 failed closed; no automatic deletion.",
       "state": "warn",
       "tone": "amber",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49462491848"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50420188593"
     },
     {
       "title": "External host / listener",
@@ -413,7 +413,7 @@
     {
       "title": "ADP evidence-to-task handoff",
       "value": "Source verification advanced · acceptance gates remain",
-      "detail": "Artifact retrieval and V1 provenance/trust checks are implemented and CI-verified. Executable-host observer/composer registration, durable evidence acceptance, human approval, and FSM_Execution task transition remain incomplete.",
+      "detail": "Artifact retrieval and V1 provenance/trust checks are source-implemented and CI-verified. Executable-host observer/composer registration, durable evidence acceptance, human approval, and FSM_Execution task transition remain incomplete.",
       "state": "warn",
       "tone": "amber",
       "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50198782608"
@@ -429,7 +429,7 @@
     {
       "title": "CiAi provider evidence verification",
       "value": "Source implemented · exact-head CI verified",
-      "detail": "Pinned CiAi V1 artifact retrieval, provenance/trust evaluation, canonical packet composition, and profile-bound TRX checks. Not registered in executable host; no provider transport, durable acceptance, approval, or task transition.",
+      "detail": "Pinned CiAi V1 artifact retrieval, provenance/trust evaluation, canonical packet composition, and profile-bound TRX checks are source-implemented and CI-verified. Not registered in executable host; durable acceptance, approval, and task transition remain incomplete.",
       "state": "good",
       "tone": "mint",
       "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50198782608"
