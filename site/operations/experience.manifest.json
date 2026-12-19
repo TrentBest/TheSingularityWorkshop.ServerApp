@@ -280,11 +280,19 @@
       ]
     },
     "latestPagesBrowserAcceptance": {
-      "commit": "f8276781152ef14eb1ce775524bf93bb2457e82d",
-      "status": "rerun-pending",
-      "note": "The previous Pages browser run failed because its smoke test still expected the retired card title 'CiAi provider run observation' and twenty-three evidence gates. The current manifest exposes 'CiAi provider evidence verification' and twenty-four gates. The smoke test has been aligned to the current manifest; this record remains pending until the next Chromium run passes.",
+      "commit": "9882a33f0354ea310e24294fc2f282c794c7fd4c",
+      "status": "passed",
+      "workflow": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50208826419",
+      "note": "2026-12-18 Pages build passed manifest validation, Jazz Hands stamping, local route/anchor validation, pinned Playwright runtime installation, and Operations Control Room Chromium browser acceptance. Static artifact uploaded; deploy job was skipped because publication was not authorized.",
       "expectedStatusCards": 15,
       "expectedEvidenceGates": 24,
+      "artifact": {
+        "id": 17187976877,
+        "name": "github-pages",
+        "sizeBytes": 32409,
+        "sha256": "ff6b3b6a6a63321971b033699d950f88737bc5b44c74aac6eb6f34862acbee98",
+        "expiresAt": "2026-12-19T02:24:45Z"
+      },
       "deployment": "not-authorized; static artifact validation only"
     }
   },
@@ -301,9 +309,9 @@
     "The CiAi provider observer is an observation-only source component; the executable host does not register a provider credential adapter, retrieve artifact bytes, accept V1 evidence, or transition an Execution task."
   ],
   "snapshot": {
-    "date": "2026-12-17",
-    "sourceRevision": "f8276781152ef14eb1ce775524bf93bb2457e82d",
-    "label": "Development evidence snapshot · fifteen operations cards and twenty-four evidence gates; browser acceptance contract synchronized with the current provider-evidence verification card"
+    "date": "2026-12-18",
+    "sourceRevision": "9882a33f0354ea310e24294fc2f282c794c7fd4c",
+    "label": "Development evidence snapshot · fifteen operations cards and twenty-four evidence gates; Chromium browser acceptance passed and static artifact uploaded; deployment remains owner-gated"
   },
   "statusCards": [
     {
