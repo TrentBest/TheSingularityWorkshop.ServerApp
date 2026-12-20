@@ -70,10 +70,10 @@
   },
   "evidence": {
     "latestDocumentationCheckpoint": {
-      "commit": "e3277e1bd67d3223bc02c426096f6a34527f2db3",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50594706034",
+      "commit": "9ba2e7cd288c216555749bae1edb858f6373ab0f",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50666939410",
       "status": "passed",
-      "note": "2026-12-20 exact-head ServerApp CI #1513 passed on the exact Pages #133 source commit. Pages #133 passed Chromium browser acceptance, the exact-source CI gate, and deployed the static development preview. Artifact 17352909532 is 32,904 bytes with SHA-256 fabb2a6e86c1b99d480f5723f613aa7c4434b4e512cef42bf8c3a55a4379c9c9. A later independent ServerApp CI #1518 passed on 54b98efda64140093f7f1f5f6b00a654267ab19a for the CiAi JSONL evidence-admission ledger; that later source commit is not the source of Pages #133. The ledger remains a persistence primitive only: executable-host observer/composer/ledger registration, durable evidence acceptance, separate human approval, and replay-safe FSM_Execution transition remain incomplete. The Operations Control Room is static Pages, not a live ServerApp process or telemetry endpoint."
+      "note": "2026-12-20 exact-head ServerApp CI #1521 passed on the exact Pages #134 source commit. Pages #134 passed the exact-source CI gate, manifest validation, local route/anchor validation, pinned Playwright/Chromium setup, and Operations Control Room browser acceptance; its deployment job succeeded. Artifact 17382383373 is 31,856 bytes with SHA-256 40136b60371eebbdf1ebfbacd02765a2f8ae7e7b4a7e970537c091a58df2e9f6. The Operations Control Room remains static Pages, not a live ServerApp process, authenticated operations endpoint, or fleet telemetry service. Separate CiAi evidence-admission ledger work remains a persistence primitive only; executable-host observer/composer/ledger registration, durable evidence acceptance, separate human approval, and replay-safe FSM_Execution transition remain incomplete."
     },
     "implementationEvidence": {
       "commit": "9593c47b784175d1e6058e25637f86ca1b7d9b59",
@@ -280,33 +280,31 @@
       ]
     },
     "latestPagesBrowserAcceptance": {
-      "commit": "971a8b7982fcb8fe880f4ab2f4ae24c6e2a9b050",
+      "commit": "9ba2e7cd288c216555749bae1edb858f6373ab0f",
       "status": "passed",
-      "workflow": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50420188837",
-      "note": "2026-12-19 Pages #126 passed manifest validation, Jazz Hands stamping, local route/anchor validation, pinned Playwright/Chromium setup, and Operations Control Room browser acceptance. Static artifact uploaded; deploy job skipped because publication was not authorized.",
+      "workflow": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50666939666",
+      "note": "2026-12-20 Pages #134 passed manifest validation, Jazz Hands stamping, local route/anchor validation, pinned Playwright/Chromium setup, and Operations Control Room browser acceptance. Exact-source ServerApp CI #1521 passed before deployment.",
       "expectedStatusCards": 15,
       "expectedEvidenceGates": 24,
       "artifact": {
-        "id": 17281201540,
+        "id": 17382383373,
         "name": "github-pages",
-        "sizeBytes": 31339,
-        "sha256": "18ca68b596bbdb972ac09bdb9e252882f5404a2ea8cf53a19a07fc1ba003ed24",
-        "expiresAt": "2026-12-20T00:44:22Z"
-      },
-      "deployment": "not-authorized; static artifact validation only"
+        "sizeBytes": 31856,
+        "sha256": "40136b60371eebbdf1ebfbacd02765a2f8ae7e7b4a7e970537c091a58df2e9f6"
+      }
     },
     "latestPagesPublication": {
-      "commit": "915ca112a29db0c2f3844ba15de07e73000573ab",
-      "workflow": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50548845059",
+      "commit": "9ba2e7cd288c216555749bae1edb858f6373ab0f",
+      "workflow": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50666939666",
       "status": "deployed",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50666939410",
       "artifact": {
-        "id": 17333914798,
+        "id": 17382383373,
         "name": "github-pages",
-        "sizeBytes": 32549,
-        "sha256": "a4b25b03a9232b76d956c444aa965e6323d2758743c274e1b48e5416a656ea81",
-        "expiresAt": "2026-12-20T22:43:32Z"
+        "sizeBytes": 31856,
+        "sha256": "40136b60371eebbdf1ebfbacd02765a2f8ae7e7b4a7e970537c091a58df2e9f6"
       },
-      "note": "Development Pages preview auto-deployed after Chromium browser acceptance and exact-source ServerApp CI success. Static visitor experience only; no ServerApp process or live fleet API is hosted here."
+      "note": "Development Pages #134 auto-deployed after Chromium browser acceptance and exact-source ServerApp CI #1521 success. Static visitor experience only; no ServerApp process, live operations API, or fleet telemetry is hosted here."
     }
   },
   "guardrails": [
@@ -322,26 +320,26 @@
     "The CiAi provider observer is an observation-only source component; the executable host does not register a provider credential adapter, retrieve artifact bytes, accept V1 evidence, or transition an Execution task."
   ],
   "snapshot": {
-    "date": "2026-12-19",
-    "sourceRevision": "915ca112a29db0c2f3844ba15de07e73000573ab",
-    "label": "Development evidence snapshot · 15 operations cards / 24 evidence gates · Pages #130 browser-accepted and deployed after exact-source CI"
+    "date": "2026-12-20",
+    "sourceRevision": "9ba2e7cd288c216555749bae1edb858f6373ab0f",
+    "label": "Development evidence snapshot · 15 operations cards / 24 evidence gates · Pages #134 browser-accepted and deployed after exact-source CI"
   },
   "statusCards": [
     {
       "title": "Latest verified baseline · development",
       "value": "Exact-head CI passed · development preview deployed",
-      "detail": "Pinned cross-repository builds and all host, persistence, authentication, CiAi notice, and Execution contract checks passed in CI #1504. Pages #130 passed Chromium acceptance and the exact-source CI gate, then deployed the static development preview. Provider artifact retrieval, V1 provenance/trust evaluation, and canonical packet composition are source-implemented; host registration, durable acceptance, human approval, and Execution transition remain gated.",
+      "detail": "ServerApp CI #1521 passed on the exact source commit used by Pages #134. Pages #134 passed manifest validation, local route/anchor validation, Playwright/Chromium browser acceptance, and deployment. The preview is static; it does not expose a live ServerApp backend. Provider artifact retrieval, V1 provenance/trust evaluation, and canonical packet composition are source-implemented; executable-host registration, durable acceptance, human approval, and Execution transition remain gated.",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50548845059"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50666939410"
     },
     {
       "title": "Permanent branch policy",
       "value": "Non-compliant · owner-controlled",
-      "detail": "7 refs present · exactly 2 required · five extra refs remain; Sith Policy #1323 failed closed; no automatic deletion.",
+      "detail": "7 refs present · exactly 2 required · five extra refs remain; Sith Policy #1351 failed closed; no automatic deletion.",
       "state": "warn",
       "tone": "amber",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50420188593"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50666939400"
     },
     {
       "title": "External host / listener",
