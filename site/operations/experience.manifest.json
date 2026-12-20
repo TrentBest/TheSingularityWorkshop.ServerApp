@@ -70,10 +70,10 @@
   },
   "evidence": {
     "latestDocumentationCheckpoint": {
-      "commit": "a22e3d1e60465e226b1f3abeb47e63017b5317ed",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50593939765",
+      "commit": "e3277e1bd67d3223bc02c426096f6a34527f2db3",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50594706034",
       "status": "passed",
-      "note": "2026-12-19 exact-head ServerApp CI #1506 passed all pinned cross-repository builds and host, persistence, authentication, CiAi notice, and Execution contract checks. Pages #132 passed Chromium acceptance, the exact-source CI gate, and deployed the static development preview. Artifact 17353091903 is 31,753 bytes with SHA-256 b71d0eb4324fbba0d962c4d525d374b35e18b716f978346b4bc891f16393d685. Pages #132 source is a22e3d1e60465e226b1f3abeb47e63017b5317ed. Provider artifact retrieval and pinned CiAi V1 provenance/trust composition remain source-implemented; executable-host registration, durable evidence acceptance, human approval, and FSM_Execution transition remain incomplete. Seven refs remain; Sith Policy still fails closed."
+      "note": "2026-12-20 exact-head ServerApp CI #1513 passed on the exact Pages #133 source commit. Pages #133 passed Chromium browser acceptance, the exact-source CI gate, and deployed the static development preview. Artifact 17352909532 is 32,904 bytes with SHA-256 fabb2a6e86c1b99d480f5723f613aa7c4434b4e512cef42bf8c3a55a4379c9c9. A later independent ServerApp CI #1518 passed on 54b98efda64140093f7f1f5f6b00a654267ab19a for the CiAi JSONL evidence-admission ledger; that later source commit is not the source of Pages #133. The ledger remains a persistence primitive only: executable-host observer/composer/ledger registration, durable evidence acceptance, separate human approval, and replay-safe FSM_Execution transition remain incomplete. The Operations Control Room is static Pages, not a live ServerApp process or telemetry endpoint."
     },
     "implementationEvidence": {
       "commit": "9593c47b784175d1e6058e25637f86ca1b7d9b59",
