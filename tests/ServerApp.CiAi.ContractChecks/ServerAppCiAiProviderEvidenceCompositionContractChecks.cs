@@ -152,6 +152,50 @@ public static class ServerAppCiAiProviderEvidenceCompositionContractChecks
             throw new InvalidOperationException("Malformed provenance ZIP was accepted for packet composition.");
     }
 
+    public static async Task DurableAdmissionIsIdempotentAndReplaySafe()
+    {
+        using var fixture = await TestFixture.CreateAsync();
+        var composition = ServerAppCiAiProviderEvidencePacketComposer.Compose(
+            fixture.Request, fixture.Observation, fixture.Archives, fixture.Profile,
+            fixture.EventSha, fixture.CheckoutRef, fixture.CheckoutSha, fixture.WorkflowSha,
+            "refs/heads/master", new string('e', 40), fixture.WorkflowBytes, fixture.WorkflowBytes);
+        var directory = Path.Combine(Path.GetTempPath(), "serverapp-admission-" + Guid.NewGuid().ToString("N"));
+        var path = Path.Combine(directory, "admissions.jsonl");
+        try
+        {
+            var ledger = new JsonlServerAppCiAiEvidenceAdmissionLedger(path);
+            var first = ledger.Admit(fixture.Request, composition.Packet, DateTimeOffset.UtcNow);
+            var retry = ledger.Admit(fixture.Request, composition.Packet, DateTimeOffset.UtcNow.AddSeconds(1));
+            if (first.Disposition != ServerAppCiAiEvidenceAdmissionDisposition.Accepted ||
+                retry.Disposition != ServerAppCiAiEvidenceAdmissionDisposition.Duplicate ||
+                first.Receipt != retry.Receipt || ledger.GetAll().Count != 1)
+                throw new InvalidOperationException("Exact evidence packet retry did not return the original durable admission receipt.");
+
+            var restarted = new JsonlServerAppCiAiEvidenceAdmissionLedger(path);
+            if (restarted.GetAll().Count != 1 ||
+                restarted.GetAll()[0].PacketSha256 != first.Receipt.PacketSha256)
+                throw new InvalidOperationException("Evidence admission did not survive ledger reconstruction.");
+
+            var changedObservation = fixture.Observation with
+            {
+                ObservedAt = fixture.Observation.ObservedAt.AddSeconds(1)
+            };
+            var changedPacket = ServerAppCiAiProviderEvidencePacketComposer.Compose(
+                fixture.Request, changedObservation, fixture.Archives, fixture.Profile,
+                fixture.EventSha, fixture.CheckoutRef, fixture.CheckoutSha, fixture.WorkflowSha,
+                "refs/heads/master", new string('e', 40), fixture.WorkflowBytes, fixture.WorkflowBytes).Packet;
+            var conflict = restarted.Admit(fixture.Request, changedPacket, DateTimeOffset.UtcNow.AddSeconds(2));
+            if (conflict.Disposition != ServerAppCiAiEvidenceAdmissionDisposition.Conflict ||
+                restarted.GetAll().Count != 1)
+                throw new InvalidOperationException("Changed packet bytes reused an admitted run-attempt identity.");
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+                Directory.Delete(directory, recursive: true);
+        }
+    }
+
     private sealed class TestFixture : IDisposable
     {
         private TestFixture(
