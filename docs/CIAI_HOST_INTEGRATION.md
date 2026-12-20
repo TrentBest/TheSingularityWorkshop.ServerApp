@@ -1,9 +1,16 @@
 # CiAi host integration boundary
 
-**Status:** Source-implemented provider observation, bounded artifact retrieval, V1 provenance parsing, protected-workflow evaluation, profile-bound TRX verification, and canonical V1 packet composition; durable ADP evidence admission and governed transition incomplete  
+**Status:** Source-implemented provider observation, bounded artifact retrieval, V1 provenance parsing, protected-workflow evaluation, profile-bound TRX verification, canonical V1 packet composition, and durable JSONL evidence-admission primitive with replay/idempotency contract coverage; executable-host registration, separate human approval, and governed FSM_Execution transition remain incomplete  
 **Owner:** ServerApp for host authentication, persistence, and admission; CiAi for evidence production; FSM_Execution for task lifecycle; Profiles for provider-neutral identity mapping.
 
-## Current verified checkpoint — 2026-12-19
+## Current verified checkpoint — 2026-12-20
+
+Exact-head ServerApp CI [#1518](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50597125990) passed on [`54b98efd`](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/commit/54b98efda64140093f7f1f5f6b00a654267ab19a). In addition to the pinned cross-repository builds and existing host/authentication/Execution checks, the CiAi contract suite now verifies durable admission, exact retry returning the original receipt, restart replay, and changed-packet conflict. The ledger persists the canonical `CiWorkflowEvidencePacket.ToJson(false)` bytes and SHA-256, binds the packet to repository/workflow/run/attempt/provider-head identity, coordinates writers with an exclusive sidecar lock, and flushes before returning. A producer notice remains only a pending independent-verification receipt and cannot create an evidence-admission receipt by itself.
+
+Pages [#133](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50594706241) passed Chromium acceptance, the exact-source CI gate, and deployed the static development preview. Artifact [`17352909532`](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50594706241) is 32,904 bytes (SHA-256 `fabb2a6e86c1b99d480f5723f613aa7c4434b4e512cef42bf8c3a55a4379c9c9`). The Operations Control Room remains a static Pages visitor experience, not a live ServerApp process or telemetry endpoint. Sith Policy still fails closed because seven refs remain; no branch cleanup was performed.
+
+The executable HTTP host remains loopback-only. The provider observer, composer, and new admission ledger are not yet registered in the executable host; no provider credential/profile policy is configured there. The ledger is a tested persistence primitive, not yet connected to live provider observation or runtime acceptance. No human approval is issued and no FSM_Execution task is transitioned.
+
 
 The current source includes exact-run provider metadata observation and `DownloadObservedArtifactsAsync`, which revalidates the host-bound request/profile/artifact identity before retrieving the selected provenance and test-result archives through CiAi's bounded size/digest-checked collector. The host-bound composer performs bounded V1 provenance parsing, protected-workflow evaluation, profile-bound TRX verification, and canonical packet composition. Exact-head ServerApp CI [#1506](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50593939765) passed on [`a22e3d1e`](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/commit/a22e3d1e60465e226b1f3abeb47e63017b5317ed), including the pinned cross-repository builds and host, persistence, authentication, CiAi notice, and Execution contract checks.
 
