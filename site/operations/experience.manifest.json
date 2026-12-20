@@ -70,10 +70,10 @@
   },
   "evidence": {
     "latestDocumentationCheckpoint": {
-      "commit": "971a8b7982fcb8fe880f4ab2f4ae24c6e2a9b050",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50420188629",
+      "commit": "915ca112a29db0c2f3844ba15de07e73000573ab",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50548844776",
       "status": "passed",
-      "note": "2026-12-19 exact-head ServerApp CI #1495 passed the pinned cross-repository builds and all host, persistence, authentication, CiAi notice, and Execution contract checks. Pages #126 passed Chromium browser acceptance for 15 status cards and 24 evidence gates and uploaded a static artifact; deployment was skipped. Provider artifact retrieval and pinned CiAi V1 provenance/trust composition remain source-implemented; executable-host registration, durable evidence acceptance, human approval, and FSM_Execution transition remain incomplete. Seven refs remain; Sith Policy fails closed."
+      "note": "2026-12-19 exact-head ServerApp CI #1504 passed all pinned cross-repository builds and host, persistence, authentication, CiAi notice, and Execution contract checks. Pages #130 passed Chromium acceptance, exact-source CI gate, and deployed the static development preview. Artifact 17333914798 is 32,549 bytes with SHA-256 a4b25b03a9232b76d956c444aa965e6323d2758743c274e1b48e5416a656ea81. Provider artifact retrieval and pinned CiAi V1 provenance/trust composition remain source-implemented; executable-host registration, durable evidence acceptance, human approval, and FSM_Execution transition remain incomplete. Seven refs remain; Sith Policy still fails closed."
     },
     "implementationEvidence": {
       "commit": "9593c47b784175d1e6058e25637f86ca1b7d9b59",
@@ -294,13 +294,26 @@
         "expiresAt": "2026-12-20T00:44:22Z"
       },
       "deployment": "not-authorized; static artifact validation only"
+    },
+    "latestPagesPublication": {
+      "commit": "915ca112a29db0c2f3844ba15de07e73000573ab",
+      "workflow": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50548845059",
+      "status": "deployed",
+      "artifact": {
+        "id": 17333914798,
+        "name": "github-pages",
+        "sizeBytes": 32549,
+        "sha256": "a4b25b03a9232b76d956c444aa965e6323d2758743c274e1b48e5416a656ea81",
+        "expiresAt": "2026-12-20T22:43:32Z"
+      },
+      "note": "Development Pages preview auto-deployed after Chromium browser acceptance and exact-source ServerApp CI success. Static visitor experience only; no ServerApp process or live fleet API is hosted here."
     }
   },
   "guardrails": [
     "GitHub Pages serves static files and does not host a ServerApp process.",
     "The manifest is declarative build output, not a live operational API.",
     "The executable host binds only to loopback; no public listener, remotely reachable operations endpoint, or live fleet telemetry is claimed.",
-    "Merge, release, publication, deployment, privileged dispatch, and branch deletion remain human-authorized.",
+    "The development Pages preview auto-deploys only after exact-source CI and browser acceptance; merge, release, NuGet publication, privileged dispatch, production runtime exposure, and branch deletion remain human-authorized.",
     "External identity persistence maps a provider-qualified issuer/subject to ProfileId; it does not authenticate or authorize the principal.",
     "The identity journal hash chain is unkeyed integrity evidence, not protection against a privileged actor who can rewrite the whole file.",
     "The loopback executable composes OIDC policy, Profiles identity binding, producer-protected route mapping, and durable journals; production IdP settings, HTTPS ingress, and public hosting are not configured.",
@@ -310,17 +323,17 @@
   ],
   "snapshot": {
     "date": "2026-12-19",
-    "sourceRevision": "971a8b7982fcb8fe880f4ab2f4ae24c6e2a9b050",
-    "label": "Development evidence snapshot · fifteen operations cards and twenty-four evidence gates; Pages #126 Chromium acceptance passed and static artifact uploaded; deployment remains owner-gated"
+    "sourceRevision": "915ca112a29db0c2f3844ba15de07e73000573ab",
+    "label": "Development evidence snapshot · 15 operations cards / 24 evidence gates · Pages #130 browser-accepted and deployed after exact-source CI"
   },
   "statusCards": [
     {
       "title": "Latest verified baseline · development",
-      "value": "Exact-head CI passed · provider evidence verification source",
-      "detail": "Pinned cross-repository builds and all host, persistence, authentication, CiAi notice, and Execution contract checks passed in CI #1495. Provider artifact retrieval, pinned CiAi V1 provenance/trust evaluation, and canonical packet composition are source-implemented. Host registration, durable acceptance, human approval, and Execution transition remain gated.",
+      "value": "Exact-head CI passed · development preview deployed",
+      "detail": "Pinned cross-repository builds and all host, persistence, authentication, CiAi notice, and Execution contract checks passed in CI #1504. Pages #130 passed Chromium acceptance and the exact-source CI gate, then deployed the static development preview. Provider artifact retrieval, V1 provenance/trust evaluation, and canonical packet composition are source-implemented; host registration, durable acceptance, human approval, and Execution transition remain gated.",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50420188629"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50548845059"
     },
     {
       "title": "Permanent branch policy",
@@ -587,7 +600,7 @@
   ],
   "authority": {
     "title": "Authority stays human-owned",
-    "detail": "Agents may prepare evidence and proposals. Merge, release, publication, deployment, and branch cleanup remain outside agent authority.",
+    "detail": "The development Pages preview auto-publishes only after browser acceptance and exact-source ServerApp CI pass. Agents may prepare evidence and proposals; merge, release, NuGet publication, privileged dispatch, production runtime exposure, and branch cleanup remain human-owned.",
     "linkTitle": "Manifest integration issue ↗",
     "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/issues/29"
   },
