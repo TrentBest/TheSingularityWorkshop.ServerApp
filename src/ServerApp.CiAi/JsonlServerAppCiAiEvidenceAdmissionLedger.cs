@@ -68,7 +68,13 @@ public sealed class JsonlServerAppCiAiEvidenceAdmissionLedger
         if (admittedAt == default)
             throw new ArgumentException("A durable admission timestamp is required.", nameof(admittedAt));
 
-        var packetJson = JsonSerializer.Serialize(packet, JsonOptions);
+        if (!string.Equals(packet.Repository, request.Repository, StringComparison.OrdinalIgnoreCase) ||
+            packet.RunId != request.RunId || packet.RunAttempt != request.RunAttempt ||
+            !string.Equals(packet.WorkflowPath, request.WorkflowPath, StringComparison.Ordinal) ||
+            !string.Equals(packet.ObservedRun.WorkflowSha, request.ProviderHeadSha, StringComparison.OrdinalIgnoreCase))
+            throw new UnauthorizedAccessException("Canonical packet does not match the exact host-bound repository, workflow, run, attempt, and provider head.");
+
+        var packetJson = packet.ToJson(indented: false);
         var packetHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(packetJson))).ToLowerInvariant();
         var key = (request.Repository.ToLowerInvariant(), request.RunId, request.RunAttempt);
 
@@ -182,6 +188,18 @@ public sealed class JsonlServerAppCiAiEvidenceAdmissionLedger
             throw new ArgumentException("CiAi evidence admission receipt identity is invalid.");
 
         using var document = JsonDocument.Parse(receipt.PacketJson);
+        var root = document.RootElement;
+        if (root.ValueKind != JsonValueKind.Object ||
+            !root.TryGetProperty("contractVersion", out var contractVersion) ||
+            !contractVersion.TryGetInt32(out var version) || version != CiWorkflowEvidencePacket.CurrentContractVersion ||
+            !root.TryGetProperty("schema", out var schema) || schema.GetString() != CiWorkflowEvidencePacket.CurrentSchema ||
+            !root.TryGetProperty("observedRun", out var observed) || observed.ValueKind != JsonValueKind.Object ||
+            !observed.TryGetProperty("repository", out var observedRepository) || observedRepository.GetString() != receipt.Repository ||
+            !observed.TryGetProperty("runId", out var observedRunId) || observedRunId.GetInt64() != receipt.RunId ||
+            !observed.TryGetProperty("runAttempt", out var observedAttempt) || observedAttempt.GetInt32() != receipt.RunAttempt ||
+            !observed.TryGetProperty("workflowPath", out var observedWorkflow) || observedWorkflow.GetString() is null)
+            throw new InvalidDataException("Durable packet does not identify the receipt's canonical V1 run attempt.");
+
         var actual = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(receipt.PacketJson))).ToLowerInvariant();
         if (!CryptographicOperations.FixedTimeEquals(
             Convert.FromHexString(actual), Convert.FromHexString(receipt.PacketSha256)))
