@@ -1,6 +1,7 @@
 using ServerApp.Core;
 using ServerApp.Economy;
 using ServerApp.Simulation;
+using TheSingularityWorkshop.Economy;
 
 var checks = new (string Name, Func<Task> Run)[]
 {
@@ -54,6 +55,8 @@ var checks = new (string Name, Func<Task> Run)[]
     ("simulation fabric normalizes participant identifiers and message types", SimulationFabricNormalizesIdentifiers),
     ("hosted market economy routes all ledger events through institution participants", HostedMarketEconomyRoutesEvents),
     ("hosted market economy delivery is deterministic across runs", HostedMarketEconomyIsDeterministic),
+    ("Bunnies collectible registration requires host authorization", HostedBunniesCollectibleRequiresHostAuthorization),
+    ("Bunnies collectible sale requires custody and settles idempotently", HostedBunniesCollectibleSaleRequiresCustodyAndIsIdempotent),
     ("benign swarm partitions bounded agents and conserves virtual resources", SwarmSimulationPartitionsAndAccounts),
     ("benign swarm replay is deterministic and rejects unbounded dimensions", SwarmSimulationIsDeterministicAndBounded),
     ("swarm participant failure produces an explicit failed outcome", SwarmFaultReportsParticipantFailure),
@@ -1001,6 +1004,111 @@ static async Task HostedMarketEconomyIsDeterministic()
                 .SequenceEqual(second.Participants[pair.Key].ReceivedEvents.Select(item => item.OperationId))),
         "Independent hosted runs produced different participant event histories.");
 }
+
+static Task HostedBunniesCollectibleRequiresHostAuthorization()
+{
+    var fixture = CreateHostedCollectibleMarket();
+    var award = CreateHostedCollectibleAward(fixture.Seller, fixture.SellerAccountId);
+    var rejected = false;
+    try
+    {
+        fixture.Market.RegisterAward(award, new SimulatedAmount(12.5m, fixture.CurrencyId), hostAuthorized: false);
+    }
+    catch (InvalidOperationException)
+    {
+        rejected = true;
+    }
+
+    Assert(rejected, "An untrusted caller registered a Bunnies collectible.");
+    Assert(fixture.Ledger.GetBalance(fixture.MarketAccountId) == 100m &&
+           fixture.Ledger.GetBalance(fixture.SellerAccountId) == 0m &&
+           !fixture.Market.IsAvailable(award.CollectibleId),
+        "An unauthorized award changed the market or ledger.");
+    return Task.CompletedTask;
+}
+
+static Task HostedBunniesCollectibleSaleRequiresCustodyAndIsIdempotent()
+{
+    var fixture = CreateHostedCollectibleMarket();
+    var award = CreateHostedCollectibleAward(fixture.Seller, fixture.SellerAccountId);
+    fixture.Market.RegisterAward(award, new SimulatedAmount(12.5m, fixture.CurrencyId), hostAuthorized: true);
+
+    var custodyRejected = false;
+    try
+    {
+        fixture.Market.Sell(
+            Guid.Parse("97000000-0000-0000-0000-000000000001"),
+            award.CollectibleId,
+            custodyConfirmed: false,
+            DateTimeOffset.UnixEpoch.AddHours(2));
+    }
+    catch (InvalidOperationException)
+    {
+        custodyRejected = true;
+    }
+
+    Assert(custodyRejected && fixture.Market.IsAvailable(award.CollectibleId) &&
+           fixture.Ledger.GetBalance(fixture.MarketAccountId) == 100m &&
+           fixture.Ledger.GetBalance(fixture.SellerAccountId) == 0m,
+        "A sale settled before the host confirmed physical custody.");
+
+    var operationId = Guid.Parse("97000000-0000-0000-0000-000000000002");
+    var first = fixture.Market.Sell(
+        operationId, award.CollectibleId, custodyConfirmed: true, DateTimeOffset.UnixEpoch.AddHours(3));
+    var replay = fixture.Market.Sell(
+        operationId, award.CollectibleId, custodyConfirmed: true, DateTimeOffset.UnixEpoch.AddHours(4));
+
+    Assert(!first.IsReplay && replay.IsReplay && replay.LedgerReceipt.IsReplay,
+        "An exact host sale retry did not replay both Economy receipt layers.");
+    Assert(first.Provenance.AwardId == award.CollectibleId &&
+           first.Provenance.SourceExperienceKey == "singularity-bunnies" &&
+           first.Provenance.ActivityKey == award.ActivityId &&
+           first.Provenance.SourceInstanceId == award.WorldId &&
+           first.Provenance.SourceEntityId == award.SourceRabbitId.ToString(System.Globalization.CultureInfo.InvariantCulture) &&
+           first.Provenance.SourceWorldRevision == award.SourceWorldRevision &&
+           first.Provenance.SourceSimulationTick == award.SourceSimulationTick &&
+           first.Provenance.SourceRevision == award.SourceRevision,
+        "The host adapter did not preserve Bunnies source-event provenance.");
+    Assert(fixture.Ledger.GetBalance(fixture.MarketAccountId) == 87.5m &&
+           fixture.Ledger.GetBalance(fixture.SellerAccountId) == 12.5m &&
+           !fixture.Market.IsAvailable(award.CollectibleId),
+        "The collectible sale did not settle exactly once through the canonical ledger.");
+    return Task.CompletedTask;
+}
+
+static (SimulationLedger Ledger, HostedVisitorCollectibleMarket Market,
+    SimulatedCurrencyId CurrencyId, Guid MarketAccountId, Guid SellerAccountId, EconomyEntityId Seller)
+    CreateHostedCollectibleMarket()
+{
+    var currencyId = new SimulatedCurrencyId(Guid.Parse("91000000-0000-0000-0000-000000000001"));
+    var marketplace = new EconomyEntityId(Guid.Parse("92000000-0000-0000-0000-000000000001"));
+    var seller = new EconomyEntityId(Guid.Parse("92000000-0000-0000-0000-000000000002"));
+    var marketAccount = Guid.Parse("93000000-0000-0000-0000-000000000001");
+    var sellerAccount = Guid.Parse("93000000-0000-0000-0000-000000000002");
+    var currency = new SimulatedCurrency(currencyId, "Singularity Simulation Credit", "SSC", 2);
+    var ledger = new SimulationLedger();
+    ledger.RegisterAccount(new SimulationAccount(marketAccount, marketplace, currency));
+    ledger.RegisterAccount(new SimulationAccount(sellerAccount, seller, currency));
+    ledger.Issue(Guid.Parse("94000000-0000-0000-0000-000000000001"),
+        marketAccount, new SimulatedAmount(100m, currencyId), DateTimeOffset.UnixEpoch);
+    var market = new HostedVisitorCollectibleMarket(ledger, marketAccount, marketplace, currencyId, "SSC");
+    return (ledger, market, currencyId, marketAccount, sellerAccount, seller);
+}
+
+static HostAuthorizedVisitorCollectibleAward CreateHostedCollectibleAward(
+    EconomyEntityId seller,
+    Guid sellerAccountId) =>
+    new(
+        "rabbit-foot:field-station-alpha:1",
+        "field-station-alpha",
+        sourceRabbitId: 1,
+        sourceWorldRevision: 7,
+        sourceSimulationTick: 144,
+        "return-visit-rabbit-conversion",
+        "f3d9d0f3baacf0b3771476627bc9d69ab276a846",
+        seller,
+        sellerAccountId,
+        DateTimeOffset.UnixEpoch.AddHours(1));
 
 static async Task SwarmSimulationPartitionsAndAccounts()
 {

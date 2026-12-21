@@ -7,6 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../ServerApp.Core/ServerApp.Core.csproj" />
-    <ProjectReference Include="../../_deps/TheSingularityWorkshop.Economy/src/TheSingularityWorkshop.Economy/TheSingularityWorkshop.Economy.csproj" />
+    <ProjectReference Include="../../_deps/TheSingularityWorkshop.Economy/TheSingularityWorkshop.Economy.csproj" />
   </ItemGroup>
 </Project>

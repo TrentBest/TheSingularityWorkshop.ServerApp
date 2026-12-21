@@ -1,6 +1,6 @@
 # Hosted Market-Economy Simulation
 
-**Maturity: implemented; ServerApp CI and contract checks passed on commit `5ab4189a12a6c644acfab1f4edef1cf1d97be10a`.** This is the first ServerApp-hosted simulation adapter. It runs the deterministic fictional market scenario owned by Economy and routes each authoritative ledger event through ServerApp's in-process simulation message fabric.
+**Maturity: implemented; the market event-distribution proof and Bunnies collectible host adapter are covered by ServerApp contract checks.** This is a ServerApp-hosted integration layer over Economy's authoritative ledger and purchase APIs.
 
 ## Ownership boundaries
 
@@ -9,7 +9,7 @@
 - **ServerApp.Economy** is the integration adapter. It consumes the Economy scenario and projects its ledger events into versioned messages for registered institution participants.
 - The integration does not recreate or mutate ledger balances. The Economy scenario is executed once; ServerApp transports projections of its event receipts.
 
-The CI workflow checks out Economy at the explicit development source revision `a62850001cbfc9e41c07ae1533d64d700542230b`. Updating that dependency pin is a deliberate integration change, not an implicit package upgrade.
+The CI workflow checks out Economy at explicit development source revision `77ed33637cd524dc531a4eb62a3e45df4c26778e`. The pin was advanced deliberately to consume the provenance-aware collectible market API; the project reference now targets Economy's current root .NET 10 project.
 
 ## Participants and routing
 
@@ -43,6 +43,25 @@ The ServerApp contract-check executable verifies:
 - the received operation IDs match the Economy ledger receipts;
 - payloads retain currency identity and signed posting details;
 - independent runs produce the same balances, participant histories, and delivery trace.
+
+
+## Bunnies collectible → market host adapter
+
+`HostedVisitorCollectibleMarket` adapts the Bunnies conversion event to Economy without making ServerApp the owner of rabbit behavior or economic state.
+
+The input `HostAuthorizedVisitorCollectibleAward` is a host projection of Bunnies' `RabbitFootCollectible` plus the seller entity/account resolved by the trusted host. It preserves:
+- `CollectibleId` as the stable award-event ID;
+- `WorldId`, rabbit ID, world revision, and simulation tick;
+- the Bunnies activity ID and immutable Bunnies source commit SHA;
+- the host-resolved Economy seller entity and registered account.
+
+It deliberately omits `OwnerVisitorId`. The host must resolve the authorized session to an Economy seller before constructing this projection. The adapter's `hostAuthorized` argument represents the host's prior authorization decision; it is not authentication and must not be sourced from the browser-local visitor passport.
+
+Registration creates one deterministic Economy item identity and one fixed simulated-currency listing. An exact registration retry is harmless; changed source/seller/price data under the same collectible ID is rejected. Sale requires a separate `custodyConfirmed` decision from the host, so an economic transfer cannot occur merely because a rabbit conversion was proposed. Successful settlement uses the marketplace reserve as buyer and the visitor as seller, then returns Economy's provenance-bearing purchase and ledger receipts.
+
+The adapter remains process-local. It does not persist inventory, account ownership, or market state across restarts; it is not a distributed host service or durable wallet. The host still owns physical pickup, inventory custody, session authorization, and persistence strategy.
+
+The contract checks exercise unauthorized registration, custody rejection, source-provenance preservation, canonical ledger settlement, and exact idempotent replay using the Bunnies source snapshot `f3d9d0f3baacf0b3771476627bc9d69ab276a846`.
 
 ## Explicit limits
 

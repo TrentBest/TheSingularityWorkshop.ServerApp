@@ -61,7 +61,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: TrentBest/TheSingularityWorkshop.Economy
-          ref: a62850001cbfc9e41c07ae1533d64d700542230b
+          ref: 77ed33637cd524dc531a4eb62a3e45df4c26778e
           path: _deps/TheSingularityWorkshop.Economy
       - name: Checkout Profiles source (pinned)
         uses: actions/checkout@v4
