@@ -119,6 +119,9 @@ jobs:
       - name: Build ServerApp loopback host
         run: |
           dotnet build src/ServerApp.Host/ServerApp.Host.csproj --configuration Release
+      - name: Run OpenClaw destination registry contract checks
+        run: |
+          dotnet run --project tests/ServerApp.OpenClaw.ContractChecks/ServerApp.OpenClaw.ContractChecks.csproj --configuration Release
       - name: Run CiAi notice contract checks
         run: |
           dotnet run --project tests/ServerApp.CiAi.ContractChecks/ServerApp.CiAi.ContractChecks.csproj --configuration Release
