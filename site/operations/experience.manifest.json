@@ -94,7 +94,11 @@
     },
     "aggregatePersistence": {
       "status": "design-only",
-      "claim": "No generic aggregate store or shared-world persistence is implemented."
+      "claim": "No generic aggregate store, durable shared-world authority, or multi-visitor persistence is implemented.",
+      "firstDomainConsumer": "SingularityBunnies development conversion emits a provenance-bearing collectible with process-local idempotency only; it is not durable host authority.",
+      "proposedContract": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/issues/26#issuecomment-7900618002",
+      "integrationTarget": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/issues/33",
+      "nextGate": "Review aggregate revision, idempotency recovery, event identity, snapshot, cursor-retention, and host authorization semantics; then prove a deterministic in-memory contract adapter before file persistence."
     },
     "hostedComponentCompletion": {
       "commit": "79f2bf26e751471a1e3ed5d014597d2bbb54a254",
@@ -321,25 +325,25 @@
   ],
   "snapshot": {
     "date": "2026-12-20",
-    "sourceRevision": "9ba2e7cd288c216555749bae1edb858f6373ab0f",
-    "label": "Development evidence snapshot · 15 operations cards / 24 evidence gates · Pages #134 browser-accepted and deployed after exact-source CI"
+    "sourceRevision": "7f3e1a2a89d77add1097e5205f1175235d2714d6",
+    "label": "Development evidence refresh · ServerApp CI #1524 passed · aggregate persistence remains design-only · seven branches require owner-controlled reconciliation"
   },
   "statusCards": [
     {
       "title": "Latest verified baseline · development",
-      "value": "Exact-head CI passed · development preview deployed",
-      "detail": "ServerApp CI #1521 passed on the exact source commit used by Pages #134. Pages #134 passed manifest validation, local route/anchor validation, Playwright/Chromium browser acceptance, and deployment. The preview is static; it does not expose a live ServerApp backend. Provider artifact retrieval, V1 provenance/trust evaluation, and canonical packet composition are source-implemented; executable-host registration, durable acceptance, human approval, and Execution transition remain gated.",
+      "value": "Exact-head CI #1524 passed · Pages refresh queued by this source update",
+      "detail": "ServerApp CI #1524 passed on development source 7f3e1a2a89d77add1097e5205f1175235d2714d6. This Pages build refreshes the static operator preview; it is not a live ServerApp backend. Generic aggregate persistence remains design-only: the Bunnies conversion is a first domain-owned transition, but shared-world durability, host authorization/session coordination, and multi-visitor reconnect are not implemented.",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50666939410"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50709546568"
     },
     {
       "title": "Permanent branch policy",
       "value": "Non-compliant · owner-controlled",
-      "detail": "7 refs present · exactly 2 required · five extra refs remain; Sith Policy #1351 failed closed; no automatic deletion.",
+      "detail": "7 refs present · exactly 2 required · five extra refs remain; Sith Policy #1354 failed closed; no automatic deletion.",
       "state": "warn",
       "tone": "amber",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50666939400"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50709546596"
     },
     {
       "title": "External host / listener",
