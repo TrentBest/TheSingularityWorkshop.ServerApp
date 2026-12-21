@@ -9,7 +9,7 @@
 - **ServerApp.Economy** is the integration adapter. It consumes the Economy scenario and projects its ledger events into versioned messages for registered institution participants.
 - The integration does not recreate or mutate ledger balances. The Economy scenario is executed once; ServerApp transports projections of its event receipts.
 
-The CI workflow checks out Economy at explicit development source revision `77ed33637cd524dc531a4eb62a3e45df4c26778e`. The pin was advanced deliberately to consume the provenance-aware collectible market API; the project reference now targets Economy's current root .NET 10 project.
+The CI workflow checks out Economy at explicit development source revision `870b0d0661d0f6b939e44348bfe428c14852a492`. The pin was advanced deliberately to consume the provenance-aware collectible market API; the project reference now targets Economy's current root .NET 10 project.
 
 ## Participants and routing
 
