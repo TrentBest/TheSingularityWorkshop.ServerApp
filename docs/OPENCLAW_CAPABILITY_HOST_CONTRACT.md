@@ -15,11 +15,11 @@ Human OIDC, CiAi producer OIDC, and OpenClaw Gateway service-principal OIDC are 
 
 ## 2. Proposed v1 request
 
-The request is deliberately small and versioned:
+The request is deliberately small and versioned. `contractVersion` is a JSON string (`"1"`) to match the existing OpenClaw adapter wire format:
 
 ~~~json
 {
-  "contractVersion": 1,
+  "contractVersion": "1",
   "capabilityId": "destination.discovery.read",
   "input": {
     "destinationId": "surps.shop"
