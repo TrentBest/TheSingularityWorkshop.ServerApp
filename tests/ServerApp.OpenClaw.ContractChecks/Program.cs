@@ -1,0 +1,110 @@
+using System.Security.Cryptography;
+using ServerApp.Host;
+
+var checks = new (string Name, Action Run)[]
+{
+    ("registered destination resolves only with matching artifact bytes", ResolvesPinnedArtifact),
+    ("unknown destination is rejected", RejectsUnknownDestination),
+    ("path traversal registration is rejected", RejectsPathTraversal),
+    ("digest mismatch is rejected", RejectsDigestMismatch),
+    ("duplicate destination IDs are rejected", RejectsDuplicateIds),
+    ("unapproved production registration is rejected", RejectsUnapprovedProduction),
+    ("non-full source commit is rejected", RejectsAbbreviatedCommit)
+};
+
+foreach (var (name, run) in checks)
+{
+    run();
+    Console.WriteLine($"PASS {name}");
+}
+
+Console.WriteLine($"PASS all {checks.Length} OpenClaw destination registry contract checks");
+
+static void ResolvesPinnedArtifact()
+{
+    var bytes = System.Text.Encoding.UTF8.GetBytes("{\"fixture\":true}");
+    var registration = CreateRegistration(bytes);
+    var registry = new OpenClawDestinationRegistry([registration]);
+    var resolved = registry.Resolve("fixture.destination", bytes);
+
+    Assert(resolved.Registration == registration, "The resolver returned a different registration.");
+    Assert(resolved.ArtifactBytes.Span.SequenceEqual(bytes), "The resolver returned different artifact bytes.");
+}
+
+static void RejectsUnknownDestination()
+{
+    var bytes = System.Text.Encoding.UTF8.GetBytes("fixture");
+    var registry = new OpenClawDestinationRegistry([CreateRegistration(bytes)]);
+    AssertThrows<KeyNotFoundException>(() => registry.Resolve("unknown.destination", bytes));
+}
+
+static void RejectsPathTraversal()
+{
+    var bytes = System.Text.Encoding.UTF8.GetBytes("fixture");
+    var registration = CreateRegistration(bytes) with { ArtifactPath = "../outside.json" };
+    AssertThrows<ArgumentException>(() => new OpenClawDestinationRegistry([registration]));
+}
+
+static void RejectsDigestMismatch()
+{
+    var registeredBytes = System.Text.Encoding.UTF8.GetBytes("registered");
+    var suppliedBytes = System.Text.Encoding.UTF8.GetBytes("different");
+    var registry = new OpenClawDestinationRegistry([CreateRegistration(registeredBytes)]);
+    AssertThrows<InvalidDataException>(() => registry.Resolve("fixture.destination", suppliedBytes));
+}
+
+static void RejectsDuplicateIds()
+{
+    var bytes = System.Text.Encoding.UTF8.GetBytes("fixture");
+    var registration = CreateRegistration(bytes);
+    AssertThrows<ArgumentException>(() => new OpenClawDestinationRegistry([registration, registration]));
+}
+
+static void RejectsUnapprovedProduction()
+{
+    var bytes = System.Text.Encoding.UTF8.GetBytes("fixture");
+    var registration = CreateRegistration(bytes) with
+    {
+        Maturity = OpenClawDestinationMaturity.Production,
+        OwnerApproved = false
+    };
+    AssertThrows<ArgumentException>(() => new OpenClawDestinationRegistry([registration]));
+}
+
+static void RejectsAbbreviatedCommit()
+{
+    var bytes = System.Text.Encoding.UTF8.GetBytes("fixture");
+    var registration = CreateRegistration(bytes) with { SourceCommit = "abc1234" };
+    AssertThrows<ArgumentException>(() => new OpenClawDestinationRegistry([registration]));
+}
+
+static OpenClawDestinationRegistration CreateRegistration(byte[] artifactBytes) =>
+    new(
+        "fixture.destination",
+        "TrentBest/WorkshopFixture",
+        "0123456789abcdef0123456789abcdef01234567",
+        "fixtures/destination.json",
+        Convert.ToHexString(SHA256.HashData(artifactBytes)),
+        "workshop.destination",
+        "1",
+        OpenClawDestinationMaturity.TestOnly,
+        OwnerApproved: false);
+
+static void Assert(bool condition, string message)
+{
+    if (!condition) throw new InvalidOperationException(message);
+}
+
+static void AssertThrows<TException>(Action action) where TException : Exception
+{
+    try
+    {
+        action();
+    }
+    catch (TException)
+    {
+        return;
+    }
+
+    throw new InvalidOperationException($"Expected {typeof(TException).Name}.");
+}
