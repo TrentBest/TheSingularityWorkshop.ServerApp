@@ -70,10 +70,10 @@
   },
   "evidence": {
     "latestDocumentationCheckpoint": {
-      "commit": "9ba2e7cd288c216555749bae1edb858f6373ab0f",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50666939410",
+      "commit": "0a0a72fd3d91f9e8ecd280c90745a872d71dd7a3",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50729620780",
       "status": "passed",
-      "note": "2026-12-20 exact-head ServerApp CI #1521 passed on the exact Pages #134 source commit. Pages #134 passed the exact-source CI gate, manifest validation, local route/anchor validation, pinned Playwright/Chromium setup, and Operations Control Room browser acceptance; its deployment job succeeded. Artifact 17382383373 is 31,856 bytes with SHA-256 40136b60371eebbdf1ebfbacd02765a2f8ae7e7b4a7e970537c091a58df2e9f6. The Operations Control Room remains static Pages, not a live ServerApp process, authenticated operations endpoint, or fleet telemetry service. Separate CiAi evidence-admission ledger work remains a persistence primitive only; executable-host observer/composer/ledger registration, durable evidence acceptance, separate human approval, and replay-safe FSM_Execution transition remain incomplete."
+      "note": "2026-12-21 exact-head ServerApp CI #1531 passed on development commit 0a0a72fd3d91f9e8ecd280c90745a872d71dd7a3. The workflow now runs the OpenClaw destination registry contract checks. Sith Policy #1361 remains fail-closed because the repository has more than the canonical development and master refs; no branch was deleted or rewritten. This Pages refresh is static operator evidence only, not a live ServerApp process or multi-visitor shared-world authority."
     },
     "implementationEvidence": {
       "commit": "9593c47b784175d1e6058e25637f86ca1b7d9b59",
@@ -309,6 +309,21 @@
         "sha256": "40136b60371eebbdf1ebfbacd02765a2f8ae7e7b4a7e970537c091a58df2e9f6"
       },
       "note": "Development Pages #134 auto-deployed after Chromium browser acceptance and exact-source ServerApp CI #1521 success. Static visitor experience only; no ServerApp process, live operations API, or fleet telemetry is hosted here."
+    },
+    "openClawDestinationRegistry": {
+      "commit": "0a0a72fd3d91f9e8ecd280c90745a872d71dd7a3",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50729620780",
+      "status": "passed",
+      "claims": [
+        "registered-destination-resolves-only-with-matching-artifact-bytes",
+        "unknown-destination-rejected",
+        "path-traversal-registration-rejected",
+        "artifact-digest-mismatch-rejected",
+        "duplicate-destination-identities-rejected",
+        "unapproved-production-registration-rejected",
+        "abbreviated-source-commit-rejected"
+      ],
+      "note": "Source-level destination registry contract checks are in CI. This does not claim an OpenClaw production destination, runtime transport, or production approval."
     }
   },
   "guardrails": [
@@ -324,26 +339,26 @@
     "The CiAi provider observer is an observation-only source component; the executable host does not register a provider credential adapter, retrieve artifact bytes, accept V1 evidence, or transition an Execution task."
   ],
   "snapshot": {
-    "date": "2026-12-20",
-    "sourceRevision": "7f3e1a2a89d77add1097e5205f1175235d2714d6",
-    "label": "Development evidence refresh · ServerApp CI #1524 passed · aggregate persistence remains design-only · seven branches require owner-controlled reconciliation"
+    "date": "2026-12-21",
+    "sourceRevision": "0a0a72fd3d91f9e8ecd280c90745a872d71dd7a3",
+    "label": "Development evidence refresh · ServerApp CI #1531 passed · OpenClaw destination registry checks included · aggregate persistence remains design-only · branch reconciliation remains owner-controlled"
   },
   "statusCards": [
     {
       "title": "Latest verified baseline · development",
-      "value": "Exact-head CI #1524 passed · Pages refresh queued by this source update",
-      "detail": "ServerApp CI #1524 passed on development source 7f3e1a2a89d77add1097e5205f1175235d2714d6. This Pages build refreshes the static operator preview; it is not a live ServerApp backend. Generic aggregate persistence remains design-only: the Bunnies conversion is a first domain-owned transition, but shared-world durability, host authorization/session coordination, and multi-visitor reconnect are not implemented.",
+      "value": "Exact-head CI #1531 passed · Pages refresh queued by this source update",
+      "detail": "ServerApp CI #1531 passed on development source 0a0a72fd3d91f9e8ecd280c90745a872d71dd7a3. OpenClaw destination registry contract checks now run in CI: exact artifact digest, destination identity, safe path, approved maturity, and full source-commit validation. This Pages build refreshes the static operator preview; it is not a live ServerApp backend. Generic aggregate persistence remains design-only; durable shared-world authority and multi-visitor reconnect are not implemented.",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50709546568"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50729620780"
     },
     {
       "title": "Permanent branch policy",
       "value": "Non-compliant · owner-controlled",
-      "detail": "7 refs present · exactly 2 required · five extra refs remain; Sith Policy #1354 failed closed; no automatic deletion.",
+      "detail": "The canonical branch model is development + master. Sith Policy #1361 failed closed because extra refs remain; no branch was automatically deleted, merged, or rewritten.",
       "state": "warn",
       "tone": "amber",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50709546596"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50729620628"
     },
     {
       "title": "External host / listener",
