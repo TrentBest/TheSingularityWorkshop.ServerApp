@@ -9,7 +9,12 @@ var checks = new (string Name, Action Run)[]
     ("digest mismatch is rejected", RejectsDigestMismatch),
     ("duplicate destination IDs are rejected", RejectsDuplicateIds),
     ("unapproved production registration is rejected", RejectsUnapprovedProduction),
-    ("non-full source commit is rejected", RejectsAbbreviatedCommit)
+    ("non-full source commit is rejected", RejectsAbbreviatedCommit),
+    ("absolute artifact path is rejected", RejectsAbsolutePath),
+    ("malformed digest is rejected", RejectsMalformedDigest),
+    ("malformed repository identity is rejected", RejectsMalformedRepository),
+    ("missing schema identity is rejected", RejectsMissingSchema),
+    ("resolved artifact bytes are defensively copied", ReturnsDefensiveArtifactCopy)
 };
 
 foreach (var (name, run) in checks)
@@ -76,6 +81,44 @@ static void RejectsAbbreviatedCommit()
     var bytes = System.Text.Encoding.UTF8.GetBytes("fixture");
     var registration = CreateRegistration(bytes) with { SourceCommit = "abc1234" };
     AssertThrows<ArgumentException>(() => new OpenClawDestinationRegistry([registration]));
+}
+
+static void RejectsAbsolutePath()
+{
+    var bytes = System.Text.Encoding.UTF8.GetBytes("fixture");
+    var registration = CreateRegistration(bytes) with { ArtifactPath = "/etc/passwd" };
+    AssertThrows<ArgumentException>(() => new OpenClawDestinationRegistry([registration]));
+}
+
+static void RejectsMalformedDigest()
+{
+    var bytes = System.Text.Encoding.UTF8.GetBytes("fixture");
+    var registration = CreateRegistration(bytes) with { Sha256 = "not-a-digest" };
+    AssertThrows<ArgumentException>(() => new OpenClawDestinationRegistry([registration]));
+}
+
+static void RejectsMalformedRepository()
+{
+    var bytes = System.Text.Encoding.UTF8.GetBytes("fixture");
+    var registration = CreateRegistration(bytes) with { RepositoryFullName = "owner/repository/extra" };
+    AssertThrows<ArgumentException>(() => new OpenClawDestinationRegistry([registration]));
+}
+
+static void RejectsMissingSchema()
+{
+    var bytes = System.Text.Encoding.UTF8.GetBytes("fixture");
+    var registration = CreateRegistration(bytes) with { SchemaId = "" };
+    AssertThrows<ArgumentException>(() => new OpenClawDestinationRegistry([registration]));
+}
+
+static void ReturnsDefensiveArtifactCopy()
+{
+    var bytes = System.Text.Encoding.UTF8.GetBytes("fixture");
+    var registry = new OpenClawDestinationRegistry([CreateRegistration(bytes)]);
+    var resolved = registry.Resolve("fixture.destination", bytes);
+    bytes[0] = (byte)'X';
+    Assert(resolved.ArtifactBytes.Span[0] == (byte)'f',
+        "The resolved artifact must not share the caller's mutable buffer.");
 }
 
 static OpenClawDestinationRegistration CreateRegistration(byte[] artifactBytes) =>
