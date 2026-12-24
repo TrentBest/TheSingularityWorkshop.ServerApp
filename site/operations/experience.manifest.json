@@ -70,10 +70,10 @@
   },
   "evidence": {
     "latestDocumentationCheckpoint": {
-      "commit": "0a0a72fd3d91f9e8ecd280c90745a872d71dd7a3",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50729620780",
+      "commit": "e2786372558b2733ba26cd58cc0dd79ad1c5f9d4",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/51489724535",
       "status": "passed",
-      "note": "2026-12-21 exact-head ServerApp CI #1531 passed on development commit 0a0a72fd3d91f9e8ecd280c90745a872d71dd7a3. The workflow now runs the OpenClaw destination registry contract checks. Sith Policy #1361 remains fail-closed because the repository has more than the canonical development and master refs; no branch was deleted or rewritten. This Pages refresh is static operator evidence only, not a live ServerApp process or multi-visitor shared-world authority."
+      "note": "2026-12-23 exact-head ServerApp CI #1537 passed on development commit e2786372558b2733ba26cd58cc0dd79ad1c5f9d4. OpenClaw destination resolution now bounds hashing and defensive copying: 1 MiB default, configurable up to a 16 MiB hard ceiling, with oversized input rejected before hashing. The resolver remains an in-memory primitive; no production destination, Gateway endpoint, or service-principal flow is claimed. Sith Policy remains fail-closed because extra refs remain; no branch was deleted or rewritten."
     },
     "implementationEvidence": {
       "commit": "9593c47b784175d1e6058e25637f86ca1b7d9b59",
@@ -311,8 +311,8 @@
       "note": "Development Pages #134 auto-deployed after Chromium browser acceptance and exact-source ServerApp CI #1521 success. Static visitor experience only; no ServerApp process, live operations API, or fleet telemetry is hosted here."
     },
     "openClawDestinationRegistry": {
-      "commit": "0a0a72fd3d91f9e8ecd280c90745a872d71dd7a3",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50729620780",
+      "commit": "e2786372558b2733ba26cd58cc0dd79ad1c5f9d4",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/51489724535",
       "status": "passed",
       "claims": [
         "registered-destination-resolves-only-with-matching-artifact-bytes",
@@ -321,9 +321,14 @@
         "artifact-digest-mismatch-rejected",
         "duplicate-destination-identities-rejected",
         "unapproved-production-registration-rejected",
-        "abbreviated-source-commit-rejected"
+        "abbreviated-source-commit-rejected",
+        "artifact-hashing-and-defensive-copying-bounded",
+        "default-1-MiB-configurable-up-to-16-MiB-hard-ceiling",
+        "oversized-artifact-rejected-before-hashing",
+        "exact-boundary-artifact-accepted",
+        "invalid-byte-limits-rejected"
       ],
-      "note": "Source-level destination registry contract checks are in CI. This does not claim an OpenClaw production destination, runtime transport, or production approval."
+      "note": "Source-level destination registry contract checks passed in exact-head CI. The resolver is in-memory and has no artifact retrieval, schema validation, persistence, endpoint, or production destination registration."
     }
   },
   "guardrails": [
@@ -339,9 +344,9 @@
     "The CiAi provider observer is an observation-only source component; the executable host does not register a provider credential adapter, retrieve artifact bytes, accept V1 evidence, or transition an Execution task."
   ],
   "snapshot": {
-    "date": "2026-12-21",
-    "sourceRevision": "0a0a72fd3d91f9e8ecd280c90745a872d71dd7a3",
-    "label": "Development evidence refresh · ServerApp CI #1531 passed · OpenClaw destination registry checks included · aggregate persistence remains design-only · branch reconciliation remains owner-controlled"
+    "date": "2026-12-23",
+    "sourceRevision": "e2786372558b2733ba26cd58cc0dd79ad1c5f9d4",
+    "label": "Development evidence refresh · ServerApp CI #1537 passed · bounded OpenClaw destination resolution · no production Gateway endpoint or destination claim"
   },
   "statusCards": [
     {
@@ -463,6 +468,14 @@
       "state": "good",
       "tone": "mint",
       "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50198782608"
+    },
+    {
+      "title": "OpenClaw destination resolver",
+      "value": "CI verified · bounded artifact bytes",
+      "detail": "Host-owned immutable registration; fixed-time SHA-256; defensive copy; 1 MiB default and configurable up to 16 MiB. Local resolver only—not an endpoint, artifact retriever, or production destination.",
+      "state": "good",
+      "tone": "mint",
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/51489724535"
     }
   ],
   "topology": [
@@ -612,6 +625,10 @@
     },
     {
       "label": "Pinned CiAi V1 artifact retrieval + provenance/trust evaluation + canonical packet composition + profile-bound TRX verification · exact-head CI #1477; host registration and durable acceptance remain pending",
+      "state": "verified"
+    },
+    {
+      "label": "OpenClaw destination registry · bounded bytes, digest, identity, path and approval checks · exact-head CI #1537",
       "state": "verified"
     }
   ],
