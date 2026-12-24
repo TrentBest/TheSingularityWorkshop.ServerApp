@@ -9,7 +9,7 @@ The host composes the existing ServerApp authentication, Profiles-backed identit
 - The listener accepts only a numeric loopback address (127.0.0.1 or ::1). Wildcard and external interfaces are rejected.
 - The default port is 5080; no public ingress, TLS termination, reverse proxy, firewall rule, or deployment is configured.
 - Startup fails closed if the human and producer OIDC settings or durable journal paths are missing or invalid.
-- The process exposes only /health/live and /api/serverapp/ciai/artifact-notices. It does not expose human approval, provider observation, artifact download, evidence acceptance, or task-transition APIs.
+- The process exposes only /health/live and /api/serverapp/ciai/artifact-notices. The host registers the railway session registry for trusted in-process composition, but no railway HTTP/WebSocket command or observation route is exposed. It does not expose human approval, provider observation, artifact download, evidence acceptance, or task-transition APIs.
 - The notice response remains a durable provisional receipt. It is not proof of provider success or accepted workflow evidence.
 
 ## Required configuration
@@ -25,6 +25,7 @@ Provide these values through environment variables, a protected configuration pr
 | ServerApp:CiAi:ReceiverIdentity | Identity expected in the notice recipient and artifact client identity. |
 | ServerApp:CiAi:MaximumArtifactBytes | Optional bound from 1 byte through 64 MiB; defaults to 64 MiB. |
 | ServerApp:CiAi:ClockSkewSeconds | Optional bound from 0 through 120 seconds; defaults to 30. |
+| ServerApp:Railway:SessionDirectory | Optional absolute path for durable railway session seeds and journals; defaults to `data/railway-sessions` under the application base directory. |
 | ServerApp:Storage:ProfileIdentityBindingsDirectory | Absolute host-owned path for the durable Profiles external-identity binding directory; relative paths are rejected. |
 
 ### Human OIDC policy
