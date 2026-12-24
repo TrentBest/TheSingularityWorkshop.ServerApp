@@ -85,6 +85,8 @@ public sealed class RailwaySessionRegistry : IAsyncDisposable
     {
         ArgumentNullException.ThrowIfNull(intent);
         intent.Validate();
+        if (!Enum.IsDefined(trustedAudience))
+            throw new ArgumentOutOfRangeException(nameof(trustedAudience));
         await RestoreAsync(intent.SessionId, cancellationToken).ConfigureAwait(false);
 
         var gate = _sessionGates.GetOrAdd(intent.SessionId, static _ => new SemaphoreSlim(1, 1));
