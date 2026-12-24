@@ -1,3 +1,17 @@
+## Current checkpoint — 2026-12-23 (railway deterministic restart/replay)
+
+- **Exact-source verification:** ServerApp CI [#1575](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/51508866326) passed on development commit [`372393dd`](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/commit/372393ddb341ae90dc65f675e3e4ae4ecfc44406). The Physics-backed railway adapter and deterministic contract suite pass with the full ServerApp build/contract workflow.
+- **Versioned seed:** added a host-owned session-start sidecar pinning scenario revisions, Physics source SHA, locomotive parameter/maturity/provenance, consist, complete initial TrainState, electrical supply limits, grade, fixed timestep, and gravity.
+- **Restart replay:** restore rebuilds command admission/idempotency by replaying every accepted intent through the same pinned HoElectricTrainStepper and comparing the complete regenerated observation envelope/digest. Reverse motion and exact retry after restart are covered.
+- **Failure behavior:** mismatched source/identity, incomplete command/observation pairs, changed idempotency payload, complete-record corruption, and replay divergence fail closed; only an incomplete final JSONL tail is repairable.
+- **Important boundary:** the journal and in-memory coordinator remain separate primitives composed by the contract harness. A host-owned serialized session operation/registry, identity-derived audience assignment, authenticated reconnect, and read-only observation delivery are still required before claiming an operational remote session. No public listener or Pages-to-host connection is exposed.
+- **Pages:** the Operations Control Room is being refreshed to show the railway recovery proof as an additional status card and evidence gate. Its visitor surface remains static and explicitly does not represent a live ServerApp process.
+- **Governance:** Sith Policy remains fail-closed because seven refs exist instead of the canonical `development` + `master`; extra refs remain owner-controlled. No branches were deleted or rewritten. NuGet remains frozen.
+
+**Next ServerApp slice:** build the host-owned serialized railway session coordinator and registry around the verified seed/journal/replay primitives; derive observer audience from authenticated host identity; define read-only observation/reconnect semantics before adding transport. Keep Physics as the only dynamics authority and coordinate with Experiences issue #90 and SURPS issue #26.
+
+---
+
 ## Current checkpoint — 2026-12-14 (source alignment validated + StoryBuilder handoff)
 
 - **Validated source alignment:** ServerApp dependency/code commit [`19971b7e`](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/commit/19971b7ed2364d731b9fcf7eb4fd0e8f91d1ac1b) passed exact-head ServerApp CI [#1350](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49214445441). Current development snapshots of FSM_Execution, FSM_API, FSM_COS, FSM_UserIO, MicroBundleDomain, Profiles, and CiAi build and pass the full Core, Economy, DataWarehouse, FileStore durability, Authentication, CiAi notice, loopback host, and Execution-host contract suites. CiAi's canonical V1 evidence-notice capability is now used by ServerApp. No NuGet package was published.

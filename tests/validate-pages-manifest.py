@@ -66,7 +66,7 @@ def main():
     source = manifest.get("source", {})
     require(source.get("repository") == "TrentBest/TheSingularityWorkshop.ServerApp", "source.repository does not match this repository")
     require(source.get("branch") == "development", "source.branch must identify the authoritative work branch")
-    for key in ("domainCharter", "experienceBrief", "aggregateStoreDesign"):
+    for key in ("domainCharter", "experienceBrief", "aggregateStoreDesign", "railwaySession"):
         validate_link(source.get(key), f"source.{key}")
 
     opening = manifest.get("opening", {})
@@ -102,7 +102,7 @@ def main():
     validate_link(authority["href"], "authority.href", local=not urlsplit(authority["href"]).scheme)
 
     evidence = manifest.get("evidence", {})
-    for section in ("latestDocumentationCheckpoint", "implementationEvidence", "hostedComponentCompletion", "pagesManifestValidation"):
+    for section in ("latestDocumentationCheckpoint", "implementationEvidence", "hostedComponentCompletion", "pagesManifestValidation", "railwaySessionRecovery"):
         record = evidence.get(section, {})
         require(re.fullmatch(r"[0-9a-f]{40}", str(record.get("commit", ""))) is not None, f"evidence.{section}.commit must be a full commit SHA")
         validate_link(record.get("ci"), f"evidence.{section}.ci")

@@ -25,7 +25,8 @@
     "domainCharter": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/blob/development/docs/SERVERAPP_DOMAIN_CHARTER.md",
     "experienceBrief": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/blob/development/docs/SERVERAPP_EXPERIENCE_BRIEF.md",
     "aggregateStoreDesign": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/blob/development/docs/DOMAIN_AGGREGATE_STORE_DESIGN.md",
-    "identityBindingStoreDesign": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/blob/development/docs/EXTERNAL_IDENTITY_BINDING_STORE.md"
+    "identityBindingStoreDesign": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/blob/development/docs/EXTERNAL_IDENTITY_BINDING_STORE.md",
+    "railwaySession": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/blob/development/docs/RAILWAY_SIMULATION_SESSION.md"
   },
   "opening": {
     "durationSeconds": 23,
@@ -70,10 +71,10 @@
   },
   "evidence": {
     "latestDocumentationCheckpoint": {
-      "commit": "6b93a1459d792f5c58e6a7e6814ad4b11f896363",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/51495553380",
+      "commit": "372393ddb341ae90dc65f675e3e4ae4ecfc44406",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/51508866326",
       "status": "passed",
-      "note": "2026-12-23 development checkpoint: exact-head ServerApp CI #1550 passed. OpenClaw-related registry and integration work is backburnered at the owner's direction; existing code and tests are historical evidence only, not an active integration target. The Operations Control Room remains a static Pages client, not a live ServerApp process or telemetry endpoint. Sith Policy remains fail-closed because extra refs remain; no branch was deleted or rewritten."
+      "note": "2026-12-23 development checkpoint: exact-head ServerApp CI #1575 passed. The versioned railway session seed and deterministic restart replay are CI-verified through the pinned Physics source. The journal/coordinator are not yet registered as a running host session; no public railway transport or live Pages connection exists. Sith Policy remains fail-closed because extra refs remain; no branch was deleted or rewritten."
     },
     "implementationEvidence": {
       "commit": "9593c47b784175d1e6058e25637f86ca1b7d9b59",
@@ -329,6 +330,24 @@
         "invalid-byte-limits-rejected"
       ],
       "note": "Historical implementation and test evidence only. OpenClaw-related work is backburnered at the owner's direction; do not treat this resolver as an active integration target or extend it without explicit reactivation."
+    },
+    "railwaySessionRecovery": {
+      "commit": "372393ddb341ae90dc65f675e3e4ae4ecfc44406",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/51508866326",
+      "status": "passed",
+      "claims": [
+        "versioned-host-owned-session-start-seed",
+        "complete-initial-Physics-TrainState-and-solver-inputs",
+        "pinned-Physics-source-SHA-and-parameter-maturity",
+        "deterministic-replay-through-the-same-HoElectricTrainStepper",
+        "command-sequence-and-idempotency-restoration",
+        "complete-observation-envelope-and-SHA256-digest-comparison",
+        "reverse-motion-and-fixed-step-recovery",
+        "exact-retry-after-restart-without-double-advancement",
+        "torn-tail-repair-and-complete-record-corruption-rejection",
+        "changed-payload-and-replay-divergence-fail-closed",
+        "host-registry-and-authenticated-transport-not-yet-implemented"
+      ]
     }
   },
   "guardrails": [
@@ -345,17 +364,17 @@
   ],
   "snapshot": {
     "date": "2026-12-23",
-    "sourceRevision": "6b93a1459d792f5c58e6a7e6814ad4b11f896363",
-    "label": "Development evidence refresh · ServerApp CI #1550 passed · deferred integration work backburnered"
+    "sourceRevision": "372393ddb341ae90dc65f675e3e4ae4ecfc44406",
+    "label": "Development evidence refresh · ServerApp CI #1575 passed · railway restart/replay verified"
   },
   "statusCards": [
     {
       "title": "Latest verified baseline · development",
-      "value": "Exact-head CI #1550 passed · Pages #140 deployed",
-      "detail": "ServerApp CI #1550 passed on development source 6b93a1459d792f5c58e6a7e6814ad4b11f896363. Pages #140 deployed that same source after manifest validation, provenance stamping, route/anchor checks, Chromium browser acceptance, and the exact-source CI gate. Deferred integration work is not part of the active roadmap. This remains a static operator preview, not a live ServerApp backend. Generic aggregate persistence remains design-only; durable shared-world authority and multi-visitor reconnect are not implemented.",
+      "value": "Exact-head CI #1575 passed · railway replay verified",
+      "detail": "ServerApp CI #1575 passed on development source 372393dd. The pinned Physics railway session seed, restart replay, idempotency restoration, and digest-divergence checks are CI-verified. The journal/coordinator are not yet a registered host session; this static Pages client is not a live backend or telemetry endpoint.",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/51495553861"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/51508866326"
     },
     {
       "title": "Permanent branch policy",
@@ -468,6 +487,14 @@
       "state": "good",
       "tone": "mint",
       "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50198782608"
+    },
+    {
+      "title": "Railway Physics session recovery",
+      "value": "Versioned seed · deterministic replay",
+      "detail": "Restores the complete train integrator state by replaying intent through the exact pinned Physics source and comparing observation digests. Reverse motion, restart retries, torn tails, corruption, and divergence are covered. No host registry or remote transport is claimed.",
+      "state": "good",
+      "tone": "mint",
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/51508866326"
     }
   ],
   "topology": [
@@ -617,6 +644,10 @@
     },
     {
       "label": "Pinned CiAi V1 artifact retrieval + provenance/trust evaluation + canonical packet composition + profile-bound TRX verification · exact-head CI #1477; host registration and durable acceptance remain pending",
+      "state": "verified"
+    },
+    {
+      "label": "Railway session seed + complete Physics restart replay + idempotency restoration + digest-divergence rejection · exact-head CI #1575",
       "state": "verified"
     }
   ],

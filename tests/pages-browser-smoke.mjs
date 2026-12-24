@@ -23,13 +23,18 @@ try {
       evidenceChecks: manifest.evidenceChecks?.length ?? 0
     };
   });
-  assert.ok(manifestCounts.statusCards >= 15, "the manifest should retain the minimum operations card set");
-  assert.ok(manifestCounts.evidenceChecks >= 24, "the manifest should retain the minimum evidence gate set");
+  assert.ok(manifestCounts.statusCards >= 16, "the manifest should retain the railway recovery status card");
+  assert.ok(manifestCounts.evidenceChecks >= 25, "the manifest should retain the railway recovery evidence gate");
   assert.equal(await desktop.locator("#status-grid .status").count(), manifestCounts.statusCards,
     "every manifest status card should render");
   const statusTitles = await desktop.locator("#status-grid .status h3").allTextContents();
   assert.ok(statusTitles.some(title => title.trim().toLowerCase() === "ciai provider evidence verification"),
     "the current provider-evidence verification card should render");
+  assert.ok(statusTitles.some(title => title.trim().toLowerCase() === "railway physics session recovery"),
+    "the Physics-backed railway restart/replay card should render");
+  const evidenceLabels = await desktop.locator("#evidence-checks .check").allTextContents();
+  assert.ok(evidenceLabels.some(label => label.toLowerCase().includes("railway session seed")),
+    "the railway session seed and deterministic replay evidence gate should render");
   assert.equal(await desktop.locator("#work-flow .work-step").count(), 4, "the bounded work lifecycle should render");
   assert.equal(await desktop.locator("#evidence-checks .check").count(), manifestCounts.evidenceChecks,
     "every manifest evidence gate should render");

@@ -1,6 +1,6 @@
 # Railway simulation session boundary
 
-**Status:** development implementation; deterministic restart/replay is implemented in source and awaiting exact-head CI verification. No public railway service or browser transport is claimed.
+**Status:** CI-verified on development commit `372393ddb341ae90dc65f675e3e4ae4ecfc44406` by exact-head ServerApp CI #1575. Deterministic restart/replay contracts pass. No registered production host session, public railway service, or browser transport is claimed.
 
 ## Ownership
 
@@ -36,7 +36,7 @@ A journal and its session-start sidecar represent one railway session. The sidec
 6. Require complete command/observation pairs in order. Replay each command from the seed and compare the full regenerated observation envelope.
 7. Return a resumable session only after every pair matches. Exact retries then return the original observation without advancing twice.
 
-A process interruption after command append but before observation append leaves an unmatched command. Recovery deliberately fails closed; it does not silently drop or reapply that command. A torn, incomplete final JSONL line may be removed, but a complete malformed record is corruption and is rejected. A changed command under a previously used idempotency key, non-contiguous sequence, source/parameter mismatch, or replay divergence is also rejected.
+A process interruption after command append but before observation append leaves an unmatched command. Recovery deliberately fails closed; it does not silently drop or reapply that command. The journal and in-memory coordinator are still separate APIs: the contract harness composes them in the required order, but a production host-owned serialized operation must enforce append-before-acknowledgement, one Physics advance, and observation durability before exposing a resumable remote session. A torn, incomplete final JSONL line may be removed, but a complete malformed record is corruption and is rejected. A changed command under a previously used idempotency key, non-contiguous sequence, source/parameter mismatch, or replay divergence is also rejected.
 
 ## Physics maturity and limits
 
