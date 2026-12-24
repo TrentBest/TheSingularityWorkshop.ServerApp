@@ -33,10 +33,44 @@ internal static class RailwaySimulationContractChecks
             new string('a', 64), RailwayObservationAudience.Player);
         observation.Validate();
 
+        RequireInvalid(observation with { DistanceMetres = -0.01d },
+            "negative route distance must be rejected");
+        RequireInvalid(observation with { SpeedMetresPerSecond = -0.01d },
+            "speed magnitude must not be negative");
+        RequireInvalid(observation with { ObservationDigest = "not-a-digest" },
+            "malformed observation digests must be rejected");
+        RequireInvalid(observation with { ObservationDigest = null! },
+            "missing observation digests must be rejected");
+        RequireInvalid(observation with { ElectricalEnergyConsumedJoules = double.NaN },
+            "non-finite energy must be rejected");
+
+        Require(admission.TryAccept(new RailwayControllerIntent(
+                "session-1", 2, "cmd-nan", double.NaN, 0d, 1)).Status ==
+                RailwayCommandAdmissionStatus.Invalid,
+            "non-finite throttle must be rejected");
+        Require(admission.TryAccept(new RailwayControllerIntent(
+                "session-1", 2, "cmd-direction", 0d, 0d, 2)).Status ==
+                RailwayCommandAdmissionStatus.Invalid,
+            "unsupported direction values must be rejected");
+
         var invalid = new RailwayControllerIntent("session-1", 2, "cmd-2", 1.1d, 0d, 1);
         Require(admission.TryAccept(invalid).Status == RailwayCommandAdmissionStatus.Invalid,
             "out-of-range throttle must be rejected");
         return Task.CompletedTask;
+    }
+
+    private static void RequireInvalid(RailwayStepObservationEnvelope observation, string message)
+    {
+        try
+        {
+            observation.Validate();
+        }
+        catch (ArgumentException)
+        {
+            return;
+        }
+
+        throw new InvalidOperationException(message);
     }
 
     private static void Require(bool condition, string message)
