@@ -122,6 +122,17 @@ public sealed class RailwaySimulationSession
         get { lock (_gate) return _faulted; }
     }
 
+    /// <summary>Checks admission without mutating command or Physics state.</summary>
+    public RailwayCommandAdmissionResult Preview(RailwayControllerIntent? intent)
+    {
+        lock (_gate)
+        {
+            if (_faulted)
+                throw new InvalidOperationException("Railway session is faulted and cannot accept more commands.");
+            return _admission.Preview(intent);
+        }
+    }
+
     /// <summary>
     /// Applies one accepted controller intent and advances exactly one fixed
     /// Physics step. Audience is supplied by the trusted host, never by the intent.
