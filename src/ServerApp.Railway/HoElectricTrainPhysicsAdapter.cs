@@ -25,6 +25,23 @@ public sealed class HoElectricTrainPhysicsAdapter
         double supplyCurrentLimitAmperes,
         double gradeRadians,
         double deltaTimeSeconds,
+        RailwayObservationAudience audience) =>
+        AdvanceWithState(sessionId, scenario, acceptedCommandSequence, locomotive, consist, state,
+            intent, supplyVoltageVolts, supplyCurrentLimitAmperes, gradeRadians, deltaTimeSeconds, audience)
+            .Observation;
+
+    public RailwayPhysicsAdvanceResult AdvanceWithState(
+        string sessionId,
+        RailwayScenarioIdentity scenario,
+        long acceptedCommandSequence,
+        HoElectricTrainStepper.LocomotiveDefinition locomotive,
+        HoElectricTrainStepper.Consist consist,
+        HoElectricTrainStepper.TrainState state,
+        RailwayControllerIntent intent,
+        double supplyVoltageVolts,
+        double supplyCurrentLimitAmperes,
+        double gradeRadians,
+        double deltaTimeSeconds,
         RailwayObservationAudience audience)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sessionId);
@@ -80,6 +97,6 @@ public sealed class HoElectricTrainPhysicsAdapter
             digest,
             audience);
         envelope.Validate();
-        return envelope;
+        return new RailwayPhysicsAdvanceResult(envelope, observation.State);
     }
 }
