@@ -138,6 +138,14 @@ public sealed class RailwayCommandAdmission
 }
 
 /// <summary>Audience classification for trusted, read-only simulation observations.</summary>
+public enum RailwayPhysicsParameterMaturity
+{
+    Illustrative,
+    Derived,
+    Fitted,
+    Validated
+}
+
 public enum RailwayObservationAudience
 {
     Player,
@@ -159,6 +167,7 @@ public sealed record RailwayStepObservationEnvelope(
     double SpeedMetresPerSecond,
     double ElectricalEnergyConsumedJoules,
     string ParameterProvenance,
+    RailwayPhysicsParameterMaturity ParameterMaturity,
     string PhysicsSourceRevision,
     string ObservationDigest,
     RailwayObservationAudience Audience)
@@ -171,13 +180,17 @@ public sealed record RailwayStepObservationEnvelope(
         if (StepIndex < 0 || AcceptedCommandSequence < 0)
             throw new ArgumentOutOfRangeException(nameof(StepIndex));
         if (!double.IsFinite(SimulationTimeSeconds) || SimulationTimeSeconds < 0d ||
-            !double.IsFinite(DistanceMetres) || DistanceMetres < 0d ||
-            !double.IsFinite(SpeedMetresPerSecond) || SpeedMetresPerSecond < 0d ||
+            !double.IsFinite(DistanceMetres) ||
+            !double.IsFinite(SpeedMetresPerSecond) ||
             !double.IsFinite(ElectricalEnergyConsumedJoules) || ElectricalEnergyConsumedJoules < 0d)
             throw new ArgumentOutOfRangeException(nameof(SimulationTimeSeconds),
-                "Observation values must be finite; elapsed time, distance, speed magnitude, and energy must be non-negative.");
+                "Observation values must be finite; elapsed time and energy must be non-negative; route distance and signed velocity may be negative.");
         ArgumentException.ThrowIfNullOrWhiteSpace(ParameterProvenance);
+        if (!Enum.IsDefined(ParameterMaturity))
+            throw new ArgumentOutOfRangeException(nameof(ParameterMaturity));
         ArgumentException.ThrowIfNullOrWhiteSpace(PhysicsSourceRevision);
+        if (PhysicsSourceRevision.Length is not (40 or 64) || !PhysicsSourceRevision.All(Uri.IsHexDigit))
+            throw new ArgumentException("Physics source revision must be a full hexadecimal Git commit SHA.", nameof(PhysicsSourceRevision));
         if (string.IsNullOrWhiteSpace(ObservationDigest) ||
             ObservationDigest.Length != 64 || !ObservationDigest.All(Uri.IsHexDigit))
             throw new ArgumentException("Observation digest must be a 64-character hexadecimal SHA-256 value.",
