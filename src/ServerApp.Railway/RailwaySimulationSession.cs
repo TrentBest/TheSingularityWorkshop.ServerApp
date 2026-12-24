@@ -121,16 +121,19 @@ public sealed class RailwaySimulationSession
                 return new RailwaySessionCommandResult(RailwayCommandAdmissionStatus.ExactRetry, prior);
             }
 
+            var acceptedIntent = intent ??
+                throw new InvalidOperationException("Accepted command admission returned no intent.");
+
             try
             {
                 var result = _physics.AdvanceWithState(
                     SessionId,
                     _scenario,
-                    intent!.Sequence,
+                    acceptedIntent.Sequence,
                     _locomotive,
                     _consist,
                     _state,
-                    intent,
+                    acceptedIntent,
                     _supplyVoltageVolts,
                     _supplyCurrentLimitAmperes,
                     _gradeRadians,
@@ -139,11 +142,11 @@ public sealed class RailwaySimulationSession
 
                 if (result.State.StepIndex != checked(_state.StepIndex + 1) ||
                     result.State.ElapsedTimeSeconds <= _state.ElapsedTimeSeconds ||
-                    result.Observation.AcceptedCommandSequence != intent.Sequence)
+                    result.Observation.AcceptedCommandSequence != acceptedIntent.Sequence)
                     throw new InvalidOperationException("Physics output violated the session's monotonic step contract.");
 
                 _state = result.State;
-                _observationsByKey.Add(intent.IdempotencyKey, result.Observation);
+                _observationsByKey.Add(acceptedIntent.IdempotencyKey, result.Observation);
                 return new RailwaySessionCommandResult(RailwayCommandAdmissionStatus.Accepted, result.Observation);
             }
             catch
