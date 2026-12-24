@@ -109,15 +109,27 @@ public sealed record ResolvedOpenClawDestination(
 /// <summary>
 /// In-memory, immutable registry/resolver. It has no network, filesystem, or persistence behavior.
 /// Production registrations must be supplied by trusted host configuration.
+/// Artifact hashing and defensive copying are bounded by the configured maximum byte count.
 /// </summary>
 public sealed class OpenClawDestinationRegistry
 {
-    private readonly IReadOnlyDictionary<string, OpenClawDestinationRegistration> _registrations;
+    public const int DefaultMaximumArtifactBytes = 1_048_576;
+    public const int AbsoluteMaximumArtifactBytes = 16_777_216;
 
-    public OpenClawDestinationRegistry(IEnumerable<OpenClawDestinationRegistration> registrations)
+    private readonly IReadOnlyDictionary<string, OpenClawDestinationRegistration> _registrations;
+    private readonly int _maximumArtifactBytes;
+
+    public OpenClawDestinationRegistry(
+        IEnumerable<OpenClawDestinationRegistration> registrations,
+        int maximumArtifactBytes = DefaultMaximumArtifactBytes)
     {
         ArgumentNullException.ThrowIfNull(registrations);
+        if (maximumArtifactBytes is < 1 or > AbsoluteMaximumArtifactBytes)
+            throw new ArgumentOutOfRangeException(
+                nameof(maximumArtifactBytes),
+                $"The artifact byte limit must be between 1 and {AbsoluteMaximumArtifactBytes}.");
 
+        _maximumArtifactBytes = maximumArtifactBytes;
         var snapshot = new Dictionary<string, OpenClawDestinationRegistration>(StringComparer.Ordinal);
         foreach (var registration in registrations)
         {
@@ -140,6 +152,10 @@ public sealed class OpenClawDestinationRegistry
 
         if (!_registrations.TryGetValue(destinationId, out var registration))
             throw new KeyNotFoundException($"Destination '{destinationId}' is not registered.");
+
+        if (artifactBytes.Length > _maximumArtifactBytes)
+            throw new InvalidDataException(
+                $"Destination artifact exceeds the configured {_maximumArtifactBytes}-byte limit.");
 
         var expectedDigest = Convert.FromHexString(registration.Sha256);
         var actualDigest = SHA256.HashData(artifactBytes);
