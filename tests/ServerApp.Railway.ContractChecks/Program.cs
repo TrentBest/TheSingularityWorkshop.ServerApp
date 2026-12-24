@@ -205,10 +205,12 @@ try
             retry.Observation == accepted.Observation,
             "Host registry did not return the original observation for an exact retry.");
 
-        var journalLines = await File.ReadAllLinesAsync(registry.GetJournalPath(registryStart.SessionId));
-        Require(journalLines.Length == 2,
-            "Host registry did not persist exactly one command/observation pair for an exact retry.");
     }
+
+    var registryJournalPath = Path.Combine(registryDirectory,
+        Path.GetFileName(new RailwaySessionRegistry(registryDirectory).GetJournalPath(registryStart.SessionId)));
+    Require((await File.ReadAllLinesAsync(registryJournalPath)).Length == 2,
+        "Host registry did not persist exactly one command/observation pair for an exact retry.");
 
     await using (var restoredRegistry = new RailwaySessionRegistry(registryDirectory))
     {
@@ -229,10 +231,10 @@ try
         Require(second.Status == RailwayCommandAdmissionStatus.Accepted &&
             second.Observation?.StepIndex == 2,
             "Host registry did not continue the recovered Physics session.");
-        var journalLines = await File.ReadAllLinesAsync(restoredRegistry.GetJournalPath(registryStart.SessionId));
-        Require(journalLines.Length == 4,
-            "Host registry did not flush each accepted command and observation exactly once.");
     }
+
+    Require((await File.ReadAllLinesAsync(registryJournalPath)).Length == 4,
+        "Host registry did not flush each accepted command and observation exactly once.");
 }
 finally
 {
