@@ -35,21 +35,23 @@ public static class RailwaySessionRecovery
         {
             var commandRecord = records[index];
             var observationRecord = records[index + 1];
+            var intent = commandRecord.Intent;
+            var expectedObservation = observationRecord.Observation;
             if (commandRecord.Event != RailwaySessionJournalEvent.CommandAccepted ||
                 observationRecord.Event != RailwaySessionJournalEvent.ObservationProduced ||
-                commandRecord.Intent is null || observationRecord.Observation is null)
+                intent is null || expectedObservation is null)
                 throw new InvalidDataException("Railway journal command/observation records are not paired in order.");
 
             if (commandRecord.SessionId != sessionId || observationRecord.SessionId != sessionId ||
                 commandRecord.Scenario != start.Scenario || observationRecord.Scenario != start.Scenario ||
-                observationRecord.Observation.AcceptedCommandSequence != commandRecord.Intent.Sequence)
+                expectedObservation.AcceptedCommandSequence != intent.Sequence)
                 throw new InvalidDataException("Railway journal record identity does not match its session-start seed.");
 
-            var replayed = session.TryAdvance(commandRecord.Intent, observationRecord.Observation.Audience);
+            var replayed = session.TryAdvance(intent, expectedObservation.Audience);
             if (replayed.Status != RailwayCommandAdmissionStatus.Accepted ||
-                replayed.Observation != observationRecord.Observation)
+                replayed.Observation != expectedObservation)
                 throw new InvalidDataException(
-                    $"Railway replay diverged at command sequence {commandRecord.Intent.Sequence}.");
+                    $"Railway replay diverged at command sequence {intent.Sequence}.");
         }
 
         return session;
