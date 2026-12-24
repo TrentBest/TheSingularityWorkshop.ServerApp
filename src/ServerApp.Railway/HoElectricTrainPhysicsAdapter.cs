@@ -42,7 +42,8 @@ public sealed class HoElectricTrainPhysicsAdapter
         double supplyCurrentLimitAmperes,
         double gradeRadians,
         double deltaTimeSeconds,
-        RailwayObservationAudience audience)
+        RailwayObservationAudience audience,
+        double gravitationalAccelerationMetresPerSecondSquared = RailwaySessionStart.DefaultGravity)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sessionId);
         ArgumentNullException.ThrowIfNull(scenario);
@@ -70,7 +71,8 @@ public sealed class HoElectricTrainPhysicsAdapter
             supplyVoltageVolts,
             supplyCurrentLimitAmperes,
             gradeRadians,
-            deltaTimeSeconds);
+            deltaTimeSeconds,
+            gravitationalAccelerationMetresPerSecondSquared);
 
         var evidence = new
         {

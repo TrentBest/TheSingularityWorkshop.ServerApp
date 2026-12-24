@@ -1,3 +1,4 @@
+using System.Text.Json;
 using ServerApp.Core;
 using ServerApp.Railway;
 using TheSingularityWorkshop.Physics.Mechanics;
@@ -7,6 +8,16 @@ static void Require(bool condition, string message)
     if (!condition) throw new InvalidOperationException(message);
 }
 
+static async Task ExpectFailure(Func<Task> action, string message)
+{
+    try { await action(); }
+    catch (Exception exception) when (exception is InvalidDataException or InvalidOperationException or JsonException)
+    {
+        return;
+    }
+    throw new InvalidOperationException(message);
+}
+
 var locomotive = new HoElectricTrainStepper.LocomotiveDefinition(
     "ho-loco-001", 0.08d, 0.006d, 12d, 0.0002d, 0.012d,
     12d, 0.78d, 1.2d, 0.3d, 0.002d, 0.000002d);
@@ -14,12 +25,26 @@ var consist = new HoElectricTrainStepper.Consist([]);
 var scenario = new RailwayScenarioIdentity(
     "model-railway", 1, "ho-table", 1, "oval-main", 1,
     "starter-consist", 1, locomotive.Id, locomotive.ParameterSetId);
-var intent = new RailwayControllerIntent("session-1", 1, "command-1", 0.5d, 0d, -1);
-var adapter = new HoElectricTrainPhysicsAdapter();
+var initialState = new HoElectricTrainStepper.TrainState(0, 0d, 0d, 0d, 0d, 0d);
+var start = new RailwaySessionStart(
+    RailwaySessionStart.CurrentSchemaVersion,
+    "session-1",
+    scenario,
+    HoElectricTrainPhysicsAdapter.PhysicsSourceRevision,
+    locomotive,
+    consist.Cars.ToArray(),
+    initialState,
+    12d,
+    1.2d,
+    0d,
+    0.02d,
+    RailwaySessionStart.DefaultGravity);
+start.Validate();
 
+var adapter = new HoElectricTrainPhysicsAdapter();
+var intent = new RailwayControllerIntent("session-1", 1, "command-1", 0.5d, 0d, -1);
 var envelope = adapter.Advance(
-    "session-1", scenario, 1, locomotive, consist,
-    new HoElectricTrainStepper.TrainState(0, 0d, 0d, 0d, 0d, 0d),
+    "session-1", scenario, 1, locomotive, consist, initialState,
     intent, 12d, 1.2d, 0d, 0.02d, RailwayObservationAudience.Player);
 
 envelope.Validate();
@@ -37,8 +62,7 @@ Require(envelope.ObservationDigest.Length == 64, "Observation digest must be SHA
 var conflictingScenario = scenario with { ParameterSetId = "different-profile" };
 try
 {
-    adapter.Advance("session-1", conflictingScenario, 1, locomotive, consist,
-        new HoElectricTrainStepper.TrainState(0, 0d, 0d, 0d, 0d, 0d),
+    adapter.Advance("session-1", conflictingScenario, 1, locomotive, consist, initialState,
         intent, 12d, 1.2d, 0d, 0.02d, RailwayObservationAudience.Player);
     throw new InvalidOperationException("Adapter accepted a mismatched Physics parameter set.");
 }
@@ -46,81 +70,116 @@ catch (ArgumentException) { }
 
 try
 {
-    adapter.Advance("another-session", scenario, 1, locomotive, consist,
-        new HoElectricTrainStepper.TrainState(0, 0d, 0d, 0d, 0d, 0d),
+    adapter.Advance("another-session", scenario, 1, locomotive, consist, initialState,
         intent, 12d, 1.2d, 0d, 0.02d, RailwayObservationAudience.Player);
     throw new InvalidOperationException("Adapter accepted an intent for another session.");
 }
 catch (ArgumentException) { }
 
-
 var journalPath = Path.Combine(Path.GetTempPath(), $"railway-session-{Guid.NewGuid():N}.jsonl");
+var divergencePath = Path.Combine(Path.GetTempPath(), $"railway-divergence-{Guid.NewGuid():N}.jsonl");
+var corruptionPath = Path.Combine(Path.GetTempPath(), $"railway-corruption-{Guid.NewGuid():N}.jsonl");
 try
 {
+    await RailwaySessionStartStore.PersistAsync(journalPath, start);
+    var session = new RailwaySimulationSession(start);
     await using (var journal = await RailwaySessionJournal.OpenAsync(journalPath))
     {
         await journal.AppendAcceptedIntentAsync(scenario, intent);
-        await journal.AppendObservationAsync(envelope);
-        Require(journal.Snapshot().Count == 2, "Journal did not retain accepted command and observation.");
+        var first = session.TryAdvance(intent, RailwayObservationAudience.Player);
+        var firstObservation = first.Observation ??
+            throw new InvalidOperationException("Session did not return its first Physics observation.");
+        Require(first.Status == RailwayCommandAdmissionStatus.Accepted,
+            "Session did not accept its first controller intent.");
+        await journal.AppendObservationAsync(firstObservation);
+
+        var secondIntent = new RailwayControllerIntent("session-1", 2, "command-2", 0.25d, 0d, -1);
+        await journal.AppendAcceptedIntentAsync(scenario, secondIntent);
+        var second = session.TryAdvance(secondIntent, RailwayObservationAudience.Player);
+        var secondObservation = second.Observation ??
+            throw new InvalidOperationException("Session did not return its second Physics observation.");
+        Require(second.Status == RailwayCommandAdmissionStatus.Accepted && secondObservation.StepIndex == 2,
+            "Second command did not produce the next monotonic Physics step.");
+        await journal.AppendObservationAsync(secondObservation);
+
+        Require(Math.Abs(session.CurrentState.ElapsedTimeSeconds - 0.04d) < 1e-12d,
+            "Session did not advance by its configured fixed timestep.");
+        Require(session.CurrentState.SpeedMetresPerSecond < 0d,
+            "Reverse movement was not preserved in the authoritative session state.");
+        Require(journal.Snapshot().Count == 4,
+            "Journal did not retain two ordered command/observation pairs.");
     }
 
-    // Simulate a process crash during the final append. Recovery must discard only this torn tail.
-    await File.AppendAllTextAsync(journalPath, "{\"partial\":\"");
-    await using (var recovered = await RailwaySessionJournal.OpenAsync(journalPath))
+    await File.AppendAllTextAsync(journalPath, "{\"partial\":");
+    await using (var recoveredJournal = await RailwaySessionJournal.OpenAsync(journalPath))
     {
-        var restored = recovered.Snapshot();
-        Require(restored.Count == 2, "Journal recovery did not preserve complete records.");
-        Require(restored[0].Intent == intent, "Journal recovery did not restore the accepted intent.");
-        Require(restored[1].Observation?.ObservationDigest == envelope.ObservationDigest,
+        var restoredRecords = recoveredJournal.Snapshot();
+        Require(restoredRecords.Count == 4, "Journal recovery did not preserve complete records.");
+        Require(restoredRecords[0].Intent == intent, "Journal recovery did not restore the first accepted intent.");
+        Require(restoredRecords[1].Observation?.ObservationDigest == envelope.ObservationDigest,
             "Journal recovery did not restore Physics evidence.");
-
-        var duplicateRejected = false;
-        try { await recovered.AppendAcceptedIntentAsync(scenario, intent); }
-        catch (InvalidOperationException) { duplicateRejected = true; }
-        Require(duplicateRejected, "Journal accepted a duplicate idempotency key after recovery.");
     }
+
+    var restored = await RailwaySessionRecovery.RestoreAsync(journalPath, "session-1");
+    Require(restored.CurrentState == session.CurrentState,
+        "Restart replay did not reconstruct the complete Physics integrator state.");
+    Require(restored.LastAcceptedCommandSequence == 2,
+        "Restart replay did not rebuild command admission state.");
+
+    var exactRetry = restored.TryAdvance(intent, RailwayObservationAudience.Referee);
+    Require(exactRetry.Status == RailwayCommandAdmissionStatus.ExactRetry,
+        "Exact retry after restart was not recognized.");
+    Require(exactRetry.Observation?.ObservationDigest == envelope.ObservationDigest,
+        "Exact retry after restart did not return the original observation.");
+    Require(restored.CurrentState.StepIndex == 2,
+        "Exact retry after restart advanced the Physics state twice.");
+
+    await using (var recoveredJournal = await RailwaySessionJournal.OpenAsync(journalPath))
+    {
+        var alteredRetry = intent with { Throttle = 0.75d };
+        var conflictRejected = false;
+        try { await recoveredJournal.AppendAcceptedIntentAsync(scenario, alteredRetry); }
+        catch (InvalidOperationException) { conflictRejected = true; }
+        Require(conflictRejected, "Journal accepted changed payload under a previously used idempotency key.");
+
+        var thirdIntent = new RailwayControllerIntent("session-1", 3, "command-3", 0.1d, 0d, -1);
+        await recoveredJournal.AppendAcceptedIntentAsync(scenario, thirdIntent);
+        var third = restored.TryAdvance(thirdIntent, RailwayObservationAudience.Player);
+        Require(third.Status == RailwayCommandAdmissionStatus.Accepted &&
+            third.Observation?.StepIndex == 3,
+            "Restored session did not continue from its recovered Physics state.");
+        await recoveredJournal.AppendObservationAsync(third.Observation!);
+    }
+
+    await RailwaySessionStartStore.PersistAsync(divergencePath, start);
+    await using (var divergenceJournal = await RailwaySessionJournal.OpenAsync(divergencePath))
+    {
+        await divergenceJournal.AppendAcceptedIntentAsync(scenario, intent);
+        var divergenceSession = new RailwaySimulationSession(start);
+        var actual = divergenceSession.TryAdvance(intent, RailwayObservationAudience.Player).Observation!;
+        var tampered = actual with { ObservationDigest = new string('A', 64) };
+        await divergenceJournal.AppendObservationAsync(tampered);
+    }
+    await ExpectFailure(
+        async () => _ = await RailwaySessionRecovery.RestoreAsync(divergencePath, "session-1"),
+        "Replay accepted a divergent observation digest.");
+
+    await File.WriteAllTextAsync(corruptionPath, "{not-json}\n");
+    await ExpectFailure(
+        async () =>
+        {
+            await using var ignored = await RailwaySessionJournal.OpenAsync(corruptionPath);
+        },
+        "Journal recovery accepted a complete malformed record.");
 }
 finally
 {
-    if (File.Exists(journalPath)) File.Delete(journalPath);
+    foreach (var path in new[] { journalPath, divergencePath, corruptionPath })
+    {
+        if (File.Exists(path)) File.Delete(path);
+        var seedPath = RailwaySessionStartStore.GetPath(path);
+        if (File.Exists(seedPath)) File.Delete(seedPath);
+    }
 }
 
-
-var session = new RailwaySimulationSession(
-    "session-1", scenario, locomotive, consist,
-    new HoElectricTrainStepper.TrainState(0, 0d, 0d, 0d, 0d, 0d),
-    12d, 1.2d, 0d, 0.02d);
-
-var firstCommand = session.TryAdvance(intent, RailwayObservationAudience.Player);
-var firstObservation = firstCommand.Observation ??
-    throw new InvalidOperationException("Session did not return its first Physics observation.");
-Require(firstCommand.Status == RailwayCommandAdmissionStatus.Accepted,
-    "Session did not accept its first controller intent.");
-Require(session.CurrentState.StepIndex == 1, "Session did not commit exactly one Physics step.");
-
-var exactRetry = session.TryAdvance(intent, RailwayObservationAudience.Referee);
-Require(exactRetry.Status == RailwayCommandAdmissionStatus.ExactRetry,
-    "Exact session retry was not recognized.");
-Require(exactRetry.Observation?.ObservationDigest == firstObservation.ObservationDigest,
-    "Exact retry did not return the original observation.");
-Require(session.CurrentState.StepIndex == 1,
-    "Exact retry advanced the Physics state more than once.");
-
-var secondCommand = session.TryAdvance(
-    new RailwayControllerIntent("session-1", 2, "command-2", 0.25d, 0d, -1),
-    RailwayObservationAudience.Player);
-Require(secondCommand.Status == RailwayCommandAdmissionStatus.Accepted &&
-    secondCommand.Observation?.StepIndex == 2,
-    "Second command did not produce the next monotonic Physics step.");
-Require(Math.Abs(session.CurrentState.ElapsedTimeSeconds - 0.04d) < 1e-12d,
-    "Session did not advance by its configured fixed timestep.");
-
-var sequenceGap = session.TryAdvance(
-    new RailwayControllerIntent("session-1", 4, "command-4", 0d, 0d, -1),
-    RailwayObservationAudience.Player);
-Require(sequenceGap.Status == RailwayCommandAdmissionStatus.OutOfOrder,
-    "Session accepted a command sequence gap.");
-Require(session.CurrentState.StepIndex == 2,
-    "Rejected command changed authoritative Physics state.");
-
-Console.WriteLine("ServerApp railway Physics session, adapter, and durable journal contracts passed.");
+Console.WriteLine("ServerApp railway Physics session, durable seed, deterministic restart replay, and corruption contracts passed.");

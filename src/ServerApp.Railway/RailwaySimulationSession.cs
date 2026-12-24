@@ -13,8 +13,8 @@ public sealed record RailwayPhysicsAdvanceResult(
 /// <summary>
 /// One process-local railway simulation session. It owns the train state, admits
 /// controller intent in sequence, advances only through the pinned Physics solver,
-/// and makes exact retries observationally idempotent. Durable recovery and
-/// network transport remain host responsibilities outside this class.
+/// and makes exact retries observationally idempotent. Durable recovery is provided
+/// by RailwaySessionRecovery; network transport remains a separate host boundary.
 /// </summary>
 public sealed class RailwaySimulationSession
 {
@@ -28,10 +28,33 @@ public sealed class RailwaySimulationSession
     private readonly double _supplyCurrentLimitAmperes;
     private readonly double _gradeRadians;
     private readonly double _fixedTimeStepSeconds;
+    private readonly double _gravitationalAccelerationMetresPerSecondSquared;
     private readonly Dictionary<string, RailwayStepObservationEnvelope> _observationsByKey =
         new(StringComparer.Ordinal);
     private HoElectricTrainStepper.TrainState _state;
     private bool _faulted;
+
+    public RailwaySimulationSession(
+        RailwaySessionStart start,
+        HoElectricTrainPhysicsAdapter? physics = null)
+        : this(
+            start.SessionId,
+            start.Scenario,
+            start.Locomotive,
+            start.CreateConsist(),
+            start.InitialState,
+            start.SupplyVoltageVolts,
+            start.SupplyCurrentLimitAmperes,
+            start.GradeRadians,
+            start.FixedTimeStepSeconds,
+            start.GravitationalAccelerationMetresPerSecondSquared,
+            physics)
+    {
+        start.Validate();
+        if (!string.Equals(start.PhysicsSourceRevision, HoElectricTrainPhysicsAdapter.PhysicsSourceRevision,
+                StringComparison.Ordinal))
+            throw new ArgumentException("Session seed Physics revision does not match the adapter pin.", nameof(start));
+    }
 
     public RailwaySimulationSession(
         string sessionId,
@@ -43,6 +66,7 @@ public sealed class RailwaySimulationSession
         double supplyCurrentLimitAmperes,
         double gradeRadians,
         double fixedTimeStepSeconds,
+        double gravitationalAccelerationMetresPerSecondSquared = RailwaySessionStart.DefaultGravity,
         HoElectricTrainPhysicsAdapter? physics = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sessionId);
@@ -65,6 +89,9 @@ public sealed class RailwaySimulationSession
         if (!double.IsFinite(fixedTimeStepSeconds) ||
             fixedTimeStepSeconds <= 0d || fixedTimeStepSeconds > 0.25d)
             throw new ArgumentOutOfRangeException(nameof(fixedTimeStepSeconds));
+        if (!double.IsFinite(gravitationalAccelerationMetresPerSecondSquared) ||
+            gravitationalAccelerationMetresPerSecondSquared <= 0d)
+            throw new ArgumentOutOfRangeException(nameof(gravitationalAccelerationMetresPerSecondSquared));
 
         SessionId = sessionId;
         _admission = new RailwayCommandAdmission(sessionId);
@@ -76,10 +103,12 @@ public sealed class RailwaySimulationSession
         _supplyCurrentLimitAmperes = supplyCurrentLimitAmperes;
         _gradeRadians = gradeRadians;
         _fixedTimeStepSeconds = fixedTimeStepSeconds;
+        _gravitationalAccelerationMetresPerSecondSquared = gravitationalAccelerationMetresPerSecondSquared;
         _physics = physics ?? new HoElectricTrainPhysicsAdapter();
     }
 
     public string SessionId { get; }
+    public RailwayScenarioIdentity Scenario => _scenario;
 
     public HoElectricTrainStepper.TrainState CurrentState
     {
@@ -138,7 +167,8 @@ public sealed class RailwaySimulationSession
                     _supplyCurrentLimitAmperes,
                     _gradeRadians,
                     _fixedTimeStepSeconds,
-                    audience);
+                    audience,
+                    _gravitationalAccelerationMetresPerSecondSquared);
 
                 if (result.State.StepIndex != checked(_state.StepIndex + 1) ||
                     result.State.ElapsedTimeSeconds <= _state.ElapsedTimeSeconds ||
@@ -151,8 +181,6 @@ public sealed class RailwaySimulationSession
             }
             catch
             {
-                // Admission is already recorded. Fail closed rather than risk
-                // advancing from an ambiguous partially committed state.
                 _faulted = true;
                 throw;
             }
