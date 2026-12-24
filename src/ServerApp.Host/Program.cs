@@ -17,7 +17,7 @@ builder.WebHost.UseUrls(hostOptions.ListenUrl);
 
 builder.Services.AddServerAppOidcAuthentication(builder.Configuration);
 builder.Services.AddSingleton(hostOptions);
-builder.Services.AddSingleton(new RailwaySessionRegistry(hostOptions.RailwaySessionDirectory));
+builder.Services.AddSingleton(_ => new RailwaySessionRegistry(hostOptions.RailwaySessionDirectory));
 builder.Services.AddSingleton(new JsonlCiAiRequestTaskMappingJournal(hostOptions.RequestTaskMappingJournalPath));
 builder.Services.AddSingleton(new JsonlCiAiArtifactNoticeReceiptLedger(hostOptions.NoticeReceiptLedgerPath));
 builder.Services.AddSingleton(new ServerAppCiAiNoticeReceiverOptions(
