@@ -7,6 +7,7 @@
 - [ServerApp Domain Charter](docs/SERVERAPP_DOMAIN_CHARTER.md) — domain ownership, cross-repository boundaries, maturity vocabulary, and current capability/evidence matrix.
 - [ServerApp Experience Brief](docs/SERVERAPP_EXPERIENCE_BRIEF.md) — draft StoryBuilder Pages narrative and evidence brief; owner review pending.
 - [README](README.md) — project orientation and current maturity.
+- [Railway Simulation Session](docs/RAILWAY_SIMULATION_SESSION.md) — pinned Physics adapter, fixed-step session contract, durable command/observation journal, and current replay/transport gaps.
 - [Architecture](docs/ARCHITECTURE.md) — system boundaries, server-role taxonomy, manifest-driven provisioning, and proof sequence.
 - [Deterministic Simulation Message Fabric](docs/SIMULATION_MESSAGE_FABRIC.md) — in-process message ordering, expiry, duplicate handling, failure isolation, evidence, and limits.
 - [Repository LLM Lifecycle Journal](docs/REPOSITORY_LLM_LIFECYCLE_JOURNAL.md) — durable expected-response identity, interprocess locking, exact admission, replay, and limits.
