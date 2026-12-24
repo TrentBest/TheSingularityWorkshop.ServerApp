@@ -1,6 +1,6 @@
 # Railway simulation session boundary
 
-**Status:** The versioned seed and deterministic restart/replay are CI-verified on development commit `372393ddb341ae90dc65f675e3e4ae4ecfc44406`. The serialized host registry and host DI registration are now implemented on `development`; exact-head CI is pending. No public railway service, authenticated command endpoint, or browser transport is claimed.
+**Status:** The versioned seed, deterministic restart/replay, serialized host registry, and host DI registration passed exact-head ServerApp CI [#1592](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/51684228394) on development commit `54e645ea40acb7a779c3ad7c15520b0b3c820f36`. No public railway service, authenticated command endpoint, or browser transport is claimed.
 
 ## Ownership
 
