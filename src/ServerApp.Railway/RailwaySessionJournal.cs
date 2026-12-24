@@ -101,7 +101,6 @@ public sealed class RailwaySessionJournal : IAsyncDisposable
         finally
         {
             _gate.Release();
-            _gate.Dispose();
         }
     }
 
