@@ -76,6 +76,12 @@ jobs:
           ref: 0682429918406a67e577e647b4eaed39c41a8042
           path: _deps/CiAi
           submodules: recursive
+      - name: Checkout Physics source for railway adapter (pinned)
+        uses: actions/checkout@v4
+        with:
+          repository: TrentBest/TheSingularityWorkshop.Physics
+          ref: 08e038d39de93a66b4dee4d9ac15cab4755383f7
+          path: _deps/TheSingularityWorkshop.Physics
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
@@ -116,6 +122,9 @@ jobs:
       - name: Build CiAi host integration
         run: |
           dotnet build src/ServerApp.CiAi/ServerApp.CiAi.csproj --configuration Release
+      - name: Build Physics-backed railway adapter
+        run: |
+          dotnet build src/ServerApp.Railway/ServerApp.Railway.csproj --configuration Release
       - name: Build ServerApp loopback host
         run: |
           dotnet build src/ServerApp.Host/ServerApp.Host.csproj --configuration Release
