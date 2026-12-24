@@ -190,10 +190,12 @@ var registryIntent = intent with
     Sequence = 1,
     IdempotencyKey = "registry-command-1"
 };
+var registryJournalPath = string.Empty;
 try
 {
     await using (var registry = new RailwaySessionRegistry(registryDirectory))
     {
+        registryJournalPath = registry.GetJournalPath(registryStart.SessionId);
         await registry.CreateAsync(registryStart);
         var accepted = await registry.TryAdvanceAsync(registryIntent, RailwayObservationAudience.Player);
         Require(accepted.Status == RailwayCommandAdmissionStatus.Accepted &&
@@ -207,8 +209,6 @@ try
 
     }
 
-    var registryJournalPath = Path.Combine(registryDirectory,
-        Path.GetFileName(new RailwaySessionRegistry(registryDirectory).GetJournalPath(registryStart.SessionId)));
     Require((await File.ReadAllLinesAsync(registryJournalPath)).Length == 2,
         "Host registry did not persist exactly one command/observation pair for an exact retry.");
 
