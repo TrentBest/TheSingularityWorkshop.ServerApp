@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using ServerApp.Authentication;
 using ServerApp.CiAi;
 using ServerApp.Host;
+using ServerApp.Railway;
 using TheSingularityWorkshop.Execution;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -16,6 +17,7 @@ builder.WebHost.UseUrls(hostOptions.ListenUrl);
 
 builder.Services.AddServerAppOidcAuthentication(builder.Configuration);
 builder.Services.AddSingleton(hostOptions);
+builder.Services.AddSingleton(new RailwaySessionRegistry(hostOptions.RailwaySessionDirectory));
 builder.Services.AddSingleton(new JsonlCiAiRequestTaskMappingJournal(hostOptions.RequestTaskMappingJournalPath));
 builder.Services.AddSingleton(new JsonlCiAiArtifactNoticeReceiptLedger(hostOptions.NoticeReceiptLedgerPath));
 builder.Services.AddSingleton(new ServerAppCiAiNoticeReceiverOptions(
