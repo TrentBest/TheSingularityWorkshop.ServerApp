@@ -29,14 +29,15 @@ internal static class RailwaySimulationContractChecks
 
         var observation = new RailwayStepObservationEnvelope(
             "session-1", scenario, 1, 1d, 1, 0.25d, 0.5d, 3d,
-            "Illustrative reduced-order parameters", "physics-development-sha",
-            new string('a', 64), RailwayObservationAudience.Player);
+            "Illustrative reduced-order parameters", RailwayPhysicsParameterMaturity.Illustrative,
+            new string('b', 40), new string('a', 64), RailwayObservationAudience.Player);
         observation.Validate();
 
-        RequireInvalid(observation with { DistanceMetres = -0.01d },
-            "negative route distance must be rejected");
-        RequireInvalid(observation with { SpeedMetresPerSecond = -0.01d },
-            "speed magnitude must not be negative");
+        (observation with { DistanceMetres = -0.01d, SpeedMetresPerSecond = -0.5d }).Validate();
+        RequireInvalid(observation with { ParameterMaturity = (RailwayPhysicsParameterMaturity)99 },
+            "unknown Physics parameter maturity must be rejected");
+        RequireInvalid(observation with { PhysicsSourceRevision = "physics-development-sha" },
+            "Physics source identity must be a full Git commit SHA");
         RequireInvalid(observation with { ObservationDigest = "not-a-digest" },
             "malformed observation digests must be rejected");
         RequireInvalid(observation with { ObservationDigest = null! },
