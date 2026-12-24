@@ -85,4 +85,40 @@ finally
     if (File.Exists(journalPath)) File.Delete(journalPath);
 }
 
-Console.WriteLine("ServerApp railway Physics adapter and durable journal contracts passed.");
+
+var session = new RailwaySimulationSession(
+    "session-1", scenario, locomotive, consist,
+    new HoElectricTrainStepper.TrainState(0, 0d, 0d, 0d, 0d, 0d),
+    12d, 1.2d, 0d, 0.02d);
+
+var firstCommand = session.TryAdvance(intent, RailwayObservationAudience.Player);
+Require(firstCommand.Status == RailwayCommandAdmissionStatus.Accepted && firstCommand.Observation is not null,
+    "Session did not accept its first controller intent.");
+Require(session.CurrentState.StepIndex == 1, "Session did not commit exactly one Physics step.");
+
+var exactRetry = session.TryAdvance(intent, RailwayObservationAudience.Referee);
+Require(exactRetry.Status == RailwayCommandAdmissionStatus.ExactRetry,
+    "Exact session retry was not recognized.");
+Require(exactRetry.Observation?.ObservationDigest == firstCommand.Observation.ObservationDigest,
+    "Exact retry did not return the original observation.");
+Require(session.CurrentState.StepIndex == 1,
+    "Exact retry advanced the Physics state more than once.");
+
+var secondCommand = session.TryAdvance(
+    new RailwayControllerIntent("session-1", 2, "command-2", 0.25d, 0d, -1),
+    RailwayObservationAudience.Player);
+Require(secondCommand.Status == RailwayCommandAdmissionStatus.Accepted &&
+    secondCommand.Observation?.StepIndex == 2,
+    "Second command did not produce the next monotonic Physics step.");
+Require(Math.Abs(session.CurrentState.ElapsedTimeSeconds - 0.04d) < 1e-12d,
+    "Session did not advance by its configured fixed timestep.");
+
+var sequenceGap = session.TryAdvance(
+    new RailwayControllerIntent("session-1", 4, "command-4", 0d, 0d, -1),
+    RailwayObservationAudience.Player);
+Require(sequenceGap.Status == RailwayCommandAdmissionStatus.OutOfOrder,
+    "Session accepted a command sequence gap.");
+Require(session.CurrentState.StepIndex == 2,
+    "Rejected command changed authoritative Physics state.");
+
+Console.WriteLine("ServerApp railway Physics session, adapter, and durable journal contracts passed.");
