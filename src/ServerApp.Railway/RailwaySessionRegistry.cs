@@ -153,11 +153,11 @@ public sealed class RailwaySessionRegistry : IAsyncDisposable
         for (var attempt = 0; attempt < 5; attempt++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var session = await RailwaySessionRecovery.RestoreAsync(
-                journalPath, sessionId, cancellationToken: cancellationToken).ConfigureAwait(false);
             RailwaySessionJournal? journal = null;
             try
             {
+                var session = await RailwaySessionRecovery.RestoreAsync(
+                    journalPath, sessionId, cancellationToken: cancellationToken).ConfigureAwait(false);
                 journal = await RailwaySessionJournal.OpenAsync(journalPath, cancellationToken)
                     .ConfigureAwait(false);
                 var records = journal.Snapshot();
