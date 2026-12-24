@@ -46,6 +46,8 @@ Destination registrations are host-owned configuration, not request data and not
 - schema identifier and version;
 - owner-approved maturity/status.
 
+The current in-memory resolver validates registration identity and path shape, rejects duplicate IDs, requires explicit approval for Preview/Production maturity, compares artifact SHA-256 using a fixed-time digest comparison, and returns a defensive copy. Hashing and copying are bounded: the default maximum artifact size is 1 MiB, a host may select a smaller or larger bound, and the hard ceiling is 16 MiB. Oversized input is rejected before hashing or copying. This is a local resolver primitive, not artifact retrieval, schema validation, persistence, revocation, or an endpoint.
+
 The resolver returns only an exact registered tuple. Unknown IDs, malformed tuples, stale/revoked registrations, or digest mismatch fail closed. Callers cannot supply a replacement URL, revision, path, digest, or schema.
 
 No SURPS registration should be added until SURPS confirms its canonical machine-readable discovery projection. The current shop brief, generated game-store catalogue, experience-books schema, and Economy integration document are distinct inputs and must not be relabeled as one another. A deterministic fixture may be used in contract tests only; it is not a production destination.
