@@ -125,6 +125,9 @@ jobs:
       - name: Build Physics-backed railway adapter
         run: |
           dotnet build src/ServerApp.Railway/ServerApp.Railway.csproj --configuration Release
+      - name: Run railway Physics adapter contract checks
+        run: |
+          dotnet run --project tests/ServerApp.Railway.ContractChecks/ServerApp.Railway.ContractChecks.csproj --configuration Release
       - name: Build ServerApp loopback host
         run: |
           dotnet build src/ServerApp.Host/ServerApp.Host.csproj --configuration Release
