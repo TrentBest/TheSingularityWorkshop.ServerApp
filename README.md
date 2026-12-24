@@ -24,6 +24,10 @@ This document follows the Workshop's [Documentation Standard](https://github.com
 
 GitHub Pages currently serves a static client; it does not run ServerApp. The Operations Control Room uses `site/operations/experience.manifest.json` for its opening sequence, topology, fourteen status cards, twenty-two evidence gates, work lifecycle, authority panel, and navigation. It presents the durable execution-observation journal as a CI-verified, opt-in host capability and the Profiles identity-binding store as durable mapping persistence—not as live feeds or authentication. The Pages workflow validates the manifest and stamps exact build provenance. The executable host is loopback-only and is not running as a public service; no remotely reachable operations API or live fleet telemetry is claimed. See [host configuration](docs/SERVERAPP_HOST_CONFIGURATION.md), [the experience brief](docs/SERVERAPP_EXPERIENCE_BRIEF.md) and [domain charter](docs/SERVERAPP_DOMAIN_CHARTER.md).
 
+## HO model railway session boundary
+
+ServerApp now has a source-pinned Physics adapter and a process-local authoritative session coordinator for the HO electric train stepper. The coordinator accepts bounded throttle/brake/direction intent, advances one fixed Physics step, preserves signed reverse motion, and makes exact retries idempotent. A separate write-through JSONL journal records accepted commands and observation envelopes, but crash replay and coordinator-to-journal integration are still open. The model profile remains illustrative, the browser player is not yet connected to this host session, and no public transport is exposed. See [Railway Simulation Session](docs/RAILWAY_SIMULATION_SESSION.md) for the ownership map, implemented contracts, limitations, and next proof gates.
+
 ## 🟦 01 — What is ServerApp?
 
 ServerApp is intended to make server capabilities declarative and repeatable. A validated manifest describes a server role, dependencies, configuration, and resource requirements. ServerApp should resolve trusted artifacts, select capacity, activate the role, and report readiness.
