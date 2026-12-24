@@ -1,6 +1,6 @@
 # Railway simulation session boundary
 
-**Status:** CI-verified on development commit `372393ddb341ae90dc65f675e3e4ae4ecfc44406` by exact-head ServerApp CI #1575. Deterministic restart/replay contracts pass. No registered production host session, public railway service, or browser transport is claimed.
+**Status:** The versioned seed and deterministic restart/replay are CI-verified on development commit `372393ddb341ae90dc65f675e3e4ae4ecfc44406`. The serialized host registry and host DI registration are now implemented on `development`; exact-head CI is pending. No public railway service, authenticated command endpoint, or browser transport is claimed.
 
 ## Ownership
 
@@ -23,6 +23,8 @@ The development source includes:
 - RailwaySessionJournal, a single-writer write-through JSONL journal for accepted commands and observations. It repairs only an incomplete final line and rejects complete malformed records, duplicate command keys, changed scenario identity, and non-monotonic observation steps.
 - RailwaySessionStart, a versioned host-owned seed containing the exact scenario, Physics source SHA, locomotive definition and parameter maturity/provenance, consist, initial complete TrainState, supply voltage/current limits, grade, fixed timestep, and gravitational constant. RailwaySessionStartStore persists it beside the JSONL journal and refuses silent replacement.
 - RailwaySessionRecovery, which rebuilds admission and the complete integrator state by replaying each ordered intent through the same pinned Physics source. It compares every regenerated observation envelope—including the digest and audience—to the journal and fails closed on missing pairs, source mismatch, identity mismatch, or divergence.
+- RailwaySessionRegistry, which owns per-session serialization, keeps the single-writer journal open, flushes each accepted intent before one Physics advance, and flushes the resulting observation before acknowledging the command. It recognizes exact retries without appending duplicate records, restores sessions from the pinned seed and journal, and retries recovery if another process commits between replay and exclusive writer acquisition.
+- ServerApp.Host registers the registry as a host-owned singleton and provides an absolute configurable railway session directory. The registry is not exposed through HTTP; audience remains a trusted host-supplied value.
 
 A journal and its session-start sidecar represent one railway session. The sidecar is a versioned immutable seed; the JSONL file is the ordered accepted-intent/observation history. Recovery does not trust a browser-supplied seed or a persisted client position/speed.
 
@@ -36,7 +38,7 @@ A journal and its session-start sidecar represent one railway session. The sidec
 6. Require complete command/observation pairs in order. Replay each command from the seed and compare the full regenerated observation envelope.
 7. Return a resumable session only after every pair matches. Exact retries then return the original observation without advancing twice.
 
-A process interruption after command append but before observation append leaves an unmatched command. Recovery deliberately fails closed; it does not silently drop or reapply that command. The journal and in-memory coordinator are still separate APIs: the contract harness composes them in the required order, but a production host-owned serialized operation must enforce append-before-acknowledgement, one Physics advance, and observation durability before exposing a resumable remote session. A torn, incomplete final JSONL line may be removed, but a complete malformed record is corruption and is rejected. A changed command under a previously used idempotency key, non-contiguous sequence, source/parameter mismatch, or replay divergence is also rejected.
+A process interruption after command append but before observation append leaves an unmatched command. Recovery deliberately fails closed; it does not silently drop or reapply that command. The registry serializes this operation and never acknowledges until both the accepted intent and resulting observation have crossed their write-through flush barriers. A failure after the command append faults the in-memory entry; restart recovery rejects the unmatched command rather than guessing whether to replay it. A torn, incomplete final JSONL line may be removed, but a complete malformed record is corruption and is rejected. A changed command under a previously used idempotency key, non-contiguous sequence, source/parameter mismatch, or replay divergence is also rejected.
 
 ## Physics maturity and limits
 
@@ -51,13 +53,13 @@ This is a first longitudinal model, not yet full wheel/rail contact geometry, co
 - No HTTP, WebSocket, or other remote railway command endpoint.
 - No public ingress. The existing ServerApp executable remains loopback-only.
 - No connection from the Experiences browser controller to this session coordinator; the browser's kinematic preview must not be described as Physics-backed.
-- No authenticated audience assignment, host-level session registry/admission, or read-only observation delivery to Experiences/Hermit.
+- No authenticated audience resolver, remote session admission endpoint, or read-only observation delivery to Experiences/Hermit. The registry currently accepts an audience only from a trusted host caller; it is not derived from an HTTP principal yet.
 - No Economy settlement, shop inventory, rental agreement, timetable, freight contract, or StoryBuilder narrative side effects.
 
 ## Next proof sequence
 
-1. Verify the seed/journal/replay implementation with exact-head ServerApp CI, including restart after multiple steps, reverse motion, exact retry after restart, changed-payload tampering, torn-tail recovery, complete-record corruption, and replay divergence.
-2. Add a host-owned session registry with immutable scenario pinning and identity-derived audience.
+1. Verify the registry's append-before-advance ordering, exact retry, restart restoration, and single-writer behavior with exact-head ServerApp CI.
+2. Derive Player/Crew/Referee audience from authenticated host identity and enforce scenario/session authorization before command admission.
 3. Define authenticated reconnect/observation delivery semantics before transport implementation. Keep the existing listener loopback-only and do not wire GitHub Pages directly to an unauthenticated endpoint.
 4. Bind Experiences to read-only host observations; keep client input limited to controller intent and keep Hermit read-only/proposal-only.
 
