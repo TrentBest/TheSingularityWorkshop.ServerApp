@@ -92,14 +92,16 @@ var session = new RailwaySimulationSession(
     12d, 1.2d, 0d, 0.02d);
 
 var firstCommand = session.TryAdvance(intent, RailwayObservationAudience.Player);
-Require(firstCommand.Status == RailwayCommandAdmissionStatus.Accepted && firstCommand.Observation is not null,
+var firstObservation = firstCommand.Observation ??
+    throw new InvalidOperationException("Session did not return its first Physics observation.");
+Require(firstCommand.Status == RailwayCommandAdmissionStatus.Accepted,
     "Session did not accept its first controller intent.");
 Require(session.CurrentState.StepIndex == 1, "Session did not commit exactly one Physics step.");
 
 var exactRetry = session.TryAdvance(intent, RailwayObservationAudience.Referee);
 Require(exactRetry.Status == RailwayCommandAdmissionStatus.ExactRetry,
     "Exact session retry was not recognized.");
-Require(exactRetry.Observation?.ObservationDigest == firstCommand.Observation.ObservationDigest,
+Require(exactRetry.Observation?.ObservationDigest == firstObservation.ObservationDigest,
     "Exact retry did not return the original observation.");
 Require(session.CurrentState.StepIndex == 1,
     "Exact retry advanced the Physics state more than once.");
