@@ -71,10 +71,10 @@
   },
   "evidence": {
     "latestDocumentationCheckpoint": {
-      "commit": "372393ddb341ae90dc65f675e3e4ae4ecfc44406",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/51508866326",
+      "commit": "54e645ea40acb7a779c3ad7c15520b0b3c820f36",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/51684228394",
       "status": "passed",
-      "note": "2026-12-23 development checkpoint: exact-head ServerApp CI #1575 passed. The versioned railway session seed and deterministic restart replay are CI-verified through the pinned Physics source. The journal/coordinator are not yet registered as a running host session; no public railway transport or live Pages connection exists. Sith Policy remains fail-closed because extra refs remain; no branch was deleted or rewritten."
+      "note": "2026-12-24 development checkpoint: exact-head ServerApp CI #1592 passed. The pinned Physics railway seed/replay and host-owned RailwaySessionRegistry are verified: durable accepted-intent append, one fixed Physics advance, durable observation append before acknowledgement, exact retry, and restart recovery. ServerApp.Host registers the registry as a DI-owned singleton. No authenticated remote railway route or Pages-to-host connection exists. Sith Policy remains fail-closed because seven refs remain; no branch was deleted or rewritten."
     },
     "implementationEvidence": {
       "commit": "9593c47b784175d1e6058e25637f86ca1b7d9b59",
@@ -332,8 +332,8 @@
       "note": "Historical implementation and test evidence only. OpenClaw-related work is backburnered at the owner's direction; do not treat this resolver as an active integration target or extend it without explicit reactivation."
     },
     "railwaySessionRecovery": {
-      "commit": "372393ddb341ae90dc65f675e3e4ae4ecfc44406",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/51508866326",
+      "commit": "54e645ea40acb7a779c3ad7c15520b0b3c820f36",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/51684228394",
       "status": "passed",
       "claims": [
         "versioned-host-owned-session-start-seed",
@@ -346,7 +346,10 @@
         "exact-retry-after-restart-without-double-advancement",
         "torn-tail-repair-and-complete-record-corruption-rejection",
         "changed-payload-and-replay-divergence-fail-closed",
-        "host-registry-and-authenticated-transport-not-yet-implemented"
+        "host-owned-per-session-registry-registered-in-loopback-host",
+        "durable-command-append-before-physics-and-observation-flush-before-acknowledgement",
+        "exact-retry-does-not-duplicate-journal-records-or-physics-steps",
+        "authenticated-audience-resolution-remote-transport-and-experiences-browser-binding-not-implemented"
       ]
     }
   },
@@ -370,11 +373,11 @@
   "statusCards": [
     {
       "title": "Latest verified baseline · development",
-      "value": "Exact-head CI #1575 passed · railway replay verified",
-      "detail": "ServerApp CI #1575 passed on development source 372393dd. The pinned Physics railway session seed, restart replay, idempotency restoration, and digest-divergence checks are CI-verified. The journal/coordinator are not yet a registered host session; this static Pages client is not a live backend or telemetry endpoint.",
+      "value": "Exact-head CI #1592 passed · railway host registry",
+      "detail": "ServerApp CI #1592 passed on development source 54e645ea. The pinned Physics seed/replay and host-owned registry are verified: durable command append, one Physics step, observation flush before acknowledgement, exact retry, and restart recovery. No authenticated remote railway route or Pages-to-host connection exists.",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/51508866326"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/51684228394"
     },
     {
       "title": "Permanent branch policy",
@@ -490,11 +493,11 @@
     },
     {
       "title": "Railway Physics session recovery",
-      "value": "Versioned seed · deterministic replay",
-      "detail": "Restores the complete train integrator state by replaying intent through the exact pinned Physics source and comparing observation digests. Reverse motion, restart retries, torn tails, corruption, and divergence are covered. No host registry or remote transport is claimed.",
+      "value": "Host registry · durable restart replay",
+      "detail": "The host-owned registry serializes accepted intent flush → one pinned Physics step → observation flush → acknowledgement. Exact retries do not append or advance twice; restart restores from the immutable seed/journal. Exact-head CI #1592 passed. No authenticated remote route or browser binding is exposed.",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/51508866326"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/51684228394"
     }
   ],
   "topology": [
@@ -647,7 +650,7 @@
       "state": "verified"
     },
     {
-      "label": "Railway session seed + complete Physics restart replay + idempotency restoration + digest-divergence rejection · exact-head CI #1575",
+      "label": "Railway host session registry · durable command→Physics→observation ordering + exact retry + restart recovery · exact-head CI #1592",
       "state": "verified"
     }
   ],
