@@ -30,7 +30,7 @@ Console.WriteLine($"PASS all {checks.Length} OpenClaw destination registry contr
 
 static void ResolvesPinnedArtifact()
 {
-    var bytes = System.Text.Encoding.UTF8.GetBytes("{\\"fixture\\":true}");
+    var bytes = System.Text.Encoding.UTF8.GetBytes("{\"fixture\":true}");
     var registration = CreateRegistration(bytes);
     var registry = new OpenClawDestinationRegistry([registration]);
     var resolved = registry.Resolve("fixture.destination", bytes);
