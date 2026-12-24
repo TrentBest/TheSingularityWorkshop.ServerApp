@@ -65,7 +65,7 @@ try
     }
 
     // Simulate a process crash during the final append. Recovery must discard only this torn tail.
-    await File.AppendAllTextAsync(journalPath, "{\\"partial\\":");
+    await File.AppendAllTextAsync(journalPath, """{"partial":""");
     await using (var recovered = await RailwaySessionJournal.OpenAsync(journalPath))
     {
         var restored = recovered.Snapshot();
