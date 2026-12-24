@@ -17,7 +17,6 @@ public sealed class RailwaySessionJournal : IAsyncDisposable
 {
     private const byte LineFeed = 10;
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
-    private readonly string _path;
     private readonly FileStream _stream;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly List<RailwaySessionJournalRecord> _records;
@@ -26,7 +25,6 @@ public sealed class RailwaySessionJournal : IAsyncDisposable
 
     private RailwaySessionJournal(string path, FileStream stream, List<RailwaySessionJournalRecord> records)
     {
-        _path = path;
         _stream = stream;
         _records = records;
         foreach (var record in records)
@@ -73,9 +71,6 @@ public sealed class RailwaySessionJournal : IAsyncDisposable
         ArgumentNullException.ThrowIfNull(intent);
         scenario.Validate();
         intent.Validate();
-        if (!string.Equals(intent.SessionId, intent.SessionId, StringComparison.Ordinal))
-            throw new InvalidOperationException("Invalid session identity.");
-
         await AppendAsync(new RailwaySessionJournalRecord(
             0, RailwaySessionJournalEvent.CommandAccepted, intent.SessionId, scenario, intent, null),
             cancellationToken).ConfigureAwait(false);
