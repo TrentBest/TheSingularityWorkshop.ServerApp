@@ -147,8 +147,7 @@ public sealed class RailwayCommandAdmission
             _lastAcceptedSequence = intent.Sequence;
         }
 
-        return new(RailwayCommandAdmissionStatus.Accepted,
-            commit ? _lastAcceptedSequence : checked(_lastAcceptedSequence + 1));
+        return new(RailwayCommandAdmissionStatus.Accepted, _lastAcceptedSequence);
     }
 
     public long LastAcceptedSequence
