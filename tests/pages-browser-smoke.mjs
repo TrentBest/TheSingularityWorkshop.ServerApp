@@ -14,12 +14,25 @@ try {
   await desktop.locator("#cinematic").waitFor({ state: "visible" });
 
   assert.equal(await desktop.locator("#topology-map .node").count(), 8, "all topology stations should render");
-  assert.equal(await desktop.locator("#status-grid .status").count(), 15, "the fifteen-card operations contract should render");
+  const manifestCounts = await desktop.evaluate(async () => {
+    const response = await fetch("/operations/experience.manifest.json");
+    if (!response.ok) throw new Error("experience manifest could not be fetched");
+    const manifest = await response.json();
+    return {
+      statusCards: manifest.statusCards?.length ?? 0,
+      evidenceChecks: manifest.evidenceChecks?.length ?? 0
+    };
+  });
+  assert.ok(manifestCounts.statusCards >= 15, "the manifest should retain the minimum operations card set");
+  assert.ok(manifestCounts.evidenceChecks >= 24, "the manifest should retain the minimum evidence gate set");
+  assert.equal(await desktop.locator("#status-grid .status").count(), manifestCounts.statusCards,
+    "every manifest status card should render");
   const statusTitles = await desktop.locator("#status-grid .status h3").allTextContents();
   assert.ok(statusTitles.some(title => title.trim().toLowerCase() === "ciai provider evidence verification"),
     "the current provider-evidence verification card should render");
   assert.equal(await desktop.locator("#work-flow .work-step").count(), 4, "the bounded work lifecycle should render");
-  assert.equal(await desktop.locator("#evidence-checks .check").count(), 24, "all twenty-four evidence gates should render");
+  assert.equal(await desktop.locator("#evidence-checks .check").count(), manifestCounts.evidenceChecks,
+    "every manifest evidence gate should render");
   assert.equal(await desktop.locator("#snapshot-label a").count(), 2, "build and source provenance links should render");
 
   const evidenceLinks = await desktop.locator("#status-grid a, #evidence-checks a, #navigation-links a, #authority-panel a").evaluateAll(
@@ -76,7 +89,7 @@ try {
 
   await reducedContext.close();
   assert.deepEqual(pageErrors, [], "the experience must not emit uncaught browser errors");
-  console.log("ServerApp Pages browser acceptance passed: manifest, provenance, fifteen-card and twenty-four-gate contract, Skip/Replay, short desktop, mobile, reduced motion, dialog keyboard loop, and focus restoration.");
+  console.log("ServerApp Pages browser acceptance passed: manifest, provenance, manifest-sized status/evidence collections, Skip/Replay, short desktop, mobile, reduced motion, dialog keyboard loop, and focus restoration.");
 } finally {
   await browser.close();
 }
