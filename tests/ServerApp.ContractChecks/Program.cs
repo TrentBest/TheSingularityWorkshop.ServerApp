@@ -46,6 +46,7 @@ var checks = new (string Name, Func<Task> Run)[]
     ("game session stop records Aborted after adapter shutdown", GameSessionStopRecordsAborted),
     ("game session rejects duplicate match starts", GameSessionRejectsDuplicateStarts),
     ("cancelled game-session startup leaves an Aborted record", GameSessionCancellationLeavesAborted),
+    ("railway simulation command admission and observation contracts are bounded", RailwaySimulationContractChecks.RunAsync),
     ("simulation fabric delivers messages in deterministic step and enqueue order", SimulationFabricDeliversInOrder),
     ("simulation fabric deduplicates identical IDs and rejects changed payloads", SimulationFabricDeduplicatesMessages),
     ("simulation fabric expires messages before delivery", SimulationFabricExpiresMessages),
