@@ -53,4 +53,36 @@ try
 }
 catch (ArgumentException) { }
 
-Console.WriteLine("ServerApp railway Physics adapter contracts passed.");
+
+var journalPath = Path.Combine(Path.GetTempPath(), $"railway-session-{Guid.NewGuid():N}.jsonl");
+try
+{
+    await using (var journal = await RailwaySessionJournal.OpenAsync(journalPath))
+    {
+        await journal.AppendAcceptedIntentAsync(scenario, intent);
+        await journal.AppendObservationAsync(envelope);
+        Require(journal.Snapshot().Count == 2, "Journal did not retain accepted command and observation.");
+    }
+
+    // Simulate a process crash during the final append. Recovery must discard only this torn tail.
+    await File.AppendAllTextAsync(journalPath, "{\\"partial\\":");
+    await using (var recovered = await RailwaySessionJournal.OpenAsync(journalPath))
+    {
+        var restored = recovered.Snapshot();
+        Require(restored.Count == 2, "Journal recovery did not preserve complete records.");
+        Require(restored[0].Intent == intent, "Journal recovery did not restore the accepted intent.");
+        Require(restored[1].Observation?.ObservationDigest == envelope.ObservationDigest,
+            "Journal recovery did not restore Physics evidence.");
+
+        var duplicateRejected = false;
+        try { await recovered.AppendAcceptedIntentAsync(scenario, intent); }
+        catch (InvalidOperationException) { duplicateRejected = true; }
+        Require(duplicateRejected, "Journal accepted a duplicate idempotency key after recovery.");
+    }
+}
+finally
+{
+    if (File.Exists(journalPath)) File.Delete(journalPath);
+}
+
+Console.WriteLine("ServerApp railway Physics adapter and durable journal contracts passed.");
