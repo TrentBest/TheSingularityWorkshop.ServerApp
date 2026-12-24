@@ -182,4 +182,62 @@ finally
     }
 }
 
+var registryDirectory = Path.Combine(Path.GetTempPath(), $"railway-registry-{Guid.NewGuid():N}");
+var registryStart = start with { SessionId = "registry-session" };
+var registryIntent = intent with
+{
+    SessionId = "registry-session",
+    Sequence = 1,
+    IdempotencyKey = "registry-command-1"
+};
+try
+{
+    await using (var registry = new RailwaySessionRegistry(registryDirectory))
+    {
+        await registry.CreateAsync(registryStart);
+        var accepted = await registry.TryAdvanceAsync(registryIntent, RailwayObservationAudience.Player);
+        Require(accepted.Status == RailwayCommandAdmissionStatus.Accepted &&
+            accepted.Observation?.StepIndex == 1,
+            "Host registry did not durably accept and advance the first command.");
+
+        var retry = await registry.TryAdvanceAsync(registryIntent, RailwayObservationAudience.Referee);
+        Require(retry.Status == RailwayCommandAdmissionStatus.ExactRetry &&
+            retry.Observation == accepted.Observation,
+            "Host registry did not return the original observation for an exact retry.");
+
+        var journalLines = await File.ReadAllLinesAsync(registry.GetJournalPath(registryStart.SessionId));
+        Require(journalLines.Length == 2,
+            "Host registry did not persist exactly one command/observation pair for an exact retry.");
+    }
+
+    await using (var restoredRegistry = new RailwaySessionRegistry(registryDirectory))
+    {
+        await restoredRegistry.RestoreAsync(registryStart.SessionId);
+        var retryAfterRestart = await restoredRegistry.TryAdvanceAsync(
+            registryIntent, RailwayObservationAudience.Crew);
+        Require(retryAfterRestart.Status == RailwayCommandAdmissionStatus.ExactRetry &&
+            retryAfterRestart.Observation?.StepIndex == 1,
+            "Host registry did not restore exact retry behavior after restart.");
+
+        var secondIntent = registryIntent with
+        {
+            Sequence = 2,
+            IdempotencyKey = "registry-command-2",
+            Throttle = 0.25d
+        };
+        var second = await restoredRegistry.TryAdvanceAsync(secondIntent, RailwayObservationAudience.Player);
+        Require(second.Status == RailwayCommandAdmissionStatus.Accepted &&
+            second.Observation?.StepIndex == 2,
+            "Host registry did not continue the recovered Physics session.");
+        var journalLines = await File.ReadAllLinesAsync(restoredRegistry.GetJournalPath(registryStart.SessionId));
+        Require(journalLines.Length == 4,
+            "Host registry did not flush each accepted command and observation exactly once.");
+    }
+}
+finally
+{
+    if (Directory.Exists(registryDirectory))
+        Directory.Delete(registryDirectory, recursive: true);
+}
+
 Console.WriteLine("ServerApp railway Physics session, durable seed, deterministic restart replay, and corruption contracts passed.");
