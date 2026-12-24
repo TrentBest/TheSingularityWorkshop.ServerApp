@@ -9,5 +9,6 @@
   <ItemGroup>
     <ProjectReference Include="../ServerApp.Authentication/ServerApp.Authentication.csproj" />
     <ProjectReference Include="../ServerApp.CiAi/ServerApp.CiAi.csproj" />
+    <ProjectReference Include="../ServerApp.Railway/ServerApp.Railway.csproj" />
   </ItemGroup>
 </Project>
