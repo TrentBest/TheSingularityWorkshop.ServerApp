@@ -171,13 +171,15 @@ public sealed record RailwayStepObservationEnvelope(
         if (StepIndex < 0 || AcceptedCommandSequence < 0)
             throw new ArgumentOutOfRangeException(nameof(StepIndex));
         if (!double.IsFinite(SimulationTimeSeconds) || SimulationTimeSeconds < 0d ||
-            !double.IsFinite(DistanceMetres) || !double.IsFinite(SpeedMetresPerSecond) ||
+            !double.IsFinite(DistanceMetres) || DistanceMetres < 0d ||
+            !double.IsFinite(SpeedMetresPerSecond) || SpeedMetresPerSecond < 0d ||
             !double.IsFinite(ElectricalEnergyConsumedJoules) || ElectricalEnergyConsumedJoules < 0d)
             throw new ArgumentOutOfRangeException(nameof(SimulationTimeSeconds),
-                "Observation values must be finite and elapsed time/energy non-negative.");
+                "Observation values must be finite; elapsed time, distance, speed magnitude, and energy must be non-negative.");
         ArgumentException.ThrowIfNullOrWhiteSpace(ParameterProvenance);
         ArgumentException.ThrowIfNullOrWhiteSpace(PhysicsSourceRevision);
-        if (ObservationDigest.Length != 64 || !ObservationDigest.All(Uri.IsHexDigit))
+        if (string.IsNullOrWhiteSpace(ObservationDigest) ||
+            ObservationDigest.Length != 64 || !ObservationDigest.All(Uri.IsHexDigit))
             throw new ArgumentException("Observation digest must be a 64-character hexadecimal SHA-256 value.",
                 nameof(ObservationDigest));
         if (!Enum.IsDefined(Audience))
