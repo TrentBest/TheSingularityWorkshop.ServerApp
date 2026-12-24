@@ -17,6 +17,8 @@ public sealed record ServerAppHostOptions(
     long MaximumArtifactBytes,
     TimeSpan ClockSkew)
 {
+    public string RailwaySessionDirectory { get; init; } =
+        Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "data", "railway-sessions"));
     public const long MaximumSupportedArtifactBytes = 64 * 1024 * 1024;
 
     public string ListenUrl =>
@@ -46,6 +48,11 @@ public sealed record ServerAppHostOptions(
             configuration, "ServerApp:CiAi:MaximumArtifactBytes", MaximumSupportedArtifactBytes,
             1, MaximumSupportedArtifactBytes);
         var clockSkewSeconds = ReadInteger(configuration, "ServerApp:CiAi:ClockSkewSeconds", 30, 0, 120);
+        var railwaySessionDirectory = configuration["ServerApp:Railway:SessionDirectory"] ??
+            Path.Combine(AppContext.BaseDirectory, "data", "railway-sessions");
+        if (!Path.IsPathFullyQualified(railwaySessionDirectory))
+            throw new InvalidOperationException("Railway session directory must be an absolute path.");
+        railwaySessionDirectory = Path.GetFullPath(railwaySessionDirectory);
 
         return new ServerAppHostOptions(
             address.ToString(),
@@ -54,7 +61,10 @@ public sealed record ServerAppHostOptions(
             receiptPath,
             receiverIdentity,
             maximumArtifactBytes,
-            TimeSpan.FromSeconds(clockSkewSeconds));
+            TimeSpan.FromSeconds(clockSkewSeconds))
+        {
+            RailwaySessionDirectory = railwaySessionDirectory
+        };
     }
 
     private static string RequiredAbsolutePath(IConfiguration configuration, string key)
