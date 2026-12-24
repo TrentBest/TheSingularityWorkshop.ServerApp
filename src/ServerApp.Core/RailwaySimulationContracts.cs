@@ -98,6 +98,20 @@ public sealed class RailwayCommandAdmission
         _sessionId = sessionId;
     }
 
+    public RailwayCommandAdmissionResult Preview(RailwayControllerIntent? intent)
+    {
+        if (intent is null)
+            return new(RailwayCommandAdmissionStatus.Invalid, LastAcceptedSequence);
+
+        try { intent.Validate(); }
+        catch (ArgumentException)
+        {
+            return new(RailwayCommandAdmissionStatus.Invalid, LastAcceptedSequence);
+        }
+
+        lock (_gate) return EvaluateLocked(intent, commit: false);
+    }
+
     public RailwayCommandAdmissionResult TryAccept(RailwayControllerIntent? intent)
     {
         if (intent is null)
@@ -109,26 +123,32 @@ public sealed class RailwayCommandAdmission
             return new(RailwayCommandAdmissionStatus.Invalid, LastAcceptedSequence);
         }
 
-        lock (_gate)
+        lock (_gate) return EvaluateLocked(intent, commit: true);
+    }
+
+    private RailwayCommandAdmissionResult EvaluateLocked(RailwayControllerIntent intent, bool commit)
+    {
+        if (!string.Equals(intent.SessionId, _sessionId, StringComparison.Ordinal))
+            return new(RailwayCommandAdmissionStatus.WrongSession, _lastAcceptedSequence);
+
+        if (_accepted.TryGetValue(intent.IdempotencyKey, out var prior))
         {
-            if (!string.Equals(intent.SessionId, _sessionId, StringComparison.Ordinal))
-                return new(RailwayCommandAdmissionStatus.WrongSession, _lastAcceptedSequence);
+            return new(prior == intent
+                ? RailwayCommandAdmissionStatus.ExactRetry
+                : RailwayCommandAdmissionStatus.DuplicateConflict, _lastAcceptedSequence);
+        }
 
-            if (_accepted.TryGetValue(intent.IdempotencyKey, out var prior))
-            {
-                var same = prior == intent;
-                return new(same
-                    ? RailwayCommandAdmissionStatus.ExactRetry
-                    : RailwayCommandAdmissionStatus.DuplicateConflict, _lastAcceptedSequence);
-            }
+        if (intent.Sequence != _lastAcceptedSequence + 1)
+            return new(RailwayCommandAdmissionStatus.OutOfOrder, _lastAcceptedSequence);
 
-            if (intent.Sequence != _lastAcceptedSequence + 1)
-                return new(RailwayCommandAdmissionStatus.OutOfOrder, _lastAcceptedSequence);
-
+        if (commit)
+        {
             _accepted.Add(intent.IdempotencyKey, intent);
             _lastAcceptedSequence = intent.Sequence;
-            return new(RailwayCommandAdmissionStatus.Accepted, _lastAcceptedSequence);
         }
+
+        return new(RailwayCommandAdmissionStatus.Accepted,
+            commit ? _lastAcceptedSequence : checked(_lastAcceptedSequence + 1));
     }
 
     public long LastAcceptedSequence
