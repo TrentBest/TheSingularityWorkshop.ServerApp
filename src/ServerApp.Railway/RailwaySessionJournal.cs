@@ -116,8 +116,8 @@ public sealed class RailwaySessionJournal : IAsyncDisposable
             var next = proposed with { JournalSequence = checked(_records.Count + 1) };
             ValidateTransition(next);
             var payload = JsonSerializer.SerializeToUtf8Bytes(next, JsonOptions);
-            await _stream.WriteAsync(payload, cancellationToken).ConfigureAwait(false);
-            await _stream.WriteAsync(new byte[] { LineFeed }, cancellationToken).ConfigureAwait(false);
+            await _stream.WriteAsync(payload, CancellationToken.None).ConfigureAwait(false);
+            await _stream.WriteAsync(new byte[] { LineFeed }, CancellationToken.None).ConfigureAwait(false);
             // Do not allow cancellation to interrupt the durability barrier after writing starts.
             await _stream.FlushAsync(CancellationToken.None).ConfigureAwait(false);
             _stream.Flush(flushToDisk: true);
