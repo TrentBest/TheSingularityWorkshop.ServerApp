@@ -65,14 +65,18 @@ public sealed class RailwaySessionJournal : IAsyncDisposable
     public async ValueTask AppendAcceptedIntentAsync(
         RailwayScenarioIdentity scenario,
         RailwayControllerIntent intent,
+        RailwayObservationAudience trustedAudience = RailwayObservationAudience.Player,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(scenario);
         ArgumentNullException.ThrowIfNull(intent);
         scenario.Validate();
         intent.Validate();
+        if (!Enum.IsDefined(trustedAudience))
+            throw new ArgumentOutOfRangeException(nameof(trustedAudience));
         await AppendAsync(new RailwaySessionJournalRecord(
-            0, RailwaySessionJournalEvent.CommandAccepted, intent.SessionId, scenario, intent, null),
+            0, RailwaySessionJournalEvent.CommandAccepted, intent.SessionId, scenario, intent, null)
+            { Audience = trustedAudience },
             cancellationToken).ConfigureAwait(false);
     }
 
@@ -135,6 +139,7 @@ public sealed class RailwaySessionJournal : IAsyncDisposable
         {
             if (record.Event != RailwaySessionJournalEvent.CommandAccepted ||
                 record.Intent is null || record.Observation is not null ||
+                record.Audience is null || !Enum.IsDefined(record.Audience.Value) ||
                 record.Intent.Sequence != 1)
                 throw new InvalidOperationException("A session must begin with its first accepted command.");
             if (!string.Equals(record.Intent.SessionId, record.SessionId, StringComparison.Ordinal))
@@ -147,7 +152,8 @@ public sealed class RailwaySessionJournal : IAsyncDisposable
         if (record.Event == RailwaySessionJournalEvent.CommandAccepted)
         {
             var intent = record.Intent ?? throw new InvalidOperationException("Accepted command record has no intent.");
-            if (record.Observation is not null ||
+            if (record.Observation is not null || record.Audience is null ||
+                !Enum.IsDefined(record.Audience.Value) ||
                 !string.Equals(intent.SessionId, record.SessionId, StringComparison.Ordinal))
                 throw new InvalidOperationException("Accepted command record is malformed.");
             if (session.Commands.TryGetValue(intent.IdempotencyKey, out var prior))
@@ -162,7 +168,7 @@ public sealed class RailwaySessionJournal : IAsyncDisposable
         else if (record.Event == RailwaySessionJournalEvent.ObservationProduced)
         {
             var observation = record.Observation ?? throw new InvalidOperationException("Observation record has no envelope.");
-            if (record.Intent is not null ||
+            if (record.Intent is not null || record.Audience is not null ||
                 !string.Equals(observation.SessionId, record.SessionId, StringComparison.Ordinal) ||
                 observation.Scenario != record.Scenario)
                 throw new InvalidOperationException("Observation record is malformed.");
@@ -219,7 +225,8 @@ public sealed class RailwaySessionJournal : IAsyncDisposable
             {
                 if (record.Event != RailwaySessionJournalEvent.CommandAccepted ||
                     record.Intent is null || record.Intent.Sequence != 1 ||
-                    record.Intent.SessionId != record.SessionId)
+                    record.Intent.SessionId != record.SessionId || record.Audience is null ||
+                    !Enum.IsDefined(record.Audience.Value))
                     throw new InvalidDataException("Railway session does not begin with command sequence one.");
                 session = (record.Scenario, 0, -1, new Dictionary<string, RailwayControllerIntent>(StringComparer.Ordinal));
             }
@@ -230,7 +237,8 @@ public sealed class RailwaySessionJournal : IAsyncDisposable
                 var intent = record.Intent ?? throw new InvalidDataException("Missing accepted intent.");
                 intent.Validate();
                 if (intent.SessionId != record.SessionId || intent.Sequence != session.LastCommand + 1 ||
-                    !session.Commands.TryAdd(intent.IdempotencyKey, intent) || record.Observation is not null)
+                    !session.Commands.TryAdd(intent.IdempotencyKey, intent) || record.Observation is not null ||
+                    record.Audience is null || !Enum.IsDefined(record.Audience.Value))
                     throw new InvalidDataException("Invalid or duplicate accepted command in railway journal.");
                 session.LastCommand = intent.Sequence;
             }
@@ -238,7 +246,8 @@ public sealed class RailwaySessionJournal : IAsyncDisposable
             {
                 var observation = record.Observation ?? throw new InvalidDataException("Missing Physics observation.");
                 observation.Validate();
-                if (record.Intent is not null || observation.SessionId != record.SessionId ||
+                if (record.Intent is not null || record.Audience is not null ||
+                    observation.SessionId != record.SessionId ||
                     observation.Scenario != record.Scenario ||
                     observation.AcceptedCommandSequence > session.LastCommand ||
                     observation.StepIndex <= session.LastStep)
@@ -296,4 +305,8 @@ public sealed record RailwaySessionJournalRecord(
     string SessionId,
     RailwayScenarioIdentity Scenario,
     RailwayControllerIntent? Intent,
-    RailwayStepObservationEnvelope? Observation);
+    RailwayStepObservationEnvelope? Observation)
+{
+    /// <summary>Trusted host-derived audience persisted with accepted intent, never supplied by the browser.</summary>
+    public RailwayObservationAudience? Audience { get; init; }
+}
