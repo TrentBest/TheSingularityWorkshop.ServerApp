@@ -107,7 +107,7 @@ public sealed class RailwaySessionRegistry : IAsyncDisposable
             // Once this durable command record exists, cancellation cannot interrupt
             // the operation between the append, Physics advance, and observation flush.
             await entry.Journal.AppendAcceptedIntentAsync(
-                entry.Session.Scenario, intent, CancellationToken.None).ConfigureAwait(false);
+                entry.Session.Scenario, intent, trustedAudience, CancellationToken.None).ConfigureAwait(false);
             try
             {
                 var result = entry.Session.TryAdvance(intent, trustedAudience);
