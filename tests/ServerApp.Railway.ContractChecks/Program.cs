@@ -79,6 +79,7 @@ catch (ArgumentException) { }
 var journalPath = Path.Combine(Path.GetTempPath(), $"railway-session-{Guid.NewGuid():N}.jsonl");
 var divergencePath = Path.Combine(Path.GetTempPath(), $"railway-divergence-{Guid.NewGuid():N}.jsonl");
 var corruptionPath = Path.Combine(Path.GetTempPath(), $"railway-corruption-{Guid.NewGuid():N}.jsonl");
+var pendingPath = Path.Combine(Path.GetTempPath(), $"railway-pending-{Guid.NewGuid():N}.jsonl");
 try
 {
     await RailwaySessionStartStore.PersistAsync(journalPath, start);
@@ -164,6 +165,36 @@ try
         async () => _ = await RailwaySessionRecovery.RestoreAsync(divergencePath, "session-1"),
         "Replay accepted a divergent observation digest.");
 
+    // Simulate process death after the accepted-command flush and before its observation flush.
+    await RailwaySessionStartStore.PersistAsync(pendingPath, start);
+    await using (var pendingJournal = await RailwaySessionJournal.OpenAsync(pendingPath))
+        await pendingJournal.AppendAcceptedIntentAsync(
+            scenario, intent, RailwayObservationAudience.Player);
+
+    var completedPending = await RailwaySessionRecovery.RestoreAsync(pendingPath, "session-1");
+    Require(completedPending.CurrentState.StepIndex == 1,
+        "Recovery did not complete the single durable pending command.");
+    Require(completedPending.LastAcceptedCommandSequence == 1,
+        "Recovery did not restore admission after completing the pending command.");
+    await using (var completedJournal = await RailwaySessionJournal.OpenAsync(pendingPath))
+    {
+        var completedRecords = completedJournal.Snapshot();
+        Require(completedRecords.Count == 2 &&
+            completedRecords[1].Event == RailwaySessionJournalEvent.ObservationProduced,
+            "Recovery did not durably append the missing observation.");
+        Require(completedRecords[0].Audience == RailwayObservationAudience.Player &&
+            completedRecords[1].Observation?.Audience == RailwayObservationAudience.Player,
+            "Recovery did not preserve trusted host audience provenance.");
+    }
+
+    var restoredPendingAgain = await RailwaySessionRecovery.RestoreAsync(pendingPath, "session-1");
+    Require(restoredPendingAgain.CurrentState == completedPending.CurrentState,
+        "A second restart changed the recovered Physics state or replayed the pending step twice.");
+    var pendingRetry = restoredPendingAgain.TryAdvance(intent, RailwayObservationAudience.Referee);
+    Require(pendingRetry.Status == RailwayCommandAdmissionStatus.ExactRetry &&
+        pendingRetry.Observation?.StepIndex == 1,
+        "Recovered pending command did not remain idempotent after restart.");
+
     await File.WriteAllTextAsync(corruptionPath, "{not-json}\n");
     await ExpectFailure(
         async () =>
@@ -174,7 +205,7 @@ try
 }
 finally
 {
-    foreach (var path in new[] { journalPath, divergencePath, corruptionPath })
+    foreach (var path in new[] { journalPath, divergencePath, corruptionPath, pendingPath })
     {
         if (File.Exists(path)) File.Delete(path);
         var seedPath = RailwaySessionStartStore.GetPath(path);
