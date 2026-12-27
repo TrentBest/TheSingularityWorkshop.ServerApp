@@ -9,6 +9,7 @@ internal static class AggregateStoreContractChecks
         await StaleRevisionIsRejected();
         await RetryReturnsOriginalReceiptAfterLaterCommit();
         await ChangedRetryIsConflict();
+        await HostMetadataIsBoundToIdempotencyFingerprint();
         await EventIdentityIsUniqueWithinAggregate();
         await ConcurrentWritersUseCompareAndSwap();
         await ReadAfterAppendIsConsistent();
@@ -77,6 +78,17 @@ internal static class AggregateStoreContractChecks
             "Reusing an idempotency key with changed canonical content was accepted.");
     }
 
+    private static async Task HostMetadataIsBoundToIdempotencyFingerprint()
+    {
+        var store = new InMemoryAggregateStore();
+        await store.AppendAsync(Command(0, "metadata-key",
+            Event("event-a", [1], actorReference: "host:principal-a", correlationId: "correlation-a")));
+        var changed = await store.AppendAsync(Command(0, "metadata-key",
+            Event("event-a", [1], actorReference: "host:principal-b", correlationId: "correlation-a")));
+        Require(changed.Status == AggregateAppendStatus.IdempotencyConflict,
+            "A retry silently changed the trusted actor metadata bound to the original command.");
+    }
+
     private static async Task EventIdentityIsUniqueWithinAggregate()
     {
         var store = new InMemoryAggregateStore();
@@ -133,9 +145,13 @@ internal static class AggregateStoreContractChecks
         long revision, string idempotencyKey, params AggregateEventDraft[] events) =>
         new(Key(), revision, idempotencyKey, events);
 
-    private static AggregateEventDraft Event(string id, byte[]? payload = null) =>
+    private static AggregateEventDraft Event(
+        string id,
+        byte[]? payload = null,
+        string actorReference = "host:principal-a",
+        string? correlationId = "correlation-a") =>
         new(id, "place.updated", "city.place.v1", 1, DateTimeOffset.UnixEpoch,
-            "host:principal-a", "correlation-a", null, [], payload ?? System.Text.Encoding.UTF8.GetBytes(id));
+            actorReference, correlationId, null, [], payload ?? System.Text.Encoding.UTF8.GetBytes(id));
 
     private static void Require(bool condition, string message)
     {
