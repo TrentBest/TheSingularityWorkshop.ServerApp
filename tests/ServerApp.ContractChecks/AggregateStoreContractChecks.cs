@@ -310,6 +310,17 @@ internal static class AggregateStoreContractChecks
             Event("event-b", [3, 4]),
             Event("event-a", [1, 2], actorReference: "host:principal-a", correlationId: "correlation-a"));
 
+        var immutablePayloadEvent = Event("immutable-payload", [8, 9]);
+        var immutablePayloadCommand = Command(0, "immutable-payload-key", immutablePayloadEvent);
+        var beforePayloadExposure = immutablePayloadCommand.ComputeCanonicalFingerprint();
+        var exposedMemory = immutablePayloadEvent.CanonicalPayload;
+        if (!System.Runtime.InteropServices.MemoryMarshal.TryGetArray(exposedMemory, out var exposedSegment) ||
+            exposedSegment.Array is null)
+            throw new InvalidOperationException("The payload memory could not be inspected by the immutability contract.");
+        exposedSegment.Array[exposedSegment.Offset] ^= 0xFF;
+        Require(beforePayloadExposure.SequenceEqual(immutablePayloadCommand.ComputeCanonicalFingerprint()),
+            "A read-only payload memory view exposed mutable command storage.");
+
         var expected = original.ComputeCanonicalFingerprint();
         Require(expected.Length == 32 &&
                 expected.SequenceEqual(exactRetry.ComputeCanonicalFingerprint()) &&
