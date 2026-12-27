@@ -33,8 +33,18 @@ public sealed class FileAggregateStore : IAggregateStore
     private readonly string _lockPath;
     private readonly TimeSpan _lockTimeout;
     private readonly AggregateHistoryCursorCodec _cursorCodec;
+    private readonly Action<AggregateGenerationInstallPoint>? _generationInstallFault;
 
     public FileAggregateStore(string directoryPath, TimeSpan? lockTimeout = null, TimeProvider? timeProvider = null)
+        : this(directoryPath, lockTimeout, timeProvider, null)
+    {
+    }
+
+    internal FileAggregateStore(
+        string directoryPath,
+        TimeSpan? lockTimeout,
+        TimeProvider? timeProvider,
+        Action<AggregateGenerationInstallPoint>? generationInstallFault)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(directoryPath);
         _directory = Path.GetFullPath(directoryPath);
@@ -43,6 +53,7 @@ public sealed class FileAggregateStore : IAggregateStore
         if (_lockTimeout <= TimeSpan.Zero)
             throw new ArgumentOutOfRangeException(nameof(lockTimeout));
         _cursorCodec = new AggregateHistoryCursorCodec(timeProvider);
+        _generationInstallFault = generationInstallFault;
     }
 
     public async ValueTask<AggregateReadResult> ReadAsync(
