@@ -182,3 +182,54 @@ That evidence is a pattern inventory, not a reusable general store implementatio
 ### Decision
 
 **Proceed with design validation only. Do not add Core contracts or an adapter yet.** The City document establishes a useful target, but the envelope, command/store split, idempotency recovery, cursor retention, snapshot ownership, and failure model must be settled first. The City Notebook remains local-only; shared authoritative world state remains unimplemented. The next implementation gate is a reviewed contract and deterministic in-memory adapter with contract tests, followed by a separate file adapter only after those semantics are stable.
+
+## 10. Normative contract decisions — 2026-12-26
+
+The following decisions close the design questions required for the first Core contract and deterministic in-memory adapter. They are normative for that implementation slice; they do not claim durability or production readiness.
+
+### 10.1 Command and event atomicity
+
+- One accepted append command advances exactly one aggregate revision, regardless of the number of events in its batch.
+- Every event in that batch carries the same resulting aggregate revision and a zero-based ordinal preserving caller order.
+- Empty batches are invalid. A batch is all-or-nothing; no event from a rejected batch is visible.
+- The expected revision is the current revision at command admission. An absent aggregate has revision zero.
+
+### 10.2 Idempotency and event identity
+
+- A command idempotency key is scoped by the complete aggregate key: scope, aggregate type, and aggregate ID.
+- The canonical request fingerprint binds the complete aggregate key, expected revision, ordered event IDs, event types, schema IDs and versions, host-stamped occurrence times, actor references, correlation and causation references, provenance/dependency revisions, and exact canonical payload bytes. The store compares the canonical request, not a caller-provided hash.
+- All immutable host-stamped envelope fields are part of the fingerprint. A retry must reuse the original envelope; it cannot silently acquire a new timestamp, actor, correlation, or provenance.
+- **Receipt lookup precedes expected-revision validation.** After the host has authorized the operation and the store has validated the aggregate key/idempotency key/request shape, an existing receipt is checked first. An identical canonical request returns the original receipt even if later commands advanced the aggregate. Reuse of that key with different canonical content returns idempotency conflict. Only an unseen key is evaluated against expected revision.
+- Event IDs are unique within the complete aggregate key for the retained history epoch. Reusing an event ID under a different command key is rejected; an exact retry of its original command is resolved by the idempotency receipt first. Event-ID reuse after history compaction is not silently permitted: a new retention epoch must have an explicit policy before compaction is implemented.
+- The receipt identifies the aggregate key, committed revision, commit identity, ordered event IDs, and whether this response is the original commit or a replayed receipt. Replay does not alter the original receipt's durable meaning.
+
+### 10.3 Commit uncertainty and read consistency
+
+- A successful append is immediately observable to subsequent reads through the same adapter contract.
+- A durable adapter must atomically persist the command receipt with the event batch. A retry after a lost response returns that receipt.
+- If an adapter cannot determine whether the durability barrier was crossed, it reports outcome-unknown. The caller resolves uncertainty by querying/retrying with the same aggregate key and idempotency key and the exact same canonical request; it must not mint a replacement key.
+- Cancellation is only a cancellation-before-commit result when the adapter can prove no commit occurred. Once committed, cancellation cannot be surfaced as if the command had failed.
+
+### 10.4 Snapshot and history cursor semantics
+
+- Snapshots are opaque domain-projector checkpoints. The store does not deserialize domain state or create domain snapshots. A persisted checkpoint is bound to the complete aggregate key, exact covered revision, schema identity/version, and checksum. Event history remains the audit/recovery source.
+- History cursors are opaque, bounded continuation handles scoped to the complete aggregate key and a retention epoch. Page size and cursor lifetime are bounded by adapter policy.
+- A cursor whose retention epoch has expired or whose continuation point was compacted returns an explicit cursor-expired/retention-gap outcome. It never silently resumes from the latest event.
+- Cursor issuance, expiry, and compaction are not implemented by the first in-memory adapter unless its tests can exercise those semantics deterministically. The public contract must still make expiry explicit rather than treating a cursor as an arbitrary offset.
+
+### 10.5 Authorization boundary and failures
+
+- The host authenticates and authorizes every load, snapshot, append, idempotency lookup, and history read before invoking the store. The store is not an authorization engine; scope is an opaque key, not proof.
+- Trusted actor, timestamp, correlation/causation, and provenance metadata are assigned by the host/domain adapter and persisted immutably. Client payloads cannot choose or override them.
+- Failure outcomes remain distinguishable: invalid request, revision conflict, idempotency conflict, duplicate event ID, unsupported schema, corruption, unavailable/lock timeout, cursor expiry/retention gap, cancellation-before-commit, and outcome-unknown.
+- Storage payloads remain opaque canonical bytes. ServerApp does not define City, Bunnies, Economy, or Experiences event vocabularies and does not own their reducers.
+
+### 10.6 First implementation gate
+
+The next implementation slice is deliberately limited to:
+1. Core value/contracts for aggregate identity, immutable event envelopes, append commands, receipts, and explicit outcomes.
+2. A deterministic in-memory adapter with atomic batch append, per-aggregate revision CAS, receipt-before-CAS retry handling, retained-history event-ID uniqueness, and ordered reads.
+3. Shared executable contract checks for empty/atomic batches, contiguous single-revision batch semantics, stale CAS, exact retry after later revisions, changed-request idempotency conflict, event-ID reuse, concurrent writers, and read-after-append ordering.
+4. An explicit host-facing authorization seam tested independently so unauthorized callers cannot reach the store.
+
+History cursor expiry, snapshot checkpoint validation, crash recovery, file locking, durable outcome-unknown resolution, file-backed storage, City integration, Bunnies multi-visitor integration, and network replication remain later gates. The in-memory adapter proves semantics only; it is not persistent across process restarts and must never be registered as production shared-world storage.
