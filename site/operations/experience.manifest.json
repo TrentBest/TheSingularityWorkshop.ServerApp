@@ -71,10 +71,10 @@
   },
   "evidence": {
     "latestDocumentationCheckpoint": {
-      "commit": "29d975fceb3ede6c3e473a670b8037b311cd95e5",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52165919152",
+      "commit": "d75a13514dcfb3a8d0fce2b1c8c4e34f2ffa65e0",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52166665818",
       "status": "passed",
-      "note": "Exact-source ServerApp CI #1687 passed on 29d975f. Core now defines AggregateSnapshotCheckpoint: domain-owned opaque payload, aggregate identity, covered revision, schema identity/version, defensive payload/checksum copies, and fixed-time SHA-256 verification. Contract checks cover caller-buffer mutation, defensive reads, aggregate mismatch, future revision rejection, and checksum tampering. This is only the checkpoint value contract. FileAggregateStore still uses the existing append-only journal: no checkpoint persistence, generation manifest, compaction, retention-epoch advancement, or crash-rotation implementation exists. The 512 MiB fail-closed limit remains. The next implementation slice is non-destructive generation-manifest reading and crash-point validation, followed by atomic generation switching. No production registration, backup/encryption policy, City/Bunnies multi-visitor authority, or replication is claimed."
+      "note": "Exact-source ServerApp CI #1693 passed on d75a135. Core includes the opaque AggregateSnapshotCheckpoint value contract. FileStore now has a strict checksummed binary active-generation manifest codec/resolver: absent manifest maps the existing aggregate-events.journal to legacy generation zero without mutation; manifested generations bind generation number, retention epoch, journal identity and exact filename; optional checkpoint metadata is all-or-nothing and binds schema/revision/file digest; decoder rejects invalid magic/schema/checksum, invalid UTF-8, trailing bytes, malformed names, traversal/substitution, missing files and checkpoint digest mismatch. Contract checks cover legacy resolution, round-trip, tampering, traversal, missing journal and checkpoint corruption. This is a format/resolver prototype not yet wired into FileAggregateStore; no journal identity header validation, checkpoint state loading, manifest writing, generation switch, compaction, or retention-epoch advancement is implemented. The 512 MiB hard stop remains."
     },
     "implementationEvidence": {
       "commit": "9593c47b784175d1e6058e25637f86ca1b7d9b59",
@@ -94,12 +94,12 @@
       ]
     },
     "aggregatePersistence": {
-      "status": "generic-file-backed-journal-with-bounded-history-and-validated-checkpoint-envelope-not-compacted-or-production-integrated",
-      "claim": "Domain-neutral Core contracts, a process-local in-memory adapter, and a separate generic FileAggregateStore exist. Exact-source ServerApp CI #1687 passed on 29d975f. The generic journal preserves atomic command/receipt frames, durable append acknowledgement, receipt-before-revision retry semantics, restart recovery, torn-final-frame repair, corruption rejection, cross-process writer arbitration, and a 512 MiB fail-closed cap. History is served in bounded 1–500 event pages using signed process-scoped cursors with explicit expiry and host authorization. Core now includes a domain-owned opaque AggregateSnapshotCheckpoint envelope with defensive byte copies, aggregate/revision/schema binding, and fixed-time SHA-256 verification. Contract checks reject mutable-buffer leakage, aggregate mismatch, future revisions, and checksum tampering. This does not yet persist checkpoints or compact history: no generation manifest, generation rotation, retention-epoch advancement, crash-injection matrix, backup/restore policy, or encryption-at-rest policy exists. The file adapter remains unregistered in production; no City/Bunnies shared-world authority, multi-visitor persistence, or replication is claimed.",
+      "status": "generic-file-backed-journal-with-bounded-history-and-validated-checkpoint-and-manifest-primitives-not-generation-integrated",
+      "claim": "Domain-neutral Core contracts, a process-local in-memory adapter, and a separate generic FileAggregateStore exist. Exact-source ServerApp CI #1693 passed on d75a135. The generic journal retains atomic command/receipt frames, durable append acknowledgement, receipt-before-revision retry semantics, restart recovery, torn-final-frame repair, corruption rejection, cross-process writer arbitration, bounded history pages, signed process-scoped cursors, host authorization, and the 512 MiB fail-closed cap. Core has a domain-owned opaque AggregateSnapshotCheckpoint envelope with defensive copies, aggregate/revision/schema binding, and fixed-time SHA-256 verification. FileStore now has a strict checksummed generation-manifest codec/resolver that treats the existing journal as legacy generation zero when no manifest exists and validates manifested generation identity, filenames, optional checkpoint metadata, file existence, and checkpoint digest. Contract checks cover legacy resolution, manifest round-trip, tampering, traversal/substitution, missing journal, and checkpoint corruption. The resolver is not yet wired into FileAggregateStore: no generation journal header binding, checkpoint state loading, manifest writing/switch, compaction, retention-epoch advancement, or crash-rotation tests exist. No production registration, backup/encryption policy, City/Bunnies multi-visitor authority, or replication is claimed.",
       "firstDomainConsumer": "SingularityBunnies development conversion emits a provenance-bearing collectible with process-local idempotency only; it is not durable host authority.",
       "proposedContract": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/issues/26#issuecomment-8109241980",
       "integrationTarget": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/issues/33",
-      "nextGate": "Implement a non-destructive generation-manifest reader and validator first. Treat the current journal as generation zero and keep it readable without rewriting. Validate immutable checkpoint/journal generation identities, checksums, and manifest references; inject failures before and after each temp write/flush and prove the old active generation remains authoritative. Then implement the atomic active-manifest switch as the generation commit point, preserving the full idempotency receipt index and event-ID uniqueness index, and only then enable compaction/retention-epoch advancement. Keep the 512 MiB cap until fresh-process crash recovery proves old-or-new generation selection at every boundary. Define backup/restore and encryption policy before production registration, then build authenticated two-visitor integration."
+      "nextGate": "Add a generation journal header that binds on-disk journal bytes to the manifest journal identity, then make FileAggregateStore recovery resolve the active manifest and validate the header before replay while retaining the exact legacy generation-zero path. Add restart/read tests before any writer changes. Next implement immutable next-generation checkpoint/journal files and atomic active-manifest replacement, preserving complete idempotency receipts and event-ID uniqueness; inject crashes at every file write/flush/switch/cleanup boundary. Keep the 512 MiB cap until fresh-process recovery proves old-or-new generation selection. Define backup/restore and encryption policy before production registration and authenticated two-visitor integration."
     },
     "hostedComponentCompletion": {
       "commit": "79f2bf26e751471a1e3ed5d014597d2bbb54a254",
@@ -371,17 +371,17 @@
   ],
   "snapshot": {
     "date": "2026-12-27",
-    "sourceRevision": "29d975fceb3ede6c3e473a670b8037b311cd95e5",
-    "label": "Development evidence refresh · exact-source CI #1687 passed · immutable opaque checkpoint envelope"
+    "sourceRevision": "d75a13514dcfb3a8d0fce2b1c8c4e34f2ffa65e0",
+    "label": "Development evidence refresh · exact-source CI #1693 passed · generation manifest validator prototype"
   },
   "statusCards": [
     {
       "title": "Latest verified baseline · development",
-      "value": "Exact-source CI #1687 passed · durable aggregate journal + checkpoint envelope",
-      "detail": "ServerApp CI #1687 passed on 29d975f. Generic file journal, restart recovery, bounded history pages, cursor expiry, and host authorization are verified. Core now validates opaque domain-supplied checkpoint identity, revision, schema framing, and SHA-256 integrity. No checkpoint persistence, generation rotation, compaction, production registration, or multi-visitor shared-world authority is claimed.",
+      "value": "Exact-source CI #1693 passed · aggregate generation manifest validator",
+      "detail": "ServerApp CI #1693 passed on d75a135. Generic journal, bounded history, cursors, host authorization, opaque checkpoint envelope, and a checksummed generation-manifest codec/resolver are verified. Existing journal is recognized as legacy generation zero without mutation. Resolver is not yet wired into FileAggregateStore; no checkpoint persistence, generation switching, compaction, or multi-visitor authority is claimed.",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52165919152"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52166665818"
     },
     {
       "title": "Permanent branch policy",
@@ -505,11 +505,11 @@
     },
     {
       "title": "Domain-neutral aggregate persistence",
-      "value": "Durable journal + bounded history · checkpoint envelope validated",
-      "detail": "Exact-source CI #1687 passed. Core checkpoint envelope defensively copies opaque domain payload and checksum bytes, binds aggregate key/revision/schema, and verifies SHA-256. The file journal remains append-only with 512 MiB hard stop; generation manifests, compaction, retention-epoch advancement, and crash-rotation tests are not implemented. No production registration or multi-visitor shared-world authority.",
+      "value": "Durable journal + bounded history · manifest validator prototype",
+      "detail": "Exact-source CI #1693 passed. Core validates opaque checkpoint envelopes; FileStore validates a checksummed generation manifest and resolves the existing journal as legacy generation zero without mutation. The resolver is not yet wired into FileAggregateStore. No generation journal header, checkpoint loading, manifest switching, compaction, retention-epoch advancement, or crash-rotation tests yet. The 512 MiB cap remains; no production registration or multi-visitor shared-world authority.",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52165919152"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52166665818"
     }
   ],
   "topology": [
@@ -675,6 +675,10 @@
     },
     {
       "label": "Opaque aggregate snapshot checkpoint envelope · defensive copies, aggregate/revision/schema binding, fixed-time SHA-256 validation, tamper and mutation rejection · exact-source CI #1687",
+      "state": "verified"
+    },
+    {
+      "label": "Aggregate generation manifest codec/resolver · legacy generation-zero compatibility, checksummed round-trip, path binding, missing-file and checkpoint-digest rejection · exact-source CI #1693",
       "state": "verified"
     }
   ],
