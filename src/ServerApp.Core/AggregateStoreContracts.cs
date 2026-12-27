@@ -1,3 +1,6 @@
+using System.Security.Cryptography;
+using System.Text;
+
 namespace ServerApp.Core;
 
 /// <summary>Opaque domain aggregate identity. Scope is supplied by the trusted host, never by client claims.</summary>
@@ -140,6 +143,61 @@ public sealed class AggregateAppendCommand
                IdempotencyKey == other.IdempotencyKey &&
                Events.Count == other.Events.Count &&
                Events.Zip(other.Events).All(pair => pair.First.CanonicallyEquals(pair.Second));
+    }
+
+    /// <summary>
+    /// Computes the store-independent canonical SHA-256 fingerprint for this exact command.
+    /// The versioned binary encoding binds aggregate identity, expected revision, idempotency key,
+    /// ordered events, host metadata, dependency provenance, and canonical payload bytes.
+    /// </summary>
+    public byte[] ComputeCanonicalFingerprint()
+    {
+        using var stream = new MemoryStream();
+        using (var writer = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true))
+        {
+            writer.Write(1); // Canonical command fingerprint encoding version.
+            WriteString(writer, Key.Scope);
+            WriteString(writer, Key.AggregateType);
+            WriteString(writer, Key.AggregateId);
+            writer.Write(ExpectedRevision);
+            WriteString(writer, IdempotencyKey);
+            writer.Write(Events.Count);
+            foreach (var item in Events)
+            {
+                WriteString(writer, item.EventId);
+                WriteString(writer, item.EventType);
+                WriteString(writer, item.SchemaId);
+                writer.Write(item.SchemaVersion);
+                writer.Write(item.OccurredAtUtc.UtcDateTime.Ticks);
+                WriteString(writer, item.ActorReference);
+                WriteNullableString(writer, item.CorrelationId);
+                WriteNullableString(writer, item.CausationId);
+                writer.Write(item.Provenance.Count);
+                foreach (var dependency in item.Provenance)
+                {
+                    WriteString(writer, dependency.DependencyId);
+                    writer.Write(dependency.Revision);
+                }
+                var payload = item.CanonicalPayload.Span;
+                writer.Write(payload.Length);
+                writer.Write(payload);
+            }
+        }
+
+        return SHA256.HashData(stream.ToArray());
+
+        static void WriteString(BinaryWriter writer, string value)
+        {
+            var bytes = Encoding.UTF8.GetBytes(value);
+            writer.Write(bytes.Length);
+            writer.Write(bytes);
+        }
+
+        static void WriteNullableString(BinaryWriter writer, string? value)
+        {
+            writer.Write(value is not null);
+            if (value is not null) WriteString(writer, value);
+        }
     }
 }
 
