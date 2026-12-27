@@ -74,7 +74,7 @@
       "commit": "50cf40a966a2a2fec4bc25e4c24dbe7ad05c7c56",
       "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52042270840",
       "status": "passed",
-      "note": "2026-12-27 design checkpoint 50cf40a records the generic file-backed aggregate journal and the recovery durability-confirmation barrier. Exact-head ServerApp CI #1645 passed immediately before this documentation-only follow-up on 11291dd. Recovery now forces validated journal bytes through a durability barrier before exposing recovered receipts, including after an earlier OutcomeUnknown write. The adapter remains outside production host registration. Compaction, opaque cursors, retention epochs, backup/encryption policy, City/Bunnies shared-world authority, multi-visitor persistence, and replication remain unimplemented. Pages is a static artifact, not a live ServerApp connection. Seven branches remain; master is restored to its prior published SHA; NuGet remains frozen."
+      "note": "2026-12-27 design checkpoint 50cf40a records the generic file-backed aggregate journal and the recovery durability-confirmation barrier. Exact-head ServerApp CI #1645 passed on 11291dd before this documentation-only follow-up. Recovery forces validated journal bytes through a durability barrier before exposing recovered receipts, including after an earlier OutcomeUnknown write. The adapter remains outside production host registration. Compaction, opaque cursors, retention epochs, backup/encryption policy, City/Bunnies shared-world authority, multi-visitor persistence, and replication remain unimplemented. The Operations Control Room is a static artifact, not a live ServerApp connection. Sith Policy still reports seven branches; no branch was deleted. The development workflow now publishes the living Sith badge only on development. An already-running pre-fix default-branch evaluation left a badge-only metadata commit on master (assets/sith-policy.json); master application source and published package content were not changed. NuGet remains frozen."
     },
     "implementationEvidence": {
       "commit": "9593c47b784175d1e6058e25637f86ca1b7d9b59",
@@ -372,7 +372,7 @@
   "snapshot": {
     "date": "2026-12-27",
     "sourceRevision": "11291dda256b53e7a0338f9a758041593243fb9e",
-    "label": "Development evidence refresh · exact-head CI #1645 passed · aggregate journal recovery hardened"
+    "label": "Development evidence refresh · exact-head CI #1645 passed · durable aggregate journal and branch badge boundary"
   },
   "statusCards": [
     {
