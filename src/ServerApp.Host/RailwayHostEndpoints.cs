@@ -29,7 +29,8 @@ public static class RailwayHostEndpoints
                     ServerAppOidcHumanProfileResolver humanProfiles,
                     CancellationToken cancellationToken) =>
                 {
-                    if (!HasScope(context.User, authentication.HumanReadScope))
+                    if (!HasScope(context.User, authentication.HumanReadScope) ||
+                        !HasScope(context.User, authentication.HumanDecideScope))
                         return Results.Forbid();
 
                     var human = await humanProfiles.ResolveAsync(context, cancellationToken).ConfigureAwait(false);
