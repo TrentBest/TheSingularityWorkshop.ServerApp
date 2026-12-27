@@ -358,3 +358,23 @@ Core contract checks cover caller-buffer mutation, defensive reads, valid same-k
 ### Next implementation slice
 
 Implement a generation manifest and checkpoint/journal generation reader first, without deleting or compacting the current journal. Prove manifest parsing, checksums, generation identity, and old-vs-new selection under injected failures. Then wire the writer's atomic manifest switch and compaction while preserving the complete receipt index and event-ID index. Keep the existing journal format readable as generation zero for migration; never auto-migrate by destructive rewrite. Only after crash-point recovery tests pass may old generations be garbage-collected or the size limit be reconsidered.
+
+## 16. Generation manifest reader/validator prototype — implementation slice
+
+`AggregateGenerationManifestCodec` now provides a strict, checksummed binary manifest format and a non-destructive active-generation resolver in `ServerApp.FileStore`.
+
+- With no active manifest, the resolver identifies the existing `aggregate-events.journal` layout as legacy generation zero (retention epoch 1); it does not rename, rewrite, or migrate that journal.
+- A manifested generation requires a positive generation number and retention epoch, non-empty journal identity, and a journal filename exactly bound to that generation number and identity.
+- Optional checkpoint metadata is all-or-nothing and binds the checkpoint filename, schema identity/version, covered revision, and SHA-256 digest. The resolver verifies the referenced checkpoint file digest before returning its path.
+- Manifest framing has a fixed magic/schema, bounded length and strings, strict UTF-8 decoding, a SHA-256 checksum verified in fixed time, and rejection of trailing bytes, path substitution, and malformed metadata.
+- Referenced journal/checkpoint files must exist; the journal and checkpoint are subject to explicit recovery-size bounds.
+
+Contract checks cover legacy generation-zero resolution, manifest encode/decode, immutable file references, checksum tampering, path traversal/substitution, missing journal, and checkpoint-file corruption.
+
+### Deliberate boundary
+
+This is a validated format/resolver prototype, not yet wired into `FileAggregateStore`. The store still reads and appends only the legacy journal path; it does not yet load checkpoint state, validate a generation journal header against the manifest identity, write a manifest, switch generations, or compact. The checkpoint payload remains domain-opaque. No old generation is deleted and no active manifest is installed by this change. The 512 MiB hard stop remains unchanged.
+
+### Next implementation slice
+
+Add a generation journal header that cryptographically binds the on-disk journal to the manifest's journal identity. Then make recovery resolve the active manifest and validate the journal header before replay; retain generation zero as the exact legacy path. Only after reads are generation-aware should append and compaction write immutable next-generation files and atomically replace the active manifest.
