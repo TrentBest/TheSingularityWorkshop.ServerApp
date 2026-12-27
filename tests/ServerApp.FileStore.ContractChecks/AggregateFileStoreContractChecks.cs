@@ -7,6 +7,7 @@ internal static class AggregateFileStoreContractChecks
     public static async Task RunAsync()
     {
         await ReopensDurableBatchesAndReceipts();
+        await HistoryPagesAreBoundedOpaqueAndExpire();
         await RecoversTornTailAndContinues();
         await RejectsCompleteChecksumCorruption();
         await RejectsUnknownJournalSchema();
@@ -45,6 +46,44 @@ internal static class AggregateFileStoreContractChecks
                         (2L, 0, "event-c")
                     ]),
             "The journal did not reconstruct ordered batches and revisions after restart.");
+    }
+
+    private static async Task HistoryPagesAreBoundedOpaqueAndExpire()
+    {
+        using var directory = new TemporaryDirectory();
+        var clock = new ManualTimeProvider(DateTimeOffset.UnixEpoch);
+        var firstStore = new FileAggregateStore(directory.Path, timeProvider: clock);
+        await firstStore.AppendAsync(Command(Key(), 0, "history-page",
+            Event("event-a"), Event("event-b"), Event("event-c"), Event("event-d"), Event("event-e")));
+
+        var first = await firstStore.ReadHistoryPageAsync(Key(), null, 2);
+        var firstCursor = first.NextCursor
+            ?? throw new InvalidOperationException("The first history page did not return a continuation cursor.");
+        var reopenedStore = new FileAggregateStore(directory.Path, timeProvider: clock);
+        var second = await reopenedStore.ReadHistoryPageAsync(Key(), firstCursor, 2);
+        var secondCursor = second.NextCursor
+            ?? throw new InvalidOperationException("The second history page did not return a continuation cursor.");
+        var third = await reopenedStore.ReadHistoryPageAsync(Key(), secondCursor, 2);
+        var wrongAggregate = await reopenedStore.ReadHistoryPageAsync(
+            new AggregateKey("tenant-file", "test.aggregate", "other-world"), firstCursor, 2);
+        var tampered = await reopenedStore.ReadHistoryPageAsync(
+            Key(), firstCursor[..^1] + (firstCursor[^1] == 'A' ? "B" : "A"), 2);
+
+        Require(first.Status == AggregateHistoryPageStatus.Success &&
+                first.Events.Select(item => item.Event.EventId).SequenceEqual(["event-a", "event-b"]) &&
+                !firstCursor.Contains("world-1", StringComparison.Ordinal) &&
+                second.Events.Select(item => item.Event.EventId).SequenceEqual(["event-c", "event-d"]) &&
+                third.Events.Select(item => item.Event.EventId).SequenceEqual(["event-e"]) &&
+                third.NextCursor is null &&
+                wrongAggregate.Status == AggregateHistoryPageStatus.CursorInvalid &&
+                tampered.Status == AggregateHistoryPageStatus.CursorInvalid,
+            "File-store history cursors did not provide bounded, ordered, aggregate-bound pages.");
+
+        clock.Advance(TimeSpan.FromMinutes(16));
+        var expired = await reopenedStore.ReadHistoryPageAsync(Key(), firstCursor, 2);
+        Require(expired.Status == AggregateHistoryPageStatus.CursorExpired &&
+                expired.Events.Count == 0 && expired.NextCursor is null,
+            "An expired file-store cursor did not return an explicit expiry result.");
     }
 
     private static async Task RecoversTornTailAndContinues()
