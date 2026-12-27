@@ -17,6 +17,8 @@ internal static class AggregateFileStoreContractChecks
         await DuplicateEventIdBatchDoesNotPartiallyCommit();
         await OpensAndAppendsManifestedJournalGeneration();
         await RestoresCheckpointIndexesBeforeJournalReplay();
+        await CompactsAndPreservesRetryAndSuffixSemantics();
+        await GenerationInstallFaultsSelectOnlyOldOrNewState();
     }
 
     private static async Task ReopensDurableBatchesAndReceipts()
@@ -411,5 +413,117 @@ internal static class AggregateFileStoreContractChecks
                 reopenedHistory.Events[0].AggregateRevision == 2,
             "Checkpoint recovery did not restore aggregate revision, event-ID uniqueness, idempotency receipts, and the journal suffix boundary.");
     }
+
+
+    private static async Task CompactsAndPreservesRetryAndSuffixSemantics()
+    {
+        using var directory = new TemporaryDirectory();
+        var store = new FileAggregateStore(directory.Path);
+        var firstCommand = Command(Key(), 0, "compact-first", Event("compact-event-a"));
+        var secondCommand = Command(Key(), 1, "compact-second", Event("compact-event-b"));
+        var first = await store.AppendAsync(firstCommand);
+        await store.AppendAsync(secondCommand);
+        var oldCursorPage = await store.ReadHistoryPageAsync(Key(), null, 1);
+        var checkpoint = AggregateSnapshotCheckpoint.Create(
+            Key(), 1, "city.place.snapshot", 1,
+            System.Text.Encoding.UTF8.GetBytes("domain snapshot at revision one"));
+
+        var compacted = await store.CompactAsync([checkpoint]);
+        var reopened = new FileAggregateStore(directory.Path);
+        var head = await reopened.ReadAsync(Key());
+        var history = await reopened.ReadHistoryPageAsync(Key(), null, 10);
+        var oldCursor = await reopened.ReadHistoryPageAsync(Key(), oldCursorPage.NextCursor, 10);
+        var retry = await reopened.AppendAsync(firstCommand);
+        var duplicate = await reopened.AppendAsync(
+            Command(Key(), 2, "compact-duplicate", Event("compact-event-a")));
+        var suffix = await reopened.AppendAsync(
+            Command(Key(), 2, "compact-third", Event("compact-event-c")));
+        var afterSuffix = new FileAggregateStore(directory.Path);
+        var afterSuffixHead = await afterSuffix.ReadAsync(Key());
+
+        Require(first.Status == AggregateAppendStatus.Committed &&
+                oldCursorPage.NextCursor is not null &&
+                compacted.Status == AggregateCompactionStatus.Committed &&
+                compacted.Generation == 1 && compacted.RetentionEpoch == 2 &&
+                head.Revision == 2 && head.EventCount == 1 &&
+                head.Checkpoint?.CoveredRevision == 1 &&
+                head.EarliestRetainedEventRevision == 2 &&
+                history.RetentionEpoch == 2 &&
+                history.EarliestRetainedEventRevision == 2 &&
+                history.Events.Count == 1 &&
+                history.Events[0].Event.EventId == "compact-event-b" &&
+                oldCursor.Status == AggregateHistoryPageStatus.RetentionGap &&
+                oldCursor.Events.Count == 0 &&
+                retry.Status == AggregateAppendStatus.Replayed &&
+                retry.Receipt?.CommitId == first.Receipt?.CommitId &&
+                duplicate.Status == AggregateAppendStatus.DuplicateEventId &&
+                suffix.Status == AggregateAppendStatus.Committed &&
+                afterSuffixHead.Revision == 3 &&
+                afterSuffixHead.EventCount == 2,
+            "Compaction did not preserve receipt replay, event-ID uniqueness, cursor retention gaps, and the journal suffix.");
+    }
+
+    private static async Task GenerationInstallFaultsSelectOnlyOldOrNewState()
+    {
+        foreach (var faultPoint in Enum.GetValues<AggregateGenerationInstallPoint>())
+        {
+            using var directory = new TemporaryDirectory();
+            var seedStore = new FileAggregateStore(directory.Path);
+            await seedStore.AppendAsync(Command(Key(), 0, "fault-first", Event("fault-event-a")));
+            await seedStore.AppendAsync(Command(Key(), 1, "fault-second", Event("fault-event-b")));
+            var checkpoint = AggregateSnapshotCheckpoint.Create(
+                Key(), 1, "city.place.snapshot", 1,
+                System.Text.Encoding.UTF8.GetBytes("snapshot for crash matrix"));
+
+            var faultingStore = new FileAggregateStore(
+                directory.Path, null, null,
+                point =>
+                {
+                    if (point == faultPoint)
+                        throw new InjectedGenerationFailureException();
+                });
+
+            AggregateCompactionResult? result = null;
+            var injected = false;
+            try
+            {
+                result = await faultingStore.CompactAsync([checkpoint]);
+            }
+            catch (InjectedGenerationFailureException)
+            {
+                injected = true;
+            }
+
+            var recovered = new FileAggregateStore(directory.Path);
+            var head = await recovered.ReadAsync(Key());
+            var history = await recovered.ReadHistoryPageAsync(Key(), null, 10);
+            var committedBeforeFailure = faultPoint == AggregateGenerationInstallPoint.ManifestReplaced;
+
+            if (committedBeforeFailure)
+            {
+                Require(!injected &&
+                        result?.Status == AggregateCompactionStatus.OutcomeUnknown &&
+                        head.Revision == 2 && head.EventCount == 1 &&
+                        head.Checkpoint?.CoveredRevision == 1 &&
+                        history.Events.Count == 1 &&
+                        history.Events[0].Event.EventId == "fault-event-b" &&
+                        history.RetentionEpoch == 2,
+                    $"A failure at {faultPoint} did not recover the complete new generation.");
+            }
+            else
+            {
+                Require(injected && result is null &&
+                        head.Revision == 2 && head.EventCount == 2 &&
+                        head.Checkpoint is null &&
+                        history.Events.Count == 2 &&
+                        history.Events[0].Event.EventId == "fault-event-a" &&
+                        history.Events[1].Event.EventId == "fault-event-b" &&
+                        history.RetentionEpoch == 1,
+                    $"A failure at {faultPoint} did not leave the complete old generation authoritative.");
+            }
+        }
+    }
+
+    private sealed class InjectedGenerationFailureException : Exception;
 
 }
