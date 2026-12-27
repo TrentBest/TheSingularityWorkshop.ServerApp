@@ -71,10 +71,10 @@
   },
   "evidence": {
     "latestDocumentationCheckpoint": {
-      "commit": "fba9aa3511e466d605254c77e6919a2f79eeff05",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52167637623",
+      "commit": "11d24237ef8f99add3fc437fb98e637e086e1f0b",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52168183307",
       "status": "passed",
-      "note": "Exact-source ServerApp CI #1702 passed on fba9aa3. The checksummed active-generation manifest resolver and 76-byte manifest-bound journal header are now wired into FileAggregateStore. With no manifest, the existing aggregate-events.journal remains exact legacy generation zero. With a manifested no-checkpoint generation, reads, bounded history cursors, appends, torn-tail repair, durability confirmation, and reopen use the resolved journal path; cursor retention epoch comes from the manifest. Header generation/epoch/identity mismatch fails closed. A checkpoint-bearing manifest is validated but rejected with NotSupportedException until checkpoint-covered aggregate metadata and domain state can be restored. Contract checks cover generation-zero compatibility, manifested read/append/reopen, epoch propagation, missing/tampered files, and checkpoint fail-closed. No generation writer, atomic manifest switch, compaction, retention-epoch advancement, or crash-point installer exists. The 512 MiB hard stop remains."
+      "note": "Exact-source ServerApp CI #1710 passed on 11d2423. FileAggregateStore now resolves active generation manifests and manifest-bound journal headers, preserves legacy generation zero, and supports read/append/reopen for manifested no-checkpoint journals with manifest retention-epoch cursor binding. Checkpoint-bearing generations fail closed pending snapshot-state restore. AggregateAppendCommand now computes a versioned canonical SHA-256 fingerprint over the full aggregate key, expected revision, idempotency key, ordered event envelope metadata, dependency provenance, and exact payload bytes. FileAggregateStore retains fingerprints with receipts and compares them in fixed time; recovery recomputes them from journal commands. AggregateEventDraft payload access returns defensive copies, with a MemoryMarshal mutation regression test. No checkpoint-state file codec, compaction, generation writer/manifest switch, retention-epoch advancement, or crash-injection installer is implemented. The 512 MiB hard stop remains."
     },
     "implementationEvidence": {
       "commit": "9593c47b784175d1e6058e25637f86ca1b7d9b59",
@@ -94,12 +94,12 @@
       ]
     },
     "aggregatePersistence": {
-      "status": "generic-file-backed-journal-with-active-generation-recovery-and-bounded-history-no-compaction",
-      "claim": "Domain-neutral Core contracts, a process-local in-memory adapter, and a separate generic FileAggregateStore exist. Exact-source ServerApp CI #1702 passed on fba9aa3. The journal retains atomic command/receipt frames, durable append acknowledgement, receipt-before-revision retry semantics, restart recovery, torn-final-frame repair, corruption rejection, cross-process writer arbitration, bounded history pages, signed process-scoped cursors, and host authorization. Core provides a domain-owned opaque AggregateSnapshotCheckpoint envelope with defensive copies, aggregate/revision/schema binding, and fixed-time SHA-256 verification. FileStore has a strict checksummed active-generation manifest and 76-byte manifest-bound journal identity header. FileAggregateStore now resolves the active generation under its exclusive lock; legacy generation zero remains byte-for-byte on the old journal path, while manifested no-checkpoint generations support read, append, reopen, torn-tail repair, durable recovery confirmation, and manifest retention-epoch cursor binding. Checkpoint-bearing manifests fail closed until snapshot-covered aggregate metadata and domain state are restored. No generation writer, atomic manifest switch, compaction, retention-epoch advancement, crash-injection installer, backup/restore policy, or encryption-at-rest policy exists. The 512 MiB hard stop remains. No production registration, City/Bunnies multi-visitor authority, or replication is claimed.",
+      "status": "generic-file-backed-journal-with-active-generation-recovery-and-canonical-receipt-fingerprints-no-compaction",
+      "claim": "Domain-neutral Core contracts, a process-local in-memory adapter, and a separate generic FileAggregateStore exist. Exact-source ServerApp CI #1710 passed on 11d2423. The generic journal retains atomic command/receipt frames, durable append acknowledgement, receipt-before-revision retry semantics, restart recovery, torn-final-frame repair, corruption rejection, cross-process writer arbitration, bounded history pages, signed process-scoped cursors, and host authorization. Active-generation manifest/header recovery is wired: legacy generation zero is preserved unchanged; manifested no-checkpoint journals support read, append, reopen, torn-tail repair, and manifest retention-epoch cursor binding; checkpoint-bearing manifests fail closed until state restoration exists. Core defines opaque AggregateSnapshotCheckpoint and a versioned canonical SHA-256 command fingerprint over the full command and immutable host metadata. FileAggregateStore retains the computed fingerprint with each receipt and compares in fixed time; public event payload access returns defensive copies. There is no checkpoint-state file codec or restore path, generation writer/atomic manifest switch, compaction, retention-epoch advancement, crash-injection installer, backup/restore policy, or encryption-at-rest policy. The 512 MiB hard stop remains. No production registration, City/Bunnies multi-visitor authority, or replication is claimed.",
       "firstDomainConsumer": "SingularityBunnies development conversion emits a provenance-bearing collectible with process-local idempotency only; it is not durable host authority.",
       "proposedContract": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/issues/26#issuecomment-8109241980",
       "integrationTarget": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/issues/33",
-      "nextGate": "Implement the checkpoint state envelope that preserves each aggregate's covered revision, complete event-ID uniqueness index, and all idempotency receipts (including canonical request fingerprints and original receipts) alongside the domain-opaque snapshot. Restore that state before replaying the generation journal suffix. Then add a fault-injectable generation installer: write/flush immutable checkpoint and journal generation files, validate them through the active resolver, and atomically replace the active manifest as the sole commit point. Test every interruption boundary in a fresh process; recovery must select exactly the old or new complete generation. Only after this passes may compaction prune covered history and advance retention epoch. Keep the 512 MiB cap and define backup/restore plus encryption policy before production registration and authenticated two-visitor integration."
+      "nextGate": "Define and test a checkpoint-set file codec that stores domain-opaque AggregateSnapshotCheckpoint payloads together with each aggregate's covered revision, pruned event-ID uniqueness index, and all idempotency receipts plus canonical request fingerprints. Then restore checkpoint state before replaying journal suffix frames, expose the checkpoint and earliest retained event revision on history reads, and add a compaction command requiring a complete domain-supplied snapshot set. Only after that should the generation installer write/flush immutable checkpoint and journal files and atomically replace the active manifest. Fault-inject every write/flush/switch/cleanup boundary and prove fresh-process recovery chooses a complete old or new generation. Keep the 512 MiB cap until all recovery checks pass; define backup/restore and encryption policy before production registration."
     },
     "hostedComponentCompletion": {
       "commit": "79f2bf26e751471a1e3ed5d014597d2bbb54a254",
@@ -371,17 +371,17 @@
   ],
   "snapshot": {
     "date": "2026-12-27",
-    "sourceRevision": "fba9aa3511e466d605254c77e6919a2f79eeff05",
-    "label": "Development evidence refresh · exact-source CI #1702 passed · active generation recovery wired"
+    "sourceRevision": "11d24237ef8f99add3fc437fb98e637e086e1f0b",
+    "label": "Development evidence refresh · exact-source CI #1710 passed · immutable canonical command fingerprints"
   },
   "statusCards": [
     {
       "title": "Latest verified baseline · development",
-      "value": "Exact-source CI #1702 passed · active generation recovery wired",
-      "detail": "ServerApp CI #1702 passed on fba9aa3. FileAggregateStore now resolves the checksummed active manifest and manifest-bound journal header, preserves legacy generation zero, and reads/appends/reopens manifested no-checkpoint journals using the manifest retention epoch. Checkpoint-bearing generations fail closed until snapshot state restoration exists. No generation writer, compaction, or multi-visitor authority is claimed.",
+      "value": "Exact-source CI #1710 passed · active-generation recovery + receipt fingerprints",
+      "detail": "ServerApp CI #1710 passed on 11d2423. FileAggregateStore supports legacy generation zero and manifested no-checkpoint generation recovery/append/reopen. Core canonical command fingerprints bind ordered events and host metadata; FileStore retains and compares fingerprints in fixed time. Checkpoint-bearing generations still fail closed; checkpoint-state restore, generation writing, compaction, and multi-visitor authority remain unimplemented.",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52167637623"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52168183307"
     },
     {
       "title": "Permanent branch policy",
@@ -505,11 +505,11 @@
     },
     {
       "title": "Domain-neutral aggregate persistence",
-      "value": "Durable journal + active-generation recovery · compaction pending",
-      "detail": "Exact-source CI #1702 passed. Legacy generation zero remains unchanged; manifested no-checkpoint generations now support recovery, append, reopen, torn-tail repair, and retention-epoch cursor binding through the active manifest. Checkpoint-bearing generations fail closed until store metadata/domain snapshot restoration is implemented. No generation writer, atomic manifest switch, compaction, crash-injection installer, or multi-visitor authority yet; 512 MiB hard stop remains.",
+      "value": "Active-generation recovery + canonical receipt fingerprints · compaction pending",
+      "detail": "Exact-source CI #1710 passed. Legacy generation zero and manifested no-checkpoint journals support recovery, append, and reopen. Canonical command fingerprints bind all immutable command fields and are retained with receipts; payload memory views are defensive. No checkpoint-set persistence/restore, generation writer, compaction, retention-epoch advancement, crash-injection installer, or multi-visitor authority yet; 512 MiB hard stop remains.",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52167637623"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52168183307"
     }
   ],
   "topology": [
@@ -683,6 +683,10 @@
     },
     {
       "label": "FileAggregateStore active-generation recovery · legacy generation-zero compatibility, manifest-bound journal identity, manifested read/append/reopen, retention-epoch binding, checkpoint fail-closed · exact-source CI #1702",
+      "state": "verified"
+    },
+    {
+      "label": "Canonical aggregate command fingerprints · versioned SHA-256 binding of complete ordered command and host metadata, fixed-time receipt comparison, defensive payload view · exact-source CI #1710",
       "state": "verified"
     }
   ],
