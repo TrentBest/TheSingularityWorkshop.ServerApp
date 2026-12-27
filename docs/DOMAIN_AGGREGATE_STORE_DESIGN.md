@@ -394,3 +394,21 @@ The resolver and header codec are still not wired into `FileAggregateStore`. The
 ### Next implementation slice
 
 Wire generation-aware recovery before introducing any generation writer: resolve the active descriptor under the existing exclusive lock; preserve generation zero behavior exactly; for manifested generations validate and skip the fixed header; fail closed on a checkpoint-bearing manifest until checkpoint state restoration is implemented; initialize the cursor retention epoch from the active manifest; and use the resolved active journal path for reads, tail repair, and appends. Add reopen, page, retry, and append tests against a manifested no-checkpoint generation. Only then implement checkpoint restoration and generation switching.
+
+## 18. FileAggregateStore active-generation recovery — implementation slice
+
+`FileAggregateStore` now resolves the active generation under its existing exclusive sidecar lock before reading or appending.
+
+- With no active manifest, the exact legacy `aggregate-events.journal` path and zero-byte frame offset remain unchanged.
+- With a manifested generation, recovery validates the manifest-bound journal header, begins frame replay immediately after the fixed header, and initializes history cursors from the manifest retention epoch.
+- Append, journal-size checks, torn-tail repair, and the recovery durability-confirmation flush all target the resolved active journal path rather than a hard-coded legacy filename.
+- A checkpoint-bearing manifest is validated by the resolver but rejected by `FileAggregateStore` with `NotSupportedException` until checkpoint-covered aggregate state restoration exists. It is never silently replayed as an empty aggregate.
+- A manifested generation without a checkpoint can now be read, appended, and reopened. Contract checks prove retention-epoch propagation, durable append/reopen, and fail-closed behavior for checkpoint-bearing manifests.
+
+### Deliberate boundary
+
+This wires generation-aware journal recovery, not generation creation. There is still no API to write a checkpoint, create a next generation, atomically replace the active manifest, advance the retention epoch, compact history, or garbage-collect old files. The current append-only journal and 512 MiB hard stop remain. The manifest format is a local-filesystem protocol only; network filesystems and multi-host consistency are not implied.
+
+### Next implementation slice
+
+Implement a crash-safe generation installer that writes and flushes the immutable checkpoint and journal header/files, validates them through the same resolver, then atomically replaces the active manifest as the single commit point. Inject failures before and after each file creation/write/flush and manifest replacement; fresh-process recovery must select the complete old or complete new generation. Preserve the receipt and event-ID indexes in checkpoint metadata before enabling any pruning.
