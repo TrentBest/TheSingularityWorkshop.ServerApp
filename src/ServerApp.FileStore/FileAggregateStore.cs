@@ -207,10 +207,6 @@ public sealed class FileAggregateStore : IAggregateStore
     private StoreState RecoverAndLoad(bool repairTornTail)
     {
         var activeGeneration = AggregateGenerationManifestCodec.ResolveActive(_directory);
-        if (activeGeneration.CheckpointPath is not null)
-            throw new NotSupportedException(
-                "This FileAggregateStore version validates checkpoint references but does not yet restore checkpoint-covered aggregate state.");
-
         var state = new StoreState
         {
             RetentionEpoch = activeGeneration.RetentionEpoch,
