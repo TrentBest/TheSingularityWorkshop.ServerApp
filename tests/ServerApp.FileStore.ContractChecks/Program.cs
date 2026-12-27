@@ -6,6 +6,9 @@ using ServerApp.FileStore;
 if (args.Length == 4 && args[0] == "--aggregate-writer")
     return await AggregateFileStoreContractChecks.RunWriterProcessAsync(args[1], args[2], args[3]);
 
+if (args.Length == 3 && args[0] == "--generation-crash-child")
+    return await AggregateFileStoreContractChecks.RunGenerationCrashProcessAsync(args[1], args[2]);
+
 var checks = new (string Name, Func<Task> Run)[]
 {
     ("file journal commits and recovers registrations after restart", RecoversRegistration),
