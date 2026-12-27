@@ -207,7 +207,11 @@ public sealed record AggregateEventRecord(
     long AggregateRevision,
     int Ordinal);
 
-public sealed record AggregateReadResult(long Revision, int EventCount);
+public sealed record AggregateReadResult(
+    long Revision,
+    int EventCount,
+    AggregateSnapshotCheckpoint? Checkpoint = null,
+    long EarliestRetainedEventRevision = 1);
 
 public enum AggregateHistoryPageStatus
 {
@@ -223,7 +227,8 @@ public sealed record AggregateHistoryPage(
     long Revision,
     long RetentionEpoch,
     IReadOnlyList<AggregateEventRecord> Events,
-    string? NextCursor)
+    string? NextCursor,
+    long EarliestRetainedEventRevision = 1)
 {
     public const int MaximumPageSize = 500;
 }
