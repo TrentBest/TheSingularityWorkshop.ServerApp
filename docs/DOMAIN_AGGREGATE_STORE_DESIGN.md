@@ -481,15 +481,15 @@ Implement the compaction operation and generation installer. Under the exclusive
 - The active-manifest replacement is the single generation commit point. Failures before replacement leave the old manifest (or legacy generation zero) authoritative. A failure reported after replacement returns `OutcomeUnknown`; callers must resolve by reading the active store.
 - Old generations and orphan temp/final files are deliberately retained. This slice does not garbage-collect files.
 
-An internal fault-injection seam covers checkpoint temp creation/flush, journal temp creation/flush, checkpoint/journal installation, manifest temp creation/flush, candidate validation, and manifest replacement. The contract matrix reopens a fresh store after every injected failure and verifies it selects the complete old generation before the switch or complete new generation after the switch. A successful-compaction test verifies cursor `RetentionGap`, receipt replay, duplicate event-ID rejection, and post-checkpoint suffix append/reopen.
+An internal fault-injection seam covers checkpoint temp creation/flush, journal temp creation/flush, checkpoint/journal installation, manifest temp creation/flush, candidate validation, and manifest replacement. The contract matrix launches a separate `dotnet` child process and terminates it with `Environment.Exit` at each boundary. The parent then opens a fresh FileAggregateStore and verifies it selects the complete old generation before the switch or complete new generation after the switch. A successful-compaction test verifies cursor `RetentionGap`, receipt replay, duplicate event-ID rejection, and post-checkpoint suffix append/reopen.
 
 ### Durability boundary
 
-These tests inject exceptions in-process at each installer boundary, then reopen a fresh FileAggregateStore instance to verify which generation is authoritative. They do not yet terminate a separate process or prove power-loss behavior, storage-controller cache persistence, directory-entry durability on every filesystem, network-filesystem semantics, or multi-host consistency. The active manifest is switched by same-directory replacement; no old generation is deleted. The 512 MiB journal/checkpoint-set limits remain. Backup/restore and encryption-at-rest policy remain production prerequisites.
+These tests terminate a separate process at each installer boundary and reopen the store in the parent process. They do not prove power-loss behavior, storage-controller cache persistence, directory-entry durability on every filesystem, network-filesystem semantics, or multi-host consistency. The active manifest is switched by same-directory replacement; no old generation is deleted. The 512 MiB journal/checkpoint-set limits remain. Backup/restore and encryption-at-rest policy remain production prerequisites.
 
 ### Next implementation slice
 
-Run the full exact-source CI and Pages evidence gate. Then strengthen crash testing with fresh-process subprocess termination rather than only in-process injected exceptions, test repeated/ambiguous compaction requests, add stale-cursor and multi-aggregate partial-checkpoint cases, and define safe generation garbage collection. Do not lift the 512 MiB cap or register this adapter as production shared-world authority until those gates pass.
+Run the full exact-source CI and Pages evidence gate. Then test repeated/ambiguous compaction requests and outcome-unknown resolution, examine power-loss/directory-entry durability on supported filesystems, and define safe generation garbage collection. Do not lift the 512 MiB cap or register this adapter as production shared-world authority until those gates pass.
 
 ## 24. Partial aggregate compaction and candidate equivalence
 
