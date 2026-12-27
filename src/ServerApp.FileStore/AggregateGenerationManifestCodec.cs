@@ -145,7 +145,23 @@ internal static class AggregateGenerationManifestCodec
         }
 
         var bytes = File.ReadAllBytes(manifestPath);
-        var manifest = Decode(bytes);
+        return ResolveManifest(directory, Decode(bytes));
+    }
+
+    public static AggregateGenerationDescriptor ResolveCandidate(
+        string directoryPath,
+        AggregateGenerationManifest manifest)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(directoryPath);
+        ArgumentNullException.ThrowIfNull(manifest);
+        return ResolveManifest(Path.GetFullPath(directoryPath), manifest);
+    }
+
+    private static AggregateGenerationDescriptor ResolveManifest(
+        string directory,
+        AggregateGenerationManifest manifest)
+    {
+        ValidateStructure(manifest);
         var journalPath = Path.Combine(directory, manifest.JournalFileName);
         if (!File.Exists(journalPath))
             throw new InvalidDataException("The active aggregate generation references a missing journal file.");
