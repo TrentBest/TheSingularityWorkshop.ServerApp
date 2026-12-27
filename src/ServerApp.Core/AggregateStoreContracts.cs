@@ -201,12 +201,11 @@ public sealed record AggregateAppendResult(
 public interface IAggregateStore
 {
     ValueTask<AggregateReadResult> ReadAsync(AggregateKey key, CancellationToken cancellationToken = default);
-    ValueTask<IReadOnlyList<AggregateEventRecord>> ReadHistoryAsync(AggregateKey key, CancellationToken cancellationToken = default);
     ValueTask<AggregateHistoryPage> ReadHistoryPageAsync(AggregateKey key, string? cursor, int pageSize, CancellationToken cancellationToken = default);
     ValueTask<AggregateAppendResult> AppendAsync(AggregateAppendCommand command, CancellationToken cancellationToken = default);
 }
 
-public enum AggregateAccessOperation { Read, ReadHistory, Append }
+public enum AggregateAccessOperation { Read, ReadHistoryPage, Append }
 
 /// <summary>Host policy boundary. The storage adapter never treats a scope string as authorization.</summary>
 public interface IAggregateAuthorizationPolicy
@@ -234,12 +233,6 @@ public sealed class AuthorizedAggregateStore
     {
         await AuthorizeAsync(principalReference, key, AggregateAccessOperation.Read, cancellationToken).ConfigureAwait(false);
         return await _store.ReadAsync(key, cancellationToken).ConfigureAwait(false);
-    }
-
-    public async ValueTask<IReadOnlyList<AggregateEventRecord>> ReadHistoryAsync(string principalReference, AggregateKey key, CancellationToken cancellationToken = default)
-    {
-        await AuthorizeAsync(principalReference, key, AggregateAccessOperation.ReadHistory, cancellationToken).ConfigureAwait(false);
-        return await _store.ReadHistoryAsync(key, cancellationToken).ConfigureAwait(false);
     }
 
     public async ValueTask<AggregateAppendResult> AppendAsync(string principalReference, AggregateAppendCommand command, CancellationToken cancellationToken = default)
