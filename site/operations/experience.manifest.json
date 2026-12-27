@@ -71,10 +71,10 @@
   },
   "evidence": {
     "latestDocumentationCheckpoint": {
-      "commit": "218649ee3a6048bb8d05f931f512a6ad93dfc811",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/51716554112",
+      "commit": "ad6020d17c33cd33a73f69cb97d930cf778f3bca",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52038439338",
       "status": "passed",
-      "note": "2026-12-26 development checkpoint: exact-head ServerApp CI #1601 passed. RailwaySessionRecovery now completes exactly one final durable accepted-command record with no observation: it replays from the immutable session seed using the trusted host-derived audience persisted as journal metadata, holds the exclusive single-writer journal during repair, and durably appends the regenerated observation before returning the session. Complete malformed records, multiple/unexpected unmatched records, invalid audience, source/identity mismatch, and replay divergence remain fail-closed. No authenticated remote railway route or browser binding exists. Seven branches remain; no branch was deleted or rewritten. NuGet remains frozen."
+      "note": "2026-12-27 development checkpoint: exact-head ServerApp CI #1615 passed on ad6020d. The domain-neutral aggregate Core contract and test-only in-memory adapter from 628b3c3 are included in this validated source. CI also builds and checks the separate existing bot-build file store; that store is not the generic aggregate adapter. No generic durable aggregate store, production aggregate registration, snapshots/cursors, City/Bunnies shared-world persistence, or replication is claimed. Railway controller intent is now mapped through an authenticated host route; Pages remains a static artifact and does not connect to the host. Seven branches remain; no branch was deleted or rewritten. NuGet remains frozen."
     },
     "implementationEvidence": {
       "commit": "9593c47b784175d1e6058e25637f86ca1b7d9b59",
@@ -94,12 +94,12 @@
       ]
     },
     "aggregatePersistence": {
-      "status": "design-only",
-      "claim": "No generic aggregate store, durable shared-world authority, or multi-visitor persistence is implemented.",
+      "status": "contract-implemented-in-memory-only",
+      "claim": "Domain-neutral aggregate Core contracts and a deterministic in-memory adapter exist in the contract-check test project; exact-head CI #1615 passed with this code. The adapter is not registered in production and does not survive process restart. No generic file-backed durable aggregate store, snapshot/cursor implementation, City/Bunnies shared-world authority, multi-visitor persistence, or replication is implemented.",
       "firstDomainConsumer": "SingularityBunnies development conversion emits a provenance-bearing collectible with process-local idempotency only; it is not durable host authority.",
-      "proposedContract": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/issues/26#issuecomment-7900618002",
+      "proposedContract": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/issues/26#issuecomment-8107906178",
       "integrationTarget": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/issues/33",
-      "nextGate": "Review aggregate revision, idempotency recovery, event identity, snapshot, cursor-retention, and host authorization semantics; then prove a deterministic in-memory contract adapter before file persistence."
+      "nextGate": "Implement a separate generic file-backed adapter with atomic receipt+event persistence, process-level locking, crash/torn-tail/corruption recovery, durable outcome-unknown resolution, and restart/concurrent-writer contract checks. Then review snapshots/cursors and host composition before any domain integration. Existing FileBotBuildRegistryStore remains bot-build-specific evidence, not the generic adapter."
     },
     "hostedComponentCompletion": {
       "commit": "79f2bf26e751471a1e3ed5d014597d2bbb54a254",
@@ -370,18 +370,18 @@
     "The CiAi provider observer is an observation-only source component; the executable host does not register a provider credential adapter, retrieve artifact bytes, accept V1 evidence, or transition an Execution task."
   ],
   "snapshot": {
-    "date": "2026-12-26",
-    "sourceRevision": "218649ee3a6048bb8d05f931f512a6ad93dfc811",
-    "label": "Development evidence refresh · ServerApp CI #1601 passed · interrupted railway command recovery"
+    "date": "2026-12-27",
+    "sourceRevision": "ad6020d17c33cd33a73f69cb97d930cf778f3bca",
+    "label": "Development evidence refresh · exact-head CI #1615 passed · aggregate contract implemented in-memory only"
   },
   "statusCards": [
     {
       "title": "Latest verified baseline · development",
-      "value": "Exact-head CI #1601 passed · interrupted railway recovery",
-      "detail": "ServerApp CI #1601 passed on development source 218649ee3a6048bb8d05f931f512a6ad93dfc811. Railway recovery now deterministically completes one final accepted-command record lacking an observation, using the persisted trusted audience and exclusive journal repair; malformed or divergent history still fails closed. No authenticated remote railway route or Pages-to-host connection exists.",
+      "value": "Exact-head CI #1615 passed · aggregate contract verified in-memory",
+      "detail": "ServerApp CI #1615 passed on development source ad6020d17c33cd33a73f69cb97d930cf778f3bca. The aggregate Core contract and test-only in-memory adapter are included; no generic durable aggregate adapter or production registration is claimed. Railway session recovery remains CI-verified; the authenticated controller route is host-mapped, but the host remains loopback-only.",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/51716554112"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52038439338"
     },
     {
       "title": "Permanent branch policy",
@@ -502,6 +502,14 @@
       "state": "good",
       "tone": "mint",
       "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/51716554112"
+    },
+    {
+      "title": "Domain-neutral aggregate persistence",
+      "value": "Core contract + in-memory contract checks · CI verified",
+      "detail": "Atomic multi-event append semantics, one revision per batch, compare-and-swap, receipt-before-CAS idempotent retry, event-ID uniqueness, ordered reads, concurrent-writer checks, and host authorization seam pass in the test-only adapter. No generic durable file adapter, production registration, snapshots/cursors, City/Bunnies shared-world authority, or replication.",
+      "state": "good",
+      "tone": "mint",
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52033969719"
     }
   ],
   "topology": [
@@ -655,6 +663,10 @@
     },
     {
       "label": "Railway session seed + host registry · durable command→Physics→observation ordering + exact retry + restart recovery · exact-head CI #1592",
+      "state": "verified"
+    },
+    {
+      "label": "Domain-neutral aggregate Core contracts + test-only in-memory adapter · atomic batch, CAS, idempotency recovery, event identity, concurrent writers, read-after-append, host authorization · exact-head CI #1615",
       "state": "verified"
     }
   ],
