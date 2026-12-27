@@ -71,10 +71,10 @@
   },
   "evidence": {
     "latestDocumentationCheckpoint": {
-      "commit": "cd5efd9374a4a0de67224591cc9afc91b8218002",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52041379341",
+      "commit": "50cf40a966a2a2fec4bc25e4c24dbe7ad05c7c56",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52042270840",
       "status": "passed",
-      "note": "2026-12-27 design checkpoint cd5efd9 passed exact-head ServerApp CI #1642. The validated source includes Core aggregate contracts, the process-local semantics adapter, and a generic FileAggregateStore with durable checksummed command+receipt frames, bounded exclusive cross-process locking, restart replay, torn-tail repair, and fail-closed checksum/schema validation. The file adapter is not registered in production. Snapshots, opaque cursors, retention epochs, compaction, backup/encryption policy, City/Bunnies shared-world authority, multi-visitor persistence, and replication remain unimplemented. The Operations Control Room remains a static artifact, not a live ServerApp connection. Seven branches remain; no branch was deleted. Master is restored to its prior published SHA; NuGet remains frozen."
+      "note": "2026-12-27 design checkpoint 50cf40a records the generic file-backed aggregate journal and the recovery durability-confirmation barrier. Exact-head ServerApp CI #1645 passed immediately before this documentation-only follow-up on 11291dd. Recovery now forces validated journal bytes through a durability barrier before exposing recovered receipts, including after an earlier OutcomeUnknown write. The adapter remains outside production host registration. Compaction, opaque cursors, retention epochs, backup/encryption policy, City/Bunnies shared-world authority, multi-visitor persistence, and replication remain unimplemented. Pages is a static artifact, not a live ServerApp connection. Seven branches remain; master is restored to its prior published SHA; NuGet remains frozen."
     },
     "implementationEvidence": {
       "commit": "9593c47b784175d1e6058e25637f86ca1b7d9b59",
@@ -95,11 +95,11 @@
     },
     "aggregatePersistence": {
       "status": "generic-file-backed-journal-implemented-not-production-integrated",
-      "claim": "Domain-neutral aggregate Core contracts, a process-local in-memory adapter, and a separate generic FileAggregateStore now exist. Exact-head ServerApp CI #1641 passed on b462a1e; exact-head CI #1643 also passed on the manifest evidence commit 1860036. Each checksummed schema-versioned journal frame atomically contains the full event batch and idempotency receipt; append success follows a durable flush; receipt lookup precedes expected-revision CAS; a write failure after append begins returns OutcomeUnknown for same-key retry resolution. Recovery reconstructs revisions and receipts after restart, repairs only an incomplete final frame, and fails closed on complete checksum corruption or unknown schema. Separate OS processes are tested against the exclusive sidecar lock and bounded lock timeout. The adapter is not registered in production and does not provide compaction, snapshots, opaque history cursors, retention epochs, backup/encryption policy, City/Bunnies shared-world authority, multi-visitor persistence, or replication.",
+      "claim": "Domain-neutral aggregate Core contracts, a process-local in-memory adapter, and a separate generic FileAggregateStore now exist. Exact-head ServerApp CI #1641 passed on b462a1e; exact-head CI #1645 passed on 11291dd after adding recovery durability confirmation. Each checksummed schema-versioned journal frame atomically contains the full event batch and idempotency receipt; append success follows a durable flush; receipt lookup precedes expected-revision CAS; a write failure after append begins returns OutcomeUnknown for same-key retry resolution. Recovery reconstructs revisions and receipts after restart, repairs only an incomplete final frame, fails closed on complete checksum corruption or unknown schema, and flushes recovered journal bytes durably before exposing any recovered state. Separate OS processes are tested against the exclusive sidecar lock and bounded lock timeout. The adapter is not registered in production and does not provide compaction, snapshots, opaque history cursors, retention epochs, backup/encryption policy, City/Bunnies shared-world authority, multi-visitor persistence, or replication.",
       "firstDomainConsumer": "SingularityBunnies development conversion emits a provenance-bearing collectible with process-local idempotency only; it is not durable host authority.",
       "proposedContract": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/issues/26#issuecomment-8109241980",
       "integrationTarget": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/issues/33",
-      "nextGate": "Add bounded history pages with opaque cursors, expiry, and retention-gap outcomes; then crash-safe checkpoint/compaction and ambiguous-flush fault injection. Define backup/restore and encryption deployment policy before production registration. Only then build the authenticated two-visitor shared-world integration. FileBotBuildRegistryStore remains bot-build-specific and is not the generic adapter."
+      "nextGate": "Add bounded history pages with opaque cursors, expiry, and retention-gap outcomes; then crash-safe checkpoint/compaction and fault-injection coverage for ambiguous flush outcomes. Define backup/restore and encryption deployment policy before production registration. Only then build the authenticated two-visitor shared-world integration. FileBotBuildRegistryStore remains bot-build-specific and is not the generic adapter."
     },
     "hostedComponentCompletion": {
       "commit": "79f2bf26e751471a1e3ed5d014597d2bbb54a254",
@@ -371,8 +371,8 @@
   ],
   "snapshot": {
     "date": "2026-12-27",
-    "sourceRevision": "186003664e0e46f9fb9ed486922cbcd8d5a4128f",
-    "label": "Development evidence refresh · exact-head CI #1643 passed · aggregate journal checkpoint deployed"
+    "sourceRevision": "11291dda256b53e7a0338f9a758041593243fb9e",
+    "label": "Development evidence refresh · exact-head CI #1645 passed · aggregate journal recovery hardened"
   },
   "statusCards": [
     {
