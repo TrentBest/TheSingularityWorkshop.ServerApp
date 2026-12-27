@@ -191,24 +191,29 @@ public sealed class FileAggregateStore : IAggregateStore
         public long EarliestRetainedEventRevision { get; set; } = 1;
         public List<AggregateEventRecord> Events { get; } = [];
         public HashSet<string> EventIds { get; } = new(StringComparer.Ordinal);
+        public HashSet<string> CheckpointEventIds { get; } = new(StringComparer.Ordinal);
     }
 
     private sealed class StoreState
     {
+        public long Generation { get; init; }
         public long RetentionEpoch { get; set; } = 1;
         public string JournalPath { get; init; } = string.Empty;
         public bool IsLegacyGeneration { get; init; }
         public Dictionary<AggregateKey, AggregateState> Aggregates { get; } = [];
         public Dictionary<(AggregateKey Key, string IdempotencyKey), IdempotencyRecord> Receipts { get; } = [];
+        public List<CommittedAggregateCommand> CommittedCommands { get; } = [];
     }
 
     private sealed record IdempotencyRecord(byte[] Fingerprint, AggregateCommitReceipt Receipt);
+    private sealed record CommittedAggregateCommand(AggregateAppendCommand Command, long Revision);
 
     private StoreState RecoverAndLoad(bool repairTornTail)
     {
         var activeGeneration = AggregateGenerationManifestCodec.ResolveActive(_directory);
         var state = new StoreState
         {
+            Generation = activeGeneration.Generation,
             RetentionEpoch = activeGeneration.RetentionEpoch,
             JournalPath = activeGeneration.JournalPath,
             IsLegacyGeneration = activeGeneration.IsLegacy
@@ -235,6 +240,7 @@ public sealed class FileAggregateStore : IAggregateStore
                     EarliestRetainedEventRevision = checked(snapshot.CoveredRevision + 1)
                 };
                 aggregate.EventIds.UnionWith(entry.EventIds);
+                aggregate.CheckpointEventIds.UnionWith(entry.EventIds);
                 state.Aggregates.Add(snapshot.Key, aggregate);
 
                 foreach (var receipt in entry.Receipts)
@@ -375,6 +381,7 @@ public sealed class FileAggregateStore : IAggregateStore
         state.Receipts.Add(
             (command.Key, command.IdempotencyKey),
             new IdempotencyRecord(command.ComputeCanonicalFingerprint(), CreateReceipt(command, committedRevision)));
+        state.CommittedCommands.Add(new CommittedAggregateCommand(command, committedRevision));
     }
 
     private static AggregateCommitReceipt CreateReceipt(
