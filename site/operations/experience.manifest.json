@@ -72,9 +72,9 @@
   "evidence": {
     "latestDocumentationCheckpoint": {
       "commit": "cd5efd9374a4a0de67224591cc9afc91b8218002",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52041142079",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52041379341",
       "status": "passed",
-      "note": "2026-12-27 development checkpoint: the aggregate-store design update is recorded at cd5efd9; exact-head ServerApp CI #1641 passed immediately before this documentation-only follow-up on b462a1e, which contains the validated code. ServerApp now has Core aggregate contracts, a process-local semantics adapter, and a separate generic file-backed append journal with durable receipt+event frames, bounded exclusive cross-process lock, restart replay, torn-tail repair, and fail-closed checksum/schema checks. The file adapter is not registered in production. Snapshots, cursors, retention epochs, compaction, backup/encryption policy, City/Bunnies shared-world authority, multi-visitor persistence, and replication remain unimplemented. Railway host ownership work remains separate. Pages is a static artifact, not a live ServerApp connection. Seven branches remain; no branch was deleted. Master is restored to its prior published SHA; NuGet remains frozen."
+      "note": "2026-12-27 design checkpoint cd5efd9 passed exact-head ServerApp CI #1642. The validated source includes Core aggregate contracts, the process-local semantics adapter, and a generic FileAggregateStore with durable checksummed command+receipt frames, bounded exclusive cross-process locking, restart replay, torn-tail repair, and fail-closed checksum/schema validation. The file adapter is not registered in production. Snapshots, opaque cursors, retention epochs, compaction, backup/encryption policy, City/Bunnies shared-world authority, multi-visitor persistence, and replication remain unimplemented. The Operations Control Room remains a static artifact, not a live ServerApp connection. Seven branches remain; no branch was deleted. Master is restored to its prior published SHA; NuGet remains frozen."
     },
     "implementationEvidence": {
       "commit": "9593c47b784175d1e6058e25637f86ca1b7d9b59",
@@ -95,7 +95,7 @@
     },
     "aggregatePersistence": {
       "status": "generic-file-backed-journal-implemented-not-production-integrated",
-      "claim": "Domain-neutral aggregate Core contracts, a process-local in-memory adapter, and a separate generic FileAggregateStore now exist. Exact-head ServerApp CI #1641 passed on b462a1e including the FileStore contract suite. Each checksummed schema-versioned journal frame atomically contains the full event batch and idempotency receipt; append success follows a durable flush; receipt lookup precedes expected-revision CAS; a write failure after append begins returns OutcomeUnknown for same-key retry resolution. Recovery reconstructs revisions and receipts after restart, repairs only an incomplete final frame, and fails closed on complete checksum corruption or unknown schema. Separate OS processes are tested against the exclusive sidecar lock and bounded lock timeout. The adapter is not registered in production and does not provide compaction, snapshots, opaque history cursors, retention epochs, backup/encryption policy, City/Bunnies shared-world authority, multi-visitor persistence, or replication.",
+      "claim": "Domain-neutral aggregate Core contracts, a process-local in-memory adapter, and a separate generic FileAggregateStore now exist. Exact-head ServerApp CI #1641 passed on b462a1e; exact-head CI #1643 also passed on the manifest evidence commit 1860036. Each checksummed schema-versioned journal frame atomically contains the full event batch and idempotency receipt; append success follows a durable flush; receipt lookup precedes expected-revision CAS; a write failure after append begins returns OutcomeUnknown for same-key retry resolution. Recovery reconstructs revisions and receipts after restart, repairs only an incomplete final frame, and fails closed on complete checksum corruption or unknown schema. Separate OS processes are tested against the exclusive sidecar lock and bounded lock timeout. The adapter is not registered in production and does not provide compaction, snapshots, opaque history cursors, retention epochs, backup/encryption policy, City/Bunnies shared-world authority, multi-visitor persistence, or replication.",
       "firstDomainConsumer": "SingularityBunnies development conversion emits a provenance-bearing collectible with process-local idempotency only; it is not durable host authority.",
       "proposedContract": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/issues/26#issuecomment-8109241980",
       "integrationTarget": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/issues/33",
@@ -114,9 +114,9 @@
       ]
     },
     "pagesManifestValidation": {
-      "commit": "573b18c9efb54ff6ed70388e3c98e2a1ddbeaf0c",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49936989326",
-      "pages": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/49937427995",
+      "commit": "186003664e0e46f9fb9ed486922cbcd8d5a4128f",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52041441774",
+      "pages": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52041442241",
       "status": "passed",
       "claims": [
         "versioned-manifest-validation",
@@ -126,12 +126,12 @@
         "provenance-stamping",
         "Jazz Hands stamping",
         "Chromium browser acceptance",
-        "static-artifact-upload; deployment skipped"
+        "static-artifact-upload-and-deployment"
       ],
       "artifact": {
-        "id": 17062283006,
-        "sizeBytes": 32244,
-        "sha256": "af7d27cbf9759b288de4efe92ca90196777e0af00cf3db9b8394f3398acf9fe8"
+        "id": 17947899378,
+        "sizeBytes": 33868,
+        "sha256": "74cb23c33e0f24f33022a513fefd988440c14db4b25813ea9a531c9a2eb87c5e"
       }
     },
     "executionObservationJournal": {
@@ -285,31 +285,31 @@
       ]
     },
     "latestPagesBrowserAcceptance": {
-      "commit": "9ba2e7cd288c216555749bae1edb858f6373ab0f",
+      "commit": "186003664e0e46f9fb9ed486922cbcd8d5a4128f",
       "status": "passed",
-      "workflow": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50666939666",
-      "note": "2026-12-20 Pages #134 passed manifest validation, Jazz Hands stamping, local route/anchor validation, pinned Playwright/Chromium setup, and Operations Control Room browser acceptance. Exact-source ServerApp CI #1521 passed before deployment.",
+      "workflow": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52041442241",
+      "note": "2026-12-27 Pages #147 passed exact-source CI gating, manifest validation, Jazz Hands stamping, local route/anchor validation, pinned Playwright/Chromium setup, and Operations Control Room browser acceptance. Exact-source ServerApp CI #1643 passed before deployment.",
       "expectedStatusCards": 15,
       "expectedEvidenceGates": 24,
       "artifact": {
-        "id": 17382383373,
+        "id": 17947899378,
         "name": "github-pages",
-        "sizeBytes": 31856,
-        "sha256": "40136b60371eebbdf1ebfbacd02765a2f8ae7e7b4a7e970537c091a58df2e9f6"
+        "sizeBytes": 33868,
+        "sha256": "74cb23c33e0f24f33022a513fefd988440c14db4b25813ea9a531c9a2eb87c5e"
       }
     },
     "latestPagesPublication": {
-      "commit": "9ba2e7cd288c216555749bae1edb858f6373ab0f",
-      "workflow": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50666939666",
+      "commit": "186003664e0e46f9fb9ed486922cbcd8d5a4128f",
+      "workflow": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52041442241",
       "status": "deployed",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/50666939410",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52041441774",
       "artifact": {
-        "id": 17382383373,
+        "id": 17947899378,
         "name": "github-pages",
-        "sizeBytes": 31856,
-        "sha256": "40136b60371eebbdf1ebfbacd02765a2f8ae7e7b4a7e970537c091a58df2e9f6"
+        "sizeBytes": 33868,
+        "sha256": "74cb23c33e0f24f33022a513fefd988440c14db4b25813ea9a531c9a2eb87c5e"
       },
-      "note": "Development Pages #134 auto-deployed after Chromium browser acceptance and exact-source ServerApp CI #1521 success. Static visitor experience only; no ServerApp process, live operations API, or fleet telemetry is hosted here."
+      "note": "Development Pages #147 deployed after manifest validation, Chromium browser acceptance, and exact-source ServerApp CI #1643 success. The published Control Room is a static visitor experience only; no ServerApp process, live operations API, or fleet telemetry is hosted here."
     },
     "openClawDestinationRegistry": {
       "commit": "e2786372558b2733ba26cd58cc0dd79ad1c5f9d4",
@@ -371,8 +371,8 @@
   ],
   "snapshot": {
     "date": "2026-12-27",
-    "sourceRevision": "b462a1eaf6e1856dfd030844e1b8ae8e83081fce",
-    "label": "Development evidence refresh · exact-head CI #1641 passed · generic aggregate journal durable"
+    "sourceRevision": "186003664e0e46f9fb9ed486922cbcd8d5a4128f",
+    "label": "Development evidence refresh · exact-head CI #1643 passed · aggregate journal checkpoint deployed"
   },
   "statusCards": [
     {
