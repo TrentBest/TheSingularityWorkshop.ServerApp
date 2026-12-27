@@ -498,3 +498,11 @@ Compaction may checkpoint a subset of aggregates. Existing checkpoints for omitt
 Contract coverage now includes a two-aggregate case where only one aggregate is checkpointed: its covered prefix is pruned, its suffix remains, and the uncheckpointed aggregate's full history is replayed intact. The installer fault matrix still requires a fresh reopen after every pre- and post-manifest-switch failure.
 
 The 512 MiB caps remain. Old generations are retained indefinitely in this slice; safe garbage collection, subprocess termination tests, power-loss/directory-flush guarantees, backup/restore, encryption-at-rest, and production registration remain open gates.
+
+## 25. Outcome-unknown compaction retry resolution
+
+`CompactAsync` now detects an exact already-installed result before allocating another generation. It compares the active checkpoint-set bytes and the complete active journal bytes (including the current suffix) against the candidate bytes derived from the retry request. If both match the active manifest's checkpoint schema/revision, it returns `Committed` with the existing generation and retention epoch.
+
+This resolves the important case where the active manifest replacement succeeded but the caller observed `OutcomeUnknown`: retrying the same checkpoint request does not advance the generation or retention epoch a second time. It also remains a no-op if additional commands were appended after the first switch, provided the checkpoint prefix is identical and the active journal exactly matches the rebuilt suffix.
+
+Contract coverage injects a failure immediately after manifest replacement, appends a later suffix event, retries the same checkpoint request, and verifies the existing generation/epoch remain unchanged while both suffix events and the checkpointed receipt remain intact. A materially different checkpoint payload or different retained history produces different candidate bytes and does not take the no-op path.
