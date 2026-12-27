@@ -8,7 +8,7 @@ namespace ServerApp.Core;
 /// Signs opaque continuation cursors for the lifetime of this process. Cursors are portable
 /// between store instances in the same process, but deliberately expire across process restarts.
 /// </summary>
-internal sealed class AggregateHistoryCursorCodec
+public sealed class AggregateHistoryCursorCodec
 {
     private sealed record CursorPayload(
         string ProcessInstance,
