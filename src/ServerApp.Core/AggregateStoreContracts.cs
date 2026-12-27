@@ -149,7 +149,7 @@ public sealed record AggregateEventRecord(
     long AggregateRevision,
     int Ordinal);
 
-public sealed record AggregateReadResult(long Revision, IReadOnlyList<AggregateEventRecord> Events);
+public sealed record AggregateReadResult(long Revision, int EventCount);
 
 public enum AggregateHistoryPageStatus
 {
