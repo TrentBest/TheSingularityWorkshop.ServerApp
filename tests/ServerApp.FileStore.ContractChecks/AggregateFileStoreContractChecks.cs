@@ -38,7 +38,7 @@ internal static class AggregateFileStoreContractChecks
                 retry.Receipt.CommitId == first.Receipt!.CommitId &&
                 retry.CurrentRevision == 2,
             "A restarted file store did not recover the original receipt before evaluating the stale expected revision.");
-        Require(read.Revision == 2 && read.Events.Count == 3 &&
+        Require(read.Revision == 2 && read.EventCount == 3 &&
                 history.Select(item => (item.AggregateRevision, item.Ordinal, item.Event.EventId))
                     .SequenceEqual([
                         (1L, 0, "event-a"),
@@ -149,7 +149,7 @@ internal static class AggregateFileStoreContractChecks
 
         Require(outcomes.Count(item => item.Status == AggregateAppendStatus.Committed) == 1 &&
                 outcomes.Count(item => item.Status == AggregateAppendStatus.RevisionConflict) == 1 &&
-                (await first.ReadAsync(Key())).Events.Count == 1,
+                (await first.ReadAsync(Key())).EventCount == 1,
             "Separate store instances committed the same expected aggregate revision.");
     }
 
