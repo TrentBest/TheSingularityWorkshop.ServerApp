@@ -146,6 +146,7 @@ internal static class AggregateGenerationManifestCodec
         var journalPath = Path.Combine(directory, manifest.JournalFileName);
         if (!File.Exists(journalPath))
             throw new InvalidDataException("The active aggregate generation references a missing journal file.");
+        AggregateGenerationJournalHeaderCodec.Validate(journalPath, manifest);
         if (new FileInfo(journalPath).Length > 512L * 1024 * 1024)
             throw new InvalidDataException("The active aggregate generation journal exceeds the configured recovery limit.");
 
