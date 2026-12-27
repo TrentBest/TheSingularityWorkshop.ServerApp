@@ -16,6 +16,7 @@ internal static class AggregateFileStoreContractChecks
         await LockWaitIsBounded();
         await DuplicateEventIdBatchDoesNotPartiallyCommit();
         await OpensAndAppendsManifestedJournalGeneration();
+        await RestoresCheckpointIndexesBeforeJournalReplay();
     }
 
     private static async Task ReopensDurableBatchesAndReceipts()
@@ -339,6 +340,76 @@ internal static class AggregateFileStoreContractChecks
         await AssertThrows<NotSupportedException>(
             () => new FileAggregateStore(checkpointDirectory.Path).ReadAsync(Key()).AsTask(),
             "A checkpoint-bearing generation was replayed without restoring its snapshot state.");
+    }
+
+
+    private static async Task RestoresCheckpointIndexesBeforeJournalReplay()
+    {
+        using var sourceDirectory = new TemporaryDirectory();
+        var sourceStore = new FileAggregateStore(sourceDirectory.Path);
+        var originalCommand = Command(Key(), 0, "checkpoint-command", Event("event-a"));
+        var originalCommit = await sourceStore.AppendAsync(originalCommand);
+        var originalReceipt = originalCommit.Receipt
+            ?? throw new InvalidOperationException("The source command did not produce a receipt.");
+
+        var snapshot = AggregateSnapshotCheckpoint.Create(
+            Key(), 1, "city.place.snapshot", 1,
+            System.Text.Encoding.UTF8.GetBytes("domain state at revision one"));
+        var checkpointEntry = new AggregateCheckpointEntry(
+            snapshot,
+            ["event-a"],
+            [new AggregateCheckpointReceipt(
+                originalCommand.IdempotencyKey,
+                originalCommand.ComputeCanonicalFingerprint(),
+                originalReceipt)]);
+        var checkpointBytes = AggregateCheckpointSetCodec.Encode(
+            new AggregateCheckpointSet([checkpointEntry]));
+
+        using var generationDirectory = new TemporaryDirectory();
+        var generationIdentity = Guid.NewGuid();
+        var journalName = $"aggregate-events-g{4:D20}-{generationIdentity:N}.journal";
+        var checkpointName = $"aggregate-checkpoint-g{4:D20}-{generationIdentity:N}.bin";
+        var manifest = new AggregateGenerationManifest(
+            4, 9, generationIdentity, journalName,
+            checkpointName, AggregateCheckpointSetCodec.SchemaId, 1, 1,
+            System.Security.Cryptography.SHA256.HashData(checkpointBytes));
+        await File.WriteAllBytesAsync(
+            Path.Combine(generationDirectory.Path, journalName),
+            AggregateGenerationJournalHeaderCodec.Create(manifest));
+        await File.WriteAllBytesAsync(
+            Path.Combine(generationDirectory.Path, checkpointName), checkpointBytes);
+        await File.WriteAllBytesAsync(
+            Path.Combine(generationDirectory.Path, AggregateGenerationManifestCodec.ManifestFileName),
+            AggregateGenerationManifestCodec.Encode(manifest));
+
+        var restoredStore = new FileAggregateStore(generationDirectory.Path);
+        var restoredHead = await restoredStore.ReadAsync(Key());
+        var initialHistory = await restoredStore.ReadHistoryPageAsync(Key(), null, 10);
+        var retry = await restoredStore.AppendAsync(originalCommand);
+        var duplicate = await restoredStore.AppendAsync(
+            Command(Key(), 1, "new-command-same-event", Event("event-a")));
+        var suffixCommit = await restoredStore.AppendAsync(
+            Command(Key(), 1, "suffix-command", Event("event-b")));
+        var reopened = new FileAggregateStore(generationDirectory.Path);
+        var reopenedHead = await reopened.ReadAsync(Key());
+        var reopenedHistory = await reopened.ReadHistoryPageAsync(Key(), null, 10);
+
+        Require(originalCommit.Status == AggregateAppendStatus.Committed &&
+                restoredHead.Revision == 1 && restoredHead.EventCount == 0 &&
+                restoredHead.Checkpoint is not null &&
+                restoredHead.EarliestRetainedEventRevision == 2 &&
+                initialHistory.RetentionEpoch == 9 &&
+                initialHistory.EarliestRetainedEventRevision == 2 &&
+                retry.Status == AggregateAppendStatus.Replayed &&
+                retry.Receipt?.CommitId == originalReceipt.CommitId &&
+                duplicate.Status == AggregateAppendStatus.DuplicateEventId &&
+                suffixCommit.Status == AggregateAppendStatus.Committed &&
+                reopenedHead.Revision == 2 && reopenedHead.EventCount == 1 &&
+                reopenedHead.EarliestRetainedEventRevision == 2 &&
+                reopenedHistory.Events.Count == 1 &&
+                reopenedHistory.Events[0].Event.EventId == "event-b" &&
+                reopenedHistory.Events[0].AggregateRevision == 2,
+            "Checkpoint recovery did not restore aggregate revision, event-ID uniqueness, idempotency receipts, and the journal suffix boundary.");
     }
 
 }
