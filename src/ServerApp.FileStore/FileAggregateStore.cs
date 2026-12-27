@@ -56,9 +56,8 @@ public sealed class FileAggregateStore : IAggregateStore
         await using var fileLock = await AcquireLockAsync(cancellationToken).ConfigureAwait(false);
         var state = RecoverAndLoad(repairTornTail: true);
         if (!state.Aggregates.TryGetValue(key, out var aggregate))
-            return new AggregateReadResult(0, Array.Empty<AggregateEventRecord>());
-        return new AggregateReadResult(
-            aggregate.Revision, Array.AsReadOnly(aggregate.Events.ToArray()));
+            return new AggregateReadResult(0, 0);
+        return new AggregateReadResult(aggregate.Revision, aggregate.Events.Count);
     }
 
     public async ValueTask<AggregateHistoryPage> ReadHistoryPageAsync(
