@@ -106,6 +106,9 @@ public sealed class FileAggregateStore : IAggregateStore
 
         var committedRevision = checked(currentRevision + 1);
         var frame = EncodeFrame(command, committedRevision);
+        var currentJournalLength = File.Exists(_journalPath) ? new FileInfo(_journalPath).Length : 0;
+        if (checked(currentJournalLength + frame.Length) > MaximumJournalLength)
+            throw new IOException("The aggregate journal reached its configured size limit; compaction is not yet implemented.");
         cancellationToken.ThrowIfCancellationRequested();
 
         var writeStarted = false;
