@@ -71,10 +71,10 @@
   },
   "evidence": {
     "latestDocumentationCheckpoint": {
-      "commit": "ad6020d17c33cd33a73f69cb97d930cf778f3bca",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52038439338",
+      "commit": "cd5efd9374a4a0de67224591cc9afc91b8218002",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52041142079",
       "status": "passed",
-      "note": "2026-12-27 development checkpoint: exact-head ServerApp CI #1615 passed on ad6020d. The domain-neutral aggregate Core contract and test-only in-memory adapter from 628b3c3 are included in this validated source. CI also builds and checks the separate existing bot-build file store; that store is not the generic aggregate adapter. No generic durable aggregate store, production aggregate registration, snapshots/cursors, City/Bunnies shared-world persistence, or replication is claimed. Railway controller intent is now mapped through an authenticated host route; Pages remains a static artifact and does not connect to the host. Seven branches remain; no branch was deleted or rewritten. NuGet remains frozen."
+      "note": "2026-12-27 development checkpoint: the aggregate-store design update is recorded at cd5efd9; exact-head ServerApp CI #1641 passed immediately before this documentation-only follow-up on b462a1e, which contains the validated code. ServerApp now has Core aggregate contracts, a process-local semantics adapter, and a separate generic file-backed append journal with durable receipt+event frames, bounded exclusive cross-process lock, restart replay, torn-tail repair, and fail-closed checksum/schema checks. The file adapter is not registered in production. Snapshots, cursors, retention epochs, compaction, backup/encryption policy, City/Bunnies shared-world authority, multi-visitor persistence, and replication remain unimplemented. Railway host ownership work remains separate. Pages is a static artifact, not a live ServerApp connection. Seven branches remain; no branch was deleted. Master is restored to its prior published SHA; NuGet remains frozen."
     },
     "implementationEvidence": {
       "commit": "9593c47b784175d1e6058e25637f86ca1b7d9b59",
@@ -94,12 +94,12 @@
       ]
     },
     "aggregatePersistence": {
-      "status": "contract-implemented-in-memory-only",
-      "claim": "Domain-neutral aggregate Core contracts and a deterministic in-memory adapter exist in the contract-check test project; exact-head CI #1615 passed with this code. The adapter is not registered in production and does not survive process restart. No generic file-backed durable aggregate store, snapshot/cursor implementation, City/Bunnies shared-world authority, multi-visitor persistence, or replication is implemented.",
+      "status": "generic-file-backed-journal-implemented-not-production-integrated",
+      "claim": "Domain-neutral aggregate Core contracts, a process-local in-memory adapter, and a separate generic FileAggregateStore now exist. Exact-head ServerApp CI #1641 passed on b462a1e including the FileStore contract suite. Each checksummed schema-versioned journal frame atomically contains the full event batch and idempotency receipt; append success follows a durable flush; receipt lookup precedes expected-revision CAS; a write failure after append begins returns OutcomeUnknown for same-key retry resolution. Recovery reconstructs revisions and receipts after restart, repairs only an incomplete final frame, and fails closed on complete checksum corruption or unknown schema. Separate OS processes are tested against the exclusive sidecar lock and bounded lock timeout. The adapter is not registered in production and does not provide compaction, snapshots, opaque history cursors, retention epochs, backup/encryption policy, City/Bunnies shared-world authority, multi-visitor persistence, or replication.",
       "firstDomainConsumer": "SingularityBunnies development conversion emits a provenance-bearing collectible with process-local idempotency only; it is not durable host authority.",
-      "proposedContract": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/issues/26#issuecomment-8107906178",
+      "proposedContract": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/issues/26#issuecomment-8109241980",
       "integrationTarget": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/issues/33",
-      "nextGate": "Implement a separate generic file-backed adapter with atomic receipt+event persistence, process-level locking, crash/torn-tail/corruption recovery, durable outcome-unknown resolution, and restart/concurrent-writer contract checks. Then review snapshots/cursors and host composition before any domain integration. Existing FileBotBuildRegistryStore remains bot-build-specific evidence, not the generic adapter."
+      "nextGate": "Add bounded history pages with opaque cursors, expiry, and retention-gap outcomes; then crash-safe checkpoint/compaction and ambiguous-flush fault injection. Define backup/restore and encryption deployment policy before production registration. Only then build the authenticated two-visitor shared-world integration. FileBotBuildRegistryStore remains bot-build-specific and is not the generic adapter."
     },
     "hostedComponentCompletion": {
       "commit": "79f2bf26e751471a1e3ed5d014597d2bbb54a254",
@@ -371,8 +371,8 @@
   ],
   "snapshot": {
     "date": "2026-12-27",
-    "sourceRevision": "ad6020d17c33cd33a73f69cb97d930cf778f3bca",
-    "label": "Development evidence refresh · exact-head CI #1615 passed · aggregate contract implemented in-memory only"
+    "sourceRevision": "b462a1eaf6e1856dfd030844e1b8ae8e83081fce",
+    "label": "Development evidence refresh · exact-head CI #1641 passed · generic aggregate journal durable"
   },
   "statusCards": [
     {
