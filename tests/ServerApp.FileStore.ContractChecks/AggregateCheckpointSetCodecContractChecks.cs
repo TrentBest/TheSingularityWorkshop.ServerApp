@@ -24,7 +24,7 @@ internal static class AggregateCheckpointSetCodecContractChecks
         var fingerprint = Enumerable.Range(0, 32).Select(value => (byte)value).ToArray();
         var receipt = new AggregateCommitReceipt(
             key, "command-a", 1, new string('a', 64),
-            Array.AsReadOnly(["event-a"]), false);
+            Array.AsReadOnly(new[] { "event-a" }), false);
         var entry = new AggregateCheckpointEntry(
             snapshot, eventIds,
             [new AggregateCheckpointReceipt("command-a", fingerprint, receipt)]);
@@ -64,7 +64,7 @@ internal static class AggregateCheckpointSetCodecContractChecks
             key, 1, "city.place.snapshot", 1, Encoding.UTF8.GetBytes("snapshot"));
         var receipt = new AggregateCommitReceipt(
             key, "future-command", 2, new string('b', 64),
-            Array.AsReadOnly(["event-future"]), false);
+            Array.AsReadOnly(new[] { "event-future" }), false);
         AssertThrows<InvalidDataException>(
             () => new AggregateCheckpointEntry(snapshot, ["event-future"],
                 [new AggregateCheckpointReceipt("future-command", new byte[32], receipt)]),
@@ -78,7 +78,7 @@ internal static class AggregateCheckpointSetCodecContractChecks
             key, 2, "city.place.snapshot", 1, Encoding.UTF8.GetBytes("snapshot"));
         var receipt = new AggregateCommitReceipt(
             key, "command-a", 1, new string('c', 64),
-            Array.AsReadOnly(["event-not-indexed"]), false);
+            Array.AsReadOnly(new[] { "event-not-indexed" }), false);
         AssertThrows<InvalidDataException>(
             () => new AggregateCheckpointEntry(snapshot, ["event-indexed"],
                 [new AggregateCheckpointReceipt("command-a", new byte[32], receipt)]),
@@ -107,7 +107,7 @@ internal static class AggregateCheckpointSetCodecContractChecks
             key, 1, "city.place.snapshot", 1, Encoding.UTF8.GetBytes("snapshot"));
         var receipt = new AggregateCommitReceipt(
             key, commandId, 1, new string('d', 64),
-            Array.AsReadOnly([eventId]), false);
+            Array.AsReadOnly(new[] { eventId }), false);
         return new AggregateCheckpointEntry(
             snapshot, [eventId],
             [new AggregateCheckpointReceipt(commandId, new byte[32], receipt)]);
