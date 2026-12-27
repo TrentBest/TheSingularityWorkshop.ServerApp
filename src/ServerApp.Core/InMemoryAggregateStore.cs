@@ -44,22 +44,6 @@ public sealed class InMemoryAggregateStore : IAggregateStore
         }
     }
 
-    public ValueTask<IReadOnlyList<AggregateEventRecord>> ReadHistoryAsync(
-        AggregateKey key,
-        CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(key);
-        cancellationToken.ThrowIfCancellationRequested();
-        lock (_gate)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            IReadOnlyList<AggregateEventRecord> snapshot = _aggregates.TryGetValue(key, out var state)
-                ? Array.AsReadOnly(state.Events.ToArray())
-                : Array.Empty<AggregateEventRecord>();
-            return ValueTask.FromResult(snapshot);
-        }
-    }
-
     public ValueTask<AggregateHistoryPage> ReadHistoryPageAsync(
         AggregateKey key,
         string? cursor,
