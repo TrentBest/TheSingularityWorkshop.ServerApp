@@ -43,6 +43,10 @@ var start = new RailwaySessionStart(
     OwnerProfileId = Guid.NewGuid()
 };
 start.Validate();
+var unownedSeedRejected = false;
+try { (start with { OwnerProfileId = Guid.Empty }).Validate(); }
+catch (InvalidDataException) { unownedSeedRejected = true; }
+Require(unownedSeedRejected, "Railway session seed accepted a missing owner ProfileId.");
 
 var browserRequest = new RailwayControllerCommandRequest(
     1, "browser-command-1", 0.4d, 125d, -1);
@@ -255,6 +259,8 @@ try
     {
         registryJournalPath = registry.GetJournalPath(registryStart.SessionId);
         await registry.CreateAsync(registryStart);
+        Require(await registry.GetOwnerProfileIdAsync(registryStart.SessionId) == registryStart.OwnerProfileId,
+            "Host registry did not return the immutable session owner from its durable seed.");
         var accepted = await registry.TryAdvanceAsync(registryIntent, RailwayObservationAudience.Player);
         Require(accepted.Status == RailwayCommandAdmissionStatus.Accepted &&
             accepted.Observation?.StepIndex == 1,
