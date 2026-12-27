@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using ServerApp.Authentication;
 using ServerApp.FileStore;
+using ServerApp.Host;
 using TheSingularityWorkshop.Profiles;
 
 var tests = new (string Name, Func<Task> Run)[]
@@ -16,7 +17,8 @@ var tests = new (string Name, Func<Task> Run)[]
     ("producer identity requires exact issuer, subject, repository, and scope", ProducerIdentityRequiresExactClaims),
     ("validated OIDC issuer and subject replace untrusted reserved claims", ValidatedClaimsReplaceTokenSuppliedValues),
     ("human principal resolves through provider-qualified Profiles binding", HumanIdentityResolvesToProfile),
-    ("human read and decision policy requires approved ProfileId, repository, and separate scopes", HumanPolicyRequiresAllGates)
+    ("human read and decision policy requires approved ProfileId, repository, and separate scopes", HumanPolicyRequiresAllGates),
+    ("railway controller requires both human read and decision scopes", RailwayControllerRequiresBothScopes)
 };
 
 var failures = new List<string>();
@@ -41,6 +43,26 @@ if (failures.Count > 0)
 else
 {
     Console.WriteLine($"All {tests.Length} authentication contract checks passed.");
+}
+
+
+static Task RailwayControllerRequiresBothScopes()
+{
+    var settings = ServerAppOidcSettings.FromConfiguration(Configuration());
+    var both = Principal("scope", settings.HumanReadScope + " " + settings.HumanDecideScope);
+    var readOnly = Principal("scope", settings.HumanReadScope);
+    var decideOnly = Principal("scope", settings.HumanDecideScope);
+    var neither = Principal("scope", "unrelated:scope");
+
+    Assert(RailwayHostEndpoints.HasControllerScopes(both, settings),
+        "A human principal with both configured scopes was rejected.");
+    Assert(!RailwayHostEndpoints.HasControllerScopes(readOnly, settings),
+        "Read-only access was incorrectly allowed to advance a railway session.");
+    Assert(!RailwayHostEndpoints.HasControllerScopes(decideOnly, settings),
+        "Decision scope without read scope was incorrectly accepted.");
+    Assert(!RailwayHostEndpoints.HasControllerScopes(neither, settings),
+        "A principal without either required scope was accepted.");
+    return Task.CompletedTask;
 }
 
 static Task SettingsRequireExplicitTrustedConfiguration()
