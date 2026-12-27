@@ -305,7 +305,8 @@ public sealed class FileAggregateStore : IAggregateStore
             activeGeneration.CheckpointSchemaVersion == 1 &&
             activeGeneration.CheckpointRevision == maximumCoveredRevision &&
             File.ReadAllBytes(activeGeneration.CheckpointPath).AsSpan().SequenceEqual(checkpointBytes) &&
-            File.ReadAllBytes(activeGeneration.JournalPath).AsSpan().SequenceEqual(journalBytes))
+            File.ReadAllBytes(activeGeneration.JournalPath).AsSpan(AggregateGenerationJournalHeaderCodec.HeaderLength)
+                .SequenceEqual(journalBytes.AsSpan(AggregateGenerationJournalHeaderCodec.HeaderLength)))
         {
             return new AggregateCompactionResult(
                 AggregateCompactionStatus.Committed,
