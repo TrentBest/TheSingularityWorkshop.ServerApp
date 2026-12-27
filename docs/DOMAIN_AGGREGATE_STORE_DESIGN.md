@@ -490,3 +490,11 @@ These tests exercise process-level failures at each installer boundary on the su
 ### Next implementation slice
 
 Run the full exact-source CI and Pages evidence gate. Then strengthen crash testing with fresh-process subprocess termination rather than injected exceptions, test repeated/ambiguous compaction requests, add stale-cursor and multi-aggregate partial-checkpoint cases, and define safe generation garbage collection. Do not lift the 512 MiB cap or register this adapter as production shared-world authority until those gates pass.
+
+## 24. Partial aggregate compaction and candidate equivalence
+
+Compaction may checkpoint a subset of aggregates. Existing checkpoints for omitted aggregates are carried forward; aggregates without any checkpoint retain their complete command history in the new journal. Candidate validation compares aggregate cardinality, current revisions, complete event-ID sets, receipt cardinality, canonical fingerprints, original commit identities/revisions, and ordered receipt event IDs before the active manifest can switch.
+
+Contract coverage now includes a two-aggregate case where only one aggregate is checkpointed: its covered prefix is pruned, its suffix remains, and the uncheckpointed aggregate's full history is replayed intact. The installer fault matrix still requires a fresh reopen after every pre- and post-manifest-switch failure.
+
+The 512 MiB caps remain. Old generations are retained indefinitely in this slice; safe garbage collection, subprocess termination tests, power-loss/directory-flush guarantees, backup/restore, encryption-at-rest, and production registration remain open gates.
