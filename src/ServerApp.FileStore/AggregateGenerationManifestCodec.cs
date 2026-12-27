@@ -23,7 +23,10 @@ internal sealed record AggregateGenerationDescriptor(
     Guid JournalIdentity,
     string JournalPath,
     string? CheckpointPath,
-    bool IsLegacy);
+    bool IsLegacy,
+    string? CheckpointSchemaId = null,
+    int? CheckpointSchemaVersion = null,
+    long? CheckpointRevision = null);
 
 /// <summary>
 /// Strict, checksummed active-manifest codec. It validates names and referenced immutable files,
@@ -166,7 +169,8 @@ internal static class AggregateGenerationManifestCodec
 
         return new AggregateGenerationDescriptor(
             manifest.Generation, manifest.RetentionEpoch, manifest.JournalIdentity,
-            journalPath, checkpointPath, false);
+            journalPath, checkpointPath, false,
+            manifest.CheckpointSchemaId, manifest.CheckpointSchemaVersion, manifest.CheckpointRevision);
     }
 
     private const long AggregateCheckpointFileMaximumLength =
