@@ -66,8 +66,10 @@ internal static class AggregateFileStoreContractChecks
         var third = await reopenedStore.ReadHistoryPageAsync(Key(), secondCursor, 2);
         var wrongAggregate = await reopenedStore.ReadHistoryPageAsync(
             new AggregateKey("tenant-file", "test.aggregate", "other-world"), firstCursor, 2);
+        var cursorParts = firstCursor.Split('.');
+        var changedSignature = (cursorParts[1][0] == 'A' ? "B" : "A") + cursorParts[1][1..];
         var tampered = await reopenedStore.ReadHistoryPageAsync(
-            Key(), firstCursor[..^1] + (firstCursor[^1] == 'A' ? "B" : "A"), 2);
+            Key(), cursorParts[0] + "." + changedSignature, 2);
 
         Require(first.Status == AggregateHistoryPageStatus.Success &&
                 first.Events.Select(item => item.Event.EventId).SequenceEqual(["event-a", "event-b"]) &&
