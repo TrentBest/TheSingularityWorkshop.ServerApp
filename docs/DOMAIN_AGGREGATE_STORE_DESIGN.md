@@ -412,3 +412,11 @@ This wires generation-aware journal recovery, not generation creation. There is 
 ### Next implementation slice
 
 Implement a crash-safe generation installer that writes and flushes the immutable checkpoint and journal header/files, validates them through the same resolver, then atomically replaces the active manifest as the single commit point. Inject failures before and after each file creation/write/flush and manifest replacement; fresh-process recovery must select the complete old or complete new generation. Preserve the receipt and event-ID indexes in checkpoint metadata before enabling any pruning.
+
+## 19. Canonical command fingerprints for compactable receipts — implementation slice
+
+`AggregateAppendCommand.ComputeCanonicalFingerprint` now produces a versioned SHA-256 fingerprint over the complete immutable command: full aggregate key, expected revision, idempotency key, ordered event IDs/types/schema versions, UTC occurrence timestamps, actor/correlation/causation metadata, sorted dependency provenance, and exact canonical payload bytes.
+
+`FileAggregateStore` now retains this store-computed fingerprint alongside the original receipt instead of retaining the complete command object in its in-memory receipt index. Recovery recomputes the fingerprint from each journal frame. A retry compares fingerprints in fixed time; callers cannot supply or override the digest. This creates the receipt-index primitive needed for checkpoint metadata without changing the journal frame format.
+
+Core contract checks prove deterministic fingerprints for exact retries and changed fingerprints for actor metadata, payload, or event-order changes. This still does not persist a compacted receipt index: the current journal retains the original commands and the file store reconstructs fingerprints by replay. Checkpoint file serialization and restore remain future work.
