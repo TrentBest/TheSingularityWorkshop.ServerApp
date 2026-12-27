@@ -30,7 +30,6 @@ public sealed class FileAggregateStore : IAggregateStore
     private const long MaximumJournalLength = 512L * 1024 * 1024;
 
     private readonly string _directory;
-    private readonly string _journalPath;
     private readonly string _lockPath;
     private readonly TimeSpan _lockTimeout;
     private readonly AggregateHistoryCursorCodec _cursorCodec;
@@ -39,7 +38,6 @@ public sealed class FileAggregateStore : IAggregateStore
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(directoryPath);
         _directory = Path.GetFullPath(directoryPath);
-        _journalPath = Path.Combine(_directory, "aggregate-events.journal");
         _lockPath = Path.Combine(_directory, "aggregate-events.lock");
         _lockTimeout = lockTimeout ?? TimeSpan.FromSeconds(10);
         if (_lockTimeout <= TimeSpan.Zero)
@@ -138,7 +136,7 @@ public sealed class FileAggregateStore : IAggregateStore
 
         var committedRevision = checked(currentRevision + 1);
         var frame = EncodeFrame(command, committedRevision);
-        var currentJournalLength = File.Exists(_journalPath) ? new FileInfo(_journalPath).Length : 0;
+        var currentJournalLength = File.Exists(state.JournalPath) ? new FileInfo(state.JournalPath).Length : 0;
         if (checked(currentJournalLength + frame.Length) > MaximumJournalLength)
             throw new IOException("The aggregate journal reached its configured size limit; compaction is not yet implemented.");
         cancellationToken.ThrowIfCancellationRequested();
@@ -148,7 +146,7 @@ public sealed class FileAggregateStore : IAggregateStore
         try
         {
             await using (var stream = new FileStream(
-                _journalPath, FileMode.Append, FileAccess.Write, FileShare.Read,
+                state.JournalPath, FileMode.Append, FileAccess.Write, FileShare.Read,
                 bufferSize: 64 * 1024, FileOptions.Asynchronous | FileOptions.WriteThrough))
             {
                 // Once writing begins, finish the write and durability barrier independently of
@@ -192,6 +190,8 @@ public sealed class FileAggregateStore : IAggregateStore
     private sealed class StoreState
     {
         public long RetentionEpoch { get; set; } = 1;
+        public string JournalPath { get; init; } = string.Empty;
+        public bool IsLegacyGeneration { get; init; }
         public Dictionary<AggregateKey, AggregateState> Aggregates { get; } = [];
         public Dictionary<(AggregateKey Key, string IdempotencyKey), IdempotencyRecord> Receipts { get; } = [];
     }
@@ -200,21 +200,33 @@ public sealed class FileAggregateStore : IAggregateStore
 
     private StoreState RecoverAndLoad(bool repairTornTail)
     {
-        var state = new StoreState();
-        if (!File.Exists(_journalPath)) return state;
+        var activeGeneration = AggregateGenerationManifestCodec.ResolveActive(_directory);
+        if (activeGeneration.CheckpointPath is not null)
+            throw new NotSupportedException(
+                "This FileAggregateStore version validates checkpoint references but does not yet restore checkpoint-covered aggregate state.");
 
-        var journal = new FileInfo(_journalPath);
+        var state = new StoreState
+        {
+            RetentionEpoch = activeGeneration.RetentionEpoch,
+            JournalPath = activeGeneration.JournalPath,
+            IsLegacyGeneration = activeGeneration.IsLegacy
+        };
+        if (!File.Exists(state.JournalPath)) return state;
+
+        var journal = new FileInfo(state.JournalPath);
         if (journal.Length > MaximumJournalLength)
             throw new InvalidDataException("The aggregate journal exceeds the configured recovery limit.");
-        var bytes = File.ReadAllBytes(_journalPath);
-        var offset = 0;
+        var bytes = File.ReadAllBytes(state.JournalPath);
+        var offset = state.IsLegacyGeneration ? 0 : AggregateGenerationJournalHeaderCodec.HeaderLength;
+        if (offset > bytes.Length)
+            throw new InvalidDataException("The manifested aggregate journal is shorter than its generation header.");
 
         while (offset < bytes.Length)
         {
             var remaining = bytes.Length - offset;
             if (remaining < HeaderLength)
             {
-                RepairTail(repairTornTail, offset);
+                RepairTail(repairTornTail, offset, state.JournalPath);
                 break;
             }
 
@@ -266,17 +278,17 @@ public sealed class FileAggregateStore : IAggregateStore
         // Before any read or retry exposes the recovered receipt, force all validated
         // journal bytes through the filesystem durability barrier.
         using (var durabilityConfirmation = new FileStream(
-            _journalPath, FileMode.Open, FileAccess.ReadWrite, FileShare.Read))
+            state.JournalPath, FileMode.Open, FileAccess.ReadWrite, FileShare.Read))
             durabilityConfirmation.Flush(flushToDisk: true);
 
         return state;
     }
 
-    private void RepairTail(bool repairTornTail, long validLength)
+    private static void RepairTail(bool repairTornTail, long validLength, string journalPath)
     {
         if (!repairTornTail)
             throw new InvalidDataException("The aggregate journal ends with an incomplete frame.");
-        using var stream = new FileStream(_journalPath, FileMode.Open, FileAccess.Write, FileShare.Read);
+        using var stream = new FileStream(journalPath, FileMode.Open, FileAccess.Write, FileShare.Read);
         stream.SetLength(validLength);
         stream.Flush(flushToDisk: true);
     }
