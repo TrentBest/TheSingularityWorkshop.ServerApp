@@ -11,9 +11,10 @@ namespace ServerApp.FileStore;
 /// One checksummed frame atomically contains the complete command and its idempotency receipt.
 /// </summary>
 /// <remarks>
-/// This first durable adapter uses a single exclusive journal lock and append-only history.
+/// This durable adapter uses a single exclusive journal lock and append-only history.
+/// History pages use signed, process-scoped cursors; a process restart expires outstanding cursors.
 /// An incomplete final frame is truncated during recovery; a complete malformed frame fails closed.
-/// It intentionally does not implement snapshots, compaction, history cursors, or replication.
+/// Snapshots, compaction, and replication remain separate future gates.
 /// </remarks>
 public sealed class FileAggregateStore : IAggregateStore
 {
@@ -32,8 +33,9 @@ public sealed class FileAggregateStore : IAggregateStore
     private readonly string _journalPath;
     private readonly string _lockPath;
     private readonly TimeSpan _lockTimeout;
+    private readonly AggregateHistoryCursorCodec _cursorCodec;
 
-    public FileAggregateStore(string directoryPath, TimeSpan? lockTimeout = null)
+    public FileAggregateStore(string directoryPath, TimeSpan? lockTimeout = null, TimeProvider? timeProvider = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(directoryPath);
         _directory = Path.GetFullPath(directoryPath);
@@ -42,6 +44,7 @@ public sealed class FileAggregateStore : IAggregateStore
         _lockTimeout = lockTimeout ?? TimeSpan.FromSeconds(10);
         if (_lockTimeout <= TimeSpan.Zero)
             throw new ArgumentOutOfRangeException(nameof(lockTimeout));
+        _cursorCodec = new AggregateHistoryCursorCodec(timeProvider);
     }
 
     public async ValueTask<AggregateReadResult> ReadAsync(
@@ -70,6 +73,50 @@ public sealed class FileAggregateStore : IAggregateStore
             ? Array.AsReadOnly(aggregate.Events.ToArray())
             : Array.Empty<AggregateEventRecord>();
         return history;
+    }
+
+    public async ValueTask<AggregateHistoryPage> ReadHistoryPageAsync(
+        AggregateKey key,
+        string? cursor,
+        int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        if (pageSize < 1 || pageSize > AggregateHistoryPage.MaximumPageSize)
+            throw new ArgumentOutOfRangeException(nameof(pageSize));
+        Directory.CreateDirectory(_directory);
+        await using var fileLock = await AcquireLockAsync(cancellationToken).ConfigureAwait(false);
+        var state = RecoverAndLoad(repairTornTail: true);
+        var revision = CurrentRevision(state, key);
+        var events = state.Aggregates.TryGetValue(key, out var aggregate)
+            ? aggregate.Events
+            : [];
+
+        long startIndex = 0;
+        if (cursor is not null)
+        {
+            var cursorStatus = _cursorCodec.TryRead(
+                cursor, key, state.RetentionEpoch, out startIndex);
+            if (cursorStatus != AggregateHistoryPageStatus.Success)
+                return new AggregateHistoryPage(
+                    cursorStatus, revision, state.RetentionEpoch,
+                    Array.Empty<AggregateEventRecord>(), null);
+        }
+
+        if (startIndex > events.Count)
+            return new AggregateHistoryPage(
+                AggregateHistoryPageStatus.CursorInvalid, revision, state.RetentionEpoch,
+                Array.Empty<AggregateEventRecord>(), null);
+
+        var count = Math.Min(pageSize, events.Count - (int)startIndex);
+        var pageEvents = Array.AsReadOnly(events.Skip((int)startIndex).Take(count).ToArray());
+        var nextIndex = startIndex + count;
+        var nextCursor = nextIndex < events.Count
+            ? _cursorCodec.Create(key, nextIndex, state.RetentionEpoch)
+            : null;
+        return new AggregateHistoryPage(
+            AggregateHistoryPageStatus.Success, revision, state.RetentionEpoch,
+            pageEvents, nextCursor);
     }
 
     public async ValueTask<AggregateAppendResult> AppendAsync(
@@ -159,6 +206,7 @@ public sealed class FileAggregateStore : IAggregateStore
 
     private sealed class StoreState
     {
+        public long RetentionEpoch { get; set; } = 1;
         public Dictionary<AggregateKey, AggregateState> Aggregates { get; } = [];
         public Dictionary<(AggregateKey Key, string IdempotencyKey), IdempotencyRecord> Receipts { get; } = [];
     }
