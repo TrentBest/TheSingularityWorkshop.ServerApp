@@ -202,6 +202,7 @@ public interface IAggregateStore
 {
     ValueTask<AggregateReadResult> ReadAsync(AggregateKey key, CancellationToken cancellationToken = default);
     ValueTask<IReadOnlyList<AggregateEventRecord>> ReadHistoryAsync(AggregateKey key, CancellationToken cancellationToken = default);
+    ValueTask<AggregateHistoryPage> ReadHistoryPageAsync(AggregateKey key, string? cursor, int pageSize, CancellationToken cancellationToken = default);
     ValueTask<AggregateAppendResult> AppendAsync(AggregateAppendCommand command, CancellationToken cancellationToken = default);
 }
 
