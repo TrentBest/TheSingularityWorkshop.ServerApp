@@ -1,4 +1,4 @@
-# Domain-Neutral Durable Aggregate Store — Design Exploration
+# Domain-Neutral Aggregate Store — Design and Implementation
 
 **Status:** Proposed contract; not implemented or production-ready  
 **Owner:** ServerApp owns host-side persistence orchestration and storage policy. Each domain owns its aggregate identity, event vocabulary, validation, and state projection.  
@@ -233,3 +233,22 @@ The next implementation slice is deliberately limited to:
 4. An explicit host-facing authorization seam tested independently so unauthorized callers cannot reach the store.
 
 History cursor expiry, snapshot checkpoint validation, crash recovery, file locking, durable outcome-unknown resolution, file-backed storage, City integration, Bunnies multi-visitor integration, and network replication remain later gates. The in-memory adapter proves semantics only; it is not persistent across process restarts and must never be registered as production shared-world storage.
+
+
+## 11. Implementation checkpoint — 2026-12-27
+
+The first implementation slice is now present on `development` and exact-head CI verified:
+
+- `src/ServerApp.Core/AggregateStoreContracts.cs` defines aggregate identity, immutable event drafts, append commands, event records/read results, commit receipts/outcomes, `IAggregateStore`, and the host-facing `AuthorizedAggregateStore` wrapper.
+- `tests/ServerApp.ContractChecks/AggregateStoreContractChecks.cs` contains a deliberately test-only in-memory adapter. It is not registered in `ServerApp.Host` or any production composition.
+- The checks cover empty-batch rejection; atomic multi-event append at one aggregate revision with stable ordinals; stale compare-and-swap; exact idempotent receipt recovery before CAS even after later revisions; changed-request conflict; event-ID uniqueness; concurrent writers; read-after-append; and authorization denial before storage access.
+- Implementation commits: `5c47f60b5740d40f2acd2cc6f43b50401d601247`, `8cfc69a24c0249c01122b7efae54318cf6381681`, and `628b3c3cd00feb5ee2b681a9d6ebe945c744f5e8`.
+- Exact-head ServerApp CI #1606 passed on `628b3c3`. The later exact-head CI #1615 also passed on `ad6020d17c33cd33a73f69cb97d930cf778f3bca`, which includes this aggregate implementation plus subsequent Railway host-boundary work.
+
+### Explicit boundary
+
+This milestone proves the Core contract behavior in memory only. It does not prove process-restart durability, crash recovery, torn-tail repair, cross-process locking, durable receipt recovery, generic file-backed aggregate persistence, snapshots, resumable cursors, production registration, City/Bunnies shared-world persistence, multi-visitor authority, or replication. The existing `FileBotBuildRegistryStore` and its durability tests remain a separate bot-build-specific implementation; their passing CI steps do not turn them into a generic aggregate adapter.
+
+### Next gate
+
+Implement a separate generic file-backed adapter without copying bot-build-specific semantics into the public contract. Test atomic persistence of receipt plus event batch, exclusive cross-process writer coordination, restart replay, crash/torn-tail/corruption handling, idempotent resolution after ambiguous acknowledgement, and concurrent processes. Only after that adapter has exact-head CI evidence should host production composition and domain integration be considered. City owns City events and reducers; Bunnies collectibles remain domain-owned; ServerApp supplies the authorized durable boundary, not domain semantics.
