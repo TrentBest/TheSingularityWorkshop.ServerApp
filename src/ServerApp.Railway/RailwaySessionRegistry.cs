@@ -78,6 +78,17 @@ public sealed class RailwaySessionRegistry : IAsyncDisposable
         finally { gate.Release(); }
     }
 
+    public async ValueTask<Guid> GetOwnerProfileIdAsync(
+        string sessionId,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(sessionId);
+        await RestoreAsync(sessionId, cancellationToken).ConfigureAwait(false);
+        var start = await RailwaySessionStartStore.LoadAsync(
+            GetJournalPath(sessionId), cancellationToken).ConfigureAwait(false);
+        return start.OwnerProfileId;
+    }
+
     public async ValueTask<RailwaySessionCommandResult> TryAdvanceAsync(
         RailwayControllerIntent intent,
         RailwayObservationAudience trustedAudience,
