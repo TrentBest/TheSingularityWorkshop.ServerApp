@@ -469,3 +469,24 @@ This proves checkpoint restore from a manually installed, validated generation; 
 ### Next implementation slice
 
 Implement the compaction operation and generation installer. Under the exclusive lock, verify that every supplied checkpoint belongs to the current aggregate and covers no future revision; build the checkpoint set from the pruned event-ID and receipt indexes; copy only commands after each aggregate's covered revision into the new journal; flush immutable checkpoint and journal files; validate the candidate generation; and atomically replace the active manifest as the commit point. Inject failures at every boundary and verify fresh-process recovery selects a complete old or new generation.
+
+## 23. First compaction installer and generation-switch crash matrix
+
+`FileAggregateStore.CompactAsync` now accepts domain-supplied checkpoints and installs a new immutable generation:
+
+- It validates each checkpoint against an existing aggregate and current head, rejects revision regression, and preserves previously checkpointed aggregates not included in the current request.
+- It builds checkpoint entries from the cumulative pruned-prefix event-ID index and every original receipt/fingerprint at or before each covered revision.
+- It preserves command frames after each aggregate's covered revision, including complete multi-event command batches, in original journal order.
+- It writes checkpoint and journal temp files with `WriteThrough` and an explicit disk flush, moves them to immutable generation filenames, writes and validates a temp manifest, and validates the candidate by running the full recovery path before switching.
+- The active-manifest replacement is the single generation commit point. Failures before replacement leave the old manifest (or legacy generation zero) authoritative. A failure reported after replacement returns `OutcomeUnknown`; callers must resolve by reading the active store.
+- Old generations and orphan temp/final files are deliberately retained. This slice does not garbage-collect files.
+
+An internal fault-injection seam covers checkpoint temp creation/flush, journal temp creation/flush, checkpoint/journal installation, manifest temp creation/flush, candidate validation, and manifest replacement. The contract matrix reopens a fresh store after every injected failure and verifies it selects the complete old generation before the switch or complete new generation after the switch. A successful-compaction test verifies cursor `RetentionGap`, receipt replay, duplicate event-ID rejection, and post-checkpoint suffix append/reopen.
+
+### Durability boundary
+
+These tests exercise process-level failures at each installer boundary on the supported local filesystem path. They do not prove power-loss behavior, storage-controller cache persistence, directory-entry durability on every filesystem, network-filesystem semantics, or multi-host consistency. The active manifest is switched by same-directory replacement; no old generation is deleted. The 512 MiB journal/checkpoint-set limits remain. Backup/restore and encryption-at-rest policy remain production prerequisites.
+
+### Next implementation slice
+
+Run the full exact-source CI and Pages evidence gate. Then strengthen crash testing with fresh-process subprocess termination rather than injected exceptions, test repeated/ambiguous compaction requests, add stale-cursor and multi-aggregate partial-checkpoint cases, and define safe generation garbage collection. Do not lift the 512 MiB cap or register this adapter as production shared-world authority until those gates pass.
