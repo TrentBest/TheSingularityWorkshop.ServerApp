@@ -16,6 +16,7 @@ var checks = new (string Name, Func<Task> Run)[]
     ("file journal compacts to a checkpoint and reopens", CompactsCheckpoint),
     ("file journal rejects unknown schema metadata", RejectsUnknownSchema),
     ("generic aggregate journal atomically recovers batches and idempotency receipts", AggregateFileStoreContractChecks.RunAsync),
+    ("aggregate generation manifest resolves legacy generation zero and validates immutable references", AggregateGenerationManifestContractChecks.RunAsync),
     ("external identity bindings persist with cross-process uniqueness and tamper detection", ProfileExternalIdentityBindingStoreContractChecks.RunAsync),
     ("execution observation journal drains and recovers accepted observations", RecoversExecutionObservations),
     ("execution observation journal exposes writer completion and shares concurrent disposal", SharesConcurrentDisposal),
