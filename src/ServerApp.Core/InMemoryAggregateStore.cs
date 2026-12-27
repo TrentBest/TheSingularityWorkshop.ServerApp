@@ -71,7 +71,7 @@ public sealed class InMemoryAggregateStore : IAggregateStore
             // response must recover its original receipt even when newer commands have committed.
             if (_receipts.TryGetValue(receiptKey, out var prior))
             {
-                if (!prior.Command.CanonicallyEquals(command))
+                if (!prior.Command.HasSameCanonicalRequest(command))
                     return ValueTask.FromResult(new AggregateAppendResult(
                         AggregateAppendStatus.IdempotencyConflict, null, CurrentRevision(command.Key)));
 
