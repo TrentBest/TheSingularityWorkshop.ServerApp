@@ -131,12 +131,16 @@ public sealed class AggregateAppendCommand
     public string IdempotencyKey { get; }
     public IReadOnlyList<AggregateEventDraft> Events { get; }
 
-    internal bool CanonicallyEquals(AggregateAppendCommand other) =>
-        Key == other.Key &&
-        ExpectedRevision == other.ExpectedRevision &&
-        IdempotencyKey == other.IdempotencyKey &&
-        Events.Count == other.Events.Count &&
-        Events.Zip(other.Events).All(pair => pair.First.CanonicallyEquals(pair.Second));
+    /// <summary>Compares the complete immutable request, including host-stamped envelope metadata and payload bytes.</summary>
+    public bool HasSameCanonicalRequest(AggregateAppendCommand other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        return Key == other.Key &&
+               ExpectedRevision == other.ExpectedRevision &&
+               IdempotencyKey == other.IdempotencyKey &&
+               Events.Count == other.Events.Count &&
+               Events.Zip(other.Events).All(pair => pair.First.CanonicallyEquals(pair.Second));
+    }
 }
 
 /// <summary>Committed event with store-assigned aggregate revision and deterministic batch ordinal.</summary>
