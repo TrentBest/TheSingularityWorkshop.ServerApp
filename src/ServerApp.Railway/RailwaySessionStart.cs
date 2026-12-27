@@ -21,7 +21,9 @@ public sealed record RailwaySessionStart(
     double FixedTimeStepSeconds,
     double GravitationalAccelerationMetresPerSecondSquared)
 {
-    public const int CurrentSchemaVersion = 1;
+    /// <summary>Stable Profiles identity that owns this player session.</summary>
+    public Guid OwnerProfileId { get; init; }
+    public const int CurrentSchemaVersion = 2;
     public const double DefaultGravity = 9.80665d;
 
     public void Validate()
@@ -29,6 +31,8 @@ public sealed record RailwaySessionStart(
         if (SchemaVersion != CurrentSchemaVersion)
             throw new InvalidDataException($"Unsupported railway session seed schema: {SchemaVersion}.");
         ArgumentException.ThrowIfNullOrWhiteSpace(SessionId);
+        if (OwnerProfileId == Guid.Empty)
+            throw new InvalidDataException("Railway session seed must bind a non-empty owner ProfileId.");
         ArgumentNullException.ThrowIfNull(Scenario);
         ArgumentNullException.ThrowIfNull(Locomotive);
         ArgumentNullException.ThrowIfNull(ConsistCars);
