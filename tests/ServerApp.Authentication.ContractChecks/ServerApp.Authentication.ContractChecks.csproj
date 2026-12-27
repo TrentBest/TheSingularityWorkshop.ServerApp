@@ -10,5 +10,6 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="../../src/ServerApp.Authentication/ServerApp.Authentication.csproj" />
+    <ProjectReference Include="../../src/ServerApp.Host/ServerApp.Host.csproj" />
   </ItemGroup>
 </Project>
