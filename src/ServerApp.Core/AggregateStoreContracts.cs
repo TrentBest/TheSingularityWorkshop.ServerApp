@@ -153,7 +153,8 @@ public enum AggregateAppendStatus
     Replayed,
     RevisionConflict,
     IdempotencyConflict,
-    DuplicateEventId
+    DuplicateEventId,
+    OutcomeUnknown
 }
 
 /// <summary>Stable receipt for one committed append. Replayed receipts preserve the original commit identity.</summary>
