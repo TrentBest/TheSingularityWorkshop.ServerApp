@@ -264,7 +264,7 @@ A separate generic file-backed implementation now exists in `src/ServerApp.FileS
 - A successful append uses an exclusive sidecar lock, appends one complete frame, and crosses `FlushAsync` plus `Flush(flushToDisk: true)` before returning `Committed`.
 - The idempotency receipt is resolved before expected-revision comparison. Exact retries after restart return the original receipt, including when later commands have advanced the aggregate. Changed canonical request content returns idempotency conflict.
 - A write failure after writing begins returns `OutcomeUnknown`; the caller must retry the exact same canonical command with the same idempotency key. A retry resolves whether the frame survived the durability boundary. Lock acquisition has a bounded timeout and fails with `TimeoutException`.
-- Recovery replays per-aggregate compare-and-swap history, reconstructs event records and idempotency receipts, truncates only an incomplete final frame, and fails closed on a complete checksum-corrupt frame or unsupported journal schema.
+- Recovery replays per-aggregate compare-and-swap history, reconstructs event records and idempotency receipts, truncates only an incomplete final frame, fails closed on a complete checksum-corrupt frame or unsupported journal schema, and crosses a durability-confirmation flush before exposing recovered state. Thus a readable frame from a prior `OutcomeUnknown` write is not treated as committed until recovery re-establishes the durability barrier.
 - Frame, payload, event-count, string, and total journal sizes are bounded. The journal has a 512 MiB limit; appends stop at that limit because compaction is not yet implemented.
 
 ### Executable file-store evidence
@@ -278,7 +278,7 @@ A separate generic file-backed implementation now exists in `src/ServerApp.FileS
 - bounded lock wait under a deliberately held exclusive lock;
 - duplicate event ID rejection without partial batch publication.
 
-Exact-head ServerApp CI #1641 passed on `b462a1e`, including the Core, FileStore build, generic aggregate journal checks, existing bot-build durability checks, host authentication checks, railway checks, and remaining host contract suites: https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52041142079.
+Exact-head ServerApp CI #1641 passed on `b462a1e`; the latest exact-head CI #1645 passed on `11291dd` after adding the recovery durability-confirmation barrier: https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52042270840. Both include the Core, FileStore build, generic aggregate journal checks, existing bot-build durability checks, host authentication checks, railway checks, and remaining host contract suites.
 
 ### Explicit limitations
 
