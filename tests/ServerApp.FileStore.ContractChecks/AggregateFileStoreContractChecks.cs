@@ -524,6 +524,6 @@ internal static class AggregateFileStoreContractChecks
         }
     }
 
-    private sealed class InjectedGenerationFailureException : Exception;
+    private sealed class InjectedGenerationFailureException : Exception { }
 
 }
