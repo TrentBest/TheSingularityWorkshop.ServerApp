@@ -119,8 +119,7 @@ internal static class AggregateStoreContractChecks
         var store = new InMemoryAggregateStore();
         await store.AppendAsync(Command(0, "read-after-write", Event("event-a")));
         var read = await store.ReadAsync(Key());
-        Require(read.Revision == 1 && read.Events.Count == 1 &&
-                read.Events[0].Event.EventId == "event-a",
+        Require(read.Revision == 1 && read.EventCount == 1,
             "A committed append was not visible through the subsequent aggregate read.");
     }
 
@@ -230,7 +229,7 @@ internal static class AggregateStoreContractChecks
         public ValueTask<AggregateReadResult> ReadAsync(AggregateKey key, CancellationToken cancellationToken = default)
         {
             CallCount++;
-            return ValueTask.FromResult(new AggregateReadResult(0, Array.Empty<AggregateEventRecord>()));
+            return ValueTask.FromResult(new AggregateReadResult(0, 0));
         }
         public ValueTask<AggregateHistoryPage> ReadHistoryPageAsync(AggregateKey key, string? cursor, int pageSize, CancellationToken cancellationToken = default)
         {
