@@ -448,3 +448,24 @@ This is a codec and invariant gate only. `FileAggregateStore` does not yet write
 ### Next implementation slice
 
 Wire checkpoint-set restore into `RecoverAndLoad`: initialize aggregate revision and pruned event-ID indexes from each checkpoint entry, restore receipt fingerprints before replay, then replay only journal suffix commands. Expose the restored checkpoint and earliest retained event revision to domain readers. Add restart/retry/duplicate-ID tests before implementing compaction or manifest switching.
+
+## 22. Checkpoint-set restoration before journal suffix replay
+
+`FileAggregateStore.RecoverAndLoad` now restores a manifested checkpoint set before replaying its generation journal:
+
+- The active manifest's checkpoint schema identity/version and maximum covered revision are checked against the decoded checkpoint set.
+- Each aggregate begins at its checkpoint's covered revision, with the domain-opaque snapshot retained on the aggregate read result.
+- The pruned-prefix event-ID uniqueness index is restored before any suffix event is replayed.
+- Original idempotency receipts and canonical command fingerprints are restored before replay, so a lost-response retry resolves before expected-revision validation even after compaction.
+- Journal frames are then replayed from the generation header onward. The aggregate's earliest retained event revision is exposed on both aggregate-head reads and bounded history pages.
+- A checkpoint-bearing manifest with unsupported schema or inconsistent checkpoint-set revision fails closed.
+
+The file-store contract now builds a checkpoint generation, restores it in a fresh store, verifies head revision/snapshot/earliest-history boundary, retries the original command, rejects reuse of a pruned event ID, appends a post-checkpoint event, and reopens to verify the suffix.
+
+### Deliberate boundary
+
+This proves checkpoint restore from a manually installed, validated generation; it does not create such a generation. There is still no `CompactAsync` or generation installer, no atomic active-manifest replacement, no pruning of the legacy journal, and no crash-point fault injection. The 512 MiB hard stop remains. Domain snapshot semantics remain the domain projector's responsibility.
+
+### Next implementation slice
+
+Implement the compaction operation and generation installer. Under the exclusive lock, verify that every supplied checkpoint belongs to the current aggregate and covers no future revision; build the checkpoint set from the pruned event-ID and receipt indexes; copy only commands after each aggregate's covered revision into the new journal; flush immutable checkpoint and journal files; validate the candidate generation; and atomically replace the active manifest as the commit point. Inject failures at every boundary and verify fresh-process recovery selects a complete old or new generation.
