@@ -132,15 +132,19 @@ internal static class AggregateStoreContractChecks
             Event("event-a"), Event("event-b"), Event("event-c"), Event("event-d"), Event("event-e")));
 
         var first = await store.ReadHistoryPageAsync(Key(), null, 2);
-        var second = await store.ReadHistoryPageAsync(Key(), first.NextCursor, 2);
-        var third = await store.ReadHistoryPageAsync(Key(), second.NextCursor, 2);
+        var firstCursor = first.NextCursor
+            ?? throw new InvalidOperationException("The first page did not provide a continuation cursor.");
+        var second = await store.ReadHistoryPageAsync(Key(), firstCursor, 2);
+        var secondCursor = second.NextCursor
+            ?? throw new InvalidOperationException("The second page did not provide a continuation cursor.");
+        var third = await store.ReadHistoryPageAsync(Key(), secondCursor, 2);
         var wrongAggregate = await store.ReadHistoryPageAsync(
-            new AggregateKey("tenant-a", "world.place", "another-place"), first.NextCursor, 2);
+            new AggregateKey("tenant-a", "world.place", "another-place"), firstCursor, 2);
 
         Require(first.Status == AggregateHistoryPageStatus.Success &&
                 first.Events.Select(item => item.Event.EventId).SequenceEqual(["event-a", "event-b"]) &&
                 !string.IsNullOrWhiteSpace(first.NextCursor) &&
-                !first.NextCursor.Contains("world.place", StringComparison.Ordinal) &&
+                !firstCursor.Contains("world.place", StringComparison.Ordinal) &&
                 second.Events.Select(item => item.Event.EventId).SequenceEqual(["event-c", "event-d"]) &&
                 third.Events.Select(item => item.Event.EventId).SequenceEqual(["event-e"]) &&
                 third.NextCursor is null &&
@@ -148,7 +152,7 @@ internal static class AggregateStoreContractChecks
             "History pages were not bounded, ordered, opaque, and bound to their aggregate identity.");
 
         clock.Advance(TimeSpan.FromMinutes(16));
-        var expired = await store.ReadHistoryPageAsync(Key(), first.NextCursor, 2);
+        var expired = await store.ReadHistoryPageAsync(Key(), firstCursor, 2);
         Require(expired.Status == AggregateHistoryPageStatus.CursorExpired &&
                 expired.Events.Count == 0 && expired.NextCursor is null,
             "An expired history cursor did not return an explicit expiry outcome.");
