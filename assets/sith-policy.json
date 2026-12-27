@@ -16,7 +16,7 @@
   ],
   "branch_count": 7,
   "status": "NON-COMPLIANT",
-  "evaluated_at": "2026-12-27T20:28:03Z",
-  "workflow_run": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52166908433",
-  "triggering_commit": "da9f733ae8c01fd2b23b3e2f78079aac9247cad9"
+  "evaluated_at": "2026-12-27T20:28:27Z",
+  "workflow_run": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52166955217",
+  "triggering_commit": "596f94789e85aed7d8a50fb6b390d199db65fe56"
 }
