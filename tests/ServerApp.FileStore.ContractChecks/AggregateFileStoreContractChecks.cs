@@ -29,7 +29,7 @@ internal static class AggregateFileStoreContractChecks
         var reopened = new FileAggregateStore(directory.Path);
         var retry = await reopened.AppendAsync(original);
         var read = await reopened.ReadAsync(key);
-        var history = await reopened.ReadHistoryAsync(key);
+        var history = await ReadAllHistoryAsync(reopened, key);
 
         Require(first.Status == AggregateAppendStatus.Committed &&
                 later.Status == AggregateAppendStatus.Committed &&
@@ -102,7 +102,7 @@ internal static class AggregateFileStoreContractChecks
             "Recovery did not truncate only the incomplete final journal header.");
         var next = await reopened.AppendAsync(Command(Key(), 1, "second", Event("event-b")));
         Require(next.Status == AggregateAppendStatus.Committed &&
-                (await reopened.ReadHistoryAsync(Key())).Count == 2,
+                (await ReadAllHistoryAsync(reopened, Key())).Count == 2,
             "The journal could not continue after repairing its torn tail.");
     }
 
@@ -158,7 +158,7 @@ internal static class AggregateFileStoreContractChecks
         using var second = StartWriter(directory.Path, "process-b", "event-b");
         await Task.WhenAll(first.WaitForExitAsync(), second.WaitForExitAsync());
         var exitCodes = new[] { first.ExitCode, second.ExitCode }.Order().ToArray();
-        var history = await new FileAggregateStore(directory.Path).ReadHistoryAsync(Key());
+        var history = await ReadAllHistoryAsync(new FileAggregateStore(directory.Path), Key());
 
         Require(exitCodes.SequenceEqual([0, 23]) && history.Count == 1,
             "Independent processes did not serialize writers through the exclusive journal lock.");
@@ -219,12 +219,29 @@ internal static class AggregateFileStoreContractChecks
         await store.AppendAsync(Command(Key(), 0, "first", Event("event-a")));
         var rejected = await store.AppendAsync(Command(Key(), 1, "duplicate-batch",
             Event("event-b"), Event("event-a")));
-        var history = await store.ReadHistoryAsync(Key());
+        var history = await ReadAllHistoryAsync(store, Key());
 
         Require(rejected.Status == AggregateAppendStatus.DuplicateEventId &&
                 rejected.CurrentRevision == 1 &&
                 history.Count == 1 && history[0].Event.EventId == "event-a",
             "A duplicate event ID caused part of a multi-event file-store command to commit.");
+    }
+
+    private static async Task<IReadOnlyList<AggregateEventRecord>> ReadAllHistoryAsync(
+        IAggregateStore store,
+        AggregateKey key)
+    {
+        var records = new List<AggregateEventRecord>();
+        string? cursor = null;
+        do
+        {
+            var page = await store.ReadHistoryPageAsync(key, cursor, AggregateHistoryPage.MaximumPageSize);
+            Require(page.Status == AggregateHistoryPageStatus.Success,
+                "A bounded history page could not be read.");
+            records.AddRange(page.Events);
+            cursor = page.NextCursor;
+        } while (cursor is not null);
+        return records.AsReadOnly();
     }
 
     private static AggregateKey Key() => new("tenant-file", "test.aggregate", "world-1");
