@@ -16,6 +16,7 @@ internal static class AggregateStoreContractChecks
         await HistoryPagesAreBoundedOpaqueAndExpiring();
         await AuthorizationPrecedesEveryStoreOperation();
         SnapshotCheckpointEnvelopeIsImmutableAndValidated();
+        CanonicalFingerprintBindsCompleteCommand();
     }
 
     private static void EmptyBatchIsRejected()
@@ -288,6 +289,34 @@ internal static class AggregateStoreContractChecks
         try { action(); }
         catch (TException) { return; }
         throw new InvalidOperationException(message);
+    }
+
+
+    private static void CanonicalFingerprintBindsCompleteCommand()
+    {
+        var original = Command(0, "fingerprint-key",
+            Event("event-a", [1, 2], actorReference: "host:principal-a", correlationId: "correlation-a"),
+            Event("event-b", [3, 4]));
+        var exactRetry = Command(0, "fingerprint-key",
+            Event("event-a", [1, 2], actorReference: "host:principal-a", correlationId: "correlation-a"),
+            Event("event-b", [3, 4]));
+        var changedActor = Command(0, "fingerprint-key",
+            Event("event-a", [1, 2], actorReference: "host:principal-b", correlationId: "correlation-a"),
+            Event("event-b", [3, 4]));
+        var changedPayload = Command(0, "fingerprint-key",
+            Event("event-a", [1, 9], actorReference: "host:principal-a", correlationId: "correlation-a"),
+            Event("event-b", [3, 4]));
+        var reordered = Command(0, "fingerprint-key",
+            Event("event-b", [3, 4]),
+            Event("event-a", [1, 2], actorReference: "host:principal-a", correlationId: "correlation-a"));
+
+        var expected = original.ComputeCanonicalFingerprint();
+        Require(expected.Length == 32 &&
+                expected.SequenceEqual(exactRetry.ComputeCanonicalFingerprint()) &&
+                !expected.SequenceEqual(changedActor.ComputeCanonicalFingerprint()) &&
+                !expected.SequenceEqual(changedPayload.ComputeCanonicalFingerprint()) &&
+                !expected.SequenceEqual(reordered.ComputeCanonicalFingerprint()),
+            "The canonical fingerprint did not deterministically bind the complete ordered command and host metadata.");
     }
 
 }
