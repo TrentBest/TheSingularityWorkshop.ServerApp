@@ -153,7 +153,7 @@ public sealed class FileAggregateStore : IAggregateStore
         var frame = EncodeFrame(command, committedRevision);
         var currentJournalLength = File.Exists(state.JournalPath) ? new FileInfo(state.JournalPath).Length : 0;
         if (checked(currentJournalLength + frame.Length) > MaximumJournalLength)
-            throw new IOException("The aggregate journal reached its configured size limit; compaction is not yet implemented.");
+            throw new IOException("The aggregate journal reached its configured size limit; compact eligible history before appending.");
         cancellationToken.ThrowIfCancellationRequested();
 
         var writeStarted = false;
@@ -382,7 +382,9 @@ public sealed class FileAggregateStore : IAggregateStore
         {
             if (!candidate.Receipts.TryGetValue(key, out var candidateReceipt) ||
                 !CryptographicOperations.FixedTimeEquals(originalReceipt.Fingerprint, candidateReceipt.Fingerprint) ||
-                originalReceipt.Receipt.CommitId != candidateReceipt.Receipt.CommitId)
+                originalReceipt.Receipt.CommitId != candidateReceipt.Receipt.CommitId ||
+                originalReceipt.Receipt.CommittedRevision != candidateReceipt.Receipt.CommittedRevision ||
+                !originalReceipt.Receipt.EventIds.SequenceEqual(candidateReceipt.Receipt.EventIds))
                 throw new InvalidDataException("The candidate aggregate generation changed an idempotency receipt.");
         }
     }
