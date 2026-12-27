@@ -31,7 +31,7 @@ internal static class AggregateStoreContractChecks
     {
         var store = new InMemoryAggregateStore();
         var result = await store.AppendAsync(Command(0, "batch-1", Event("event-a"), Event("event-b")));
-        var history = await store.ReadHistoryAsync(Key());
+        var history = await ReadAllHistoryAsync(store, Key());
         Require(result.Status == AggregateAppendStatus.Committed &&
                 result.Receipt?.CommittedRevision == 1 &&
                 history.Count == 2 &&
@@ -46,7 +46,7 @@ internal static class AggregateStoreContractChecks
         var store = new InMemoryAggregateStore();
         await store.AppendAsync(Command(0, "first", Event("event-a")));
         var stale = await store.AppendAsync(Command(0, "stale", Event("event-b")));
-        var history = await store.ReadHistoryAsync(Key());
+        var history = await ReadAllHistoryAsync(store, Key());
         Require(stale.Status == AggregateAppendStatus.RevisionConflict &&
                 stale.Receipt is null && stale.CurrentRevision == 1 && history.Count == 1,
             "A stale compare-and-swap appended events or returned the wrong revision.");
@@ -66,7 +66,7 @@ internal static class AggregateStoreContractChecks
                 retry.Receipt.CommitId == first.Receipt.CommitId &&
                 retry.Receipt.CommittedRevision == first.Receipt.CommittedRevision &&
                 retry.CurrentRevision == 2 &&
-                (await store.ReadHistoryAsync(Key())).Count == 2,
+                (await ReadAllHistoryAsync(store, Key())).Count == 2,
             "An exact retry did not return its original receipt before checking the now-stale expected revision.");
     }
 
@@ -96,7 +96,7 @@ internal static class AggregateStoreContractChecks
         await store.AppendAsync(Command(0, "first", Event("event-a")));
         var duplicate = await store.AppendAsync(Command(1, "second", Event("event-a")));
         Require(duplicate.Status == AggregateAppendStatus.DuplicateEventId &&
-                (await store.ReadHistoryAsync(Key())).Count == 1,
+                (await ReadAllHistoryAsync(store, Key())).Count == 1,
             "A previously committed event ID was accepted under a different command key.");
     }
 
@@ -110,7 +110,7 @@ internal static class AggregateStoreContractChecks
 
         Require(results.Count(item => item.Status == AggregateAppendStatus.Committed) == 1 &&
                 results.Count(item => item.Status == AggregateAppendStatus.RevisionConflict) == 23 &&
-                (await store.ReadHistoryAsync(Key())).Count == 1,
+                (await ReadAllHistoryAsync(store, Key())).Count == 1,
             "Concurrent writers at one expected revision did not produce exactly one commit.");
     }
 
@@ -165,13 +165,30 @@ internal static class AggregateStoreContractChecks
         var denied = 0;
         try { await guarded.ReadAsync("principal-a", Key()); }
         catch (UnauthorizedAccessException) { denied++; }
-        try { await guarded.ReadHistoryAsync("principal-a", Key()); }
+        try { await guarded.ReadHistoryPageAsync("principal-a", Key(), null, 10); }
         catch (UnauthorizedAccessException) { denied++; }
         try { await guarded.AppendAsync("principal-a", Command(0, "unauthorized", Event("event-a"))); }
         catch (UnauthorizedAccessException) { denied++; }
 
         Require(denied == 3 && store.CallCount == 0,
             "An unauthorized read, history read, or append reached the aggregate store.");
+    }
+
+    private static async Task<IReadOnlyList<AggregateEventRecord>> ReadAllHistoryAsync(
+        IAggregateStore store,
+        AggregateKey key)
+    {
+        var records = new List<AggregateEventRecord>();
+        string? cursor = null;
+        do
+        {
+            var page = await store.ReadHistoryPageAsync(key, cursor, AggregateHistoryPage.MaximumPageSize);
+            Require(page.Status == AggregateHistoryPageStatus.Success,
+                "A history page could not be read successfully.");
+            records.AddRange(page.Events);
+            cursor = page.NextCursor;
+        } while (cursor is not null);
+        return records.AsReadOnly();
     }
 
     private static AggregateKey Key() => new("tenant-a", "world.place", "place-1");
@@ -214,11 +231,6 @@ internal static class AggregateStoreContractChecks
         {
             CallCount++;
             return ValueTask.FromResult(new AggregateReadResult(0, Array.Empty<AggregateEventRecord>()));
-        }
-        public ValueTask<IReadOnlyList<AggregateEventRecord>> ReadHistoryAsync(AggregateKey key, CancellationToken cancellationToken = default)
-        {
-            CallCount++;
-            return ValueTask.FromResult<IReadOnlyList<AggregateEventRecord>>(Array.Empty<AggregateEventRecord>());
         }
         public ValueTask<AggregateHistoryPage> ReadHistoryPageAsync(AggregateKey key, string? cursor, int pageSize, CancellationToken cancellationToken = default)
         {
