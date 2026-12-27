@@ -299,17 +299,16 @@
       }
     },
     "latestPagesPublication": {
-      "commit": "f2db921a741a4a565f3ed9cf243e551bd8441750",
+      "commit": "84ed5ed97834c30eaaee3c851f6e277f99681b14",
       "workflow": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52168420528",
       "status": "deployed",
       "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52168420220",
-      "note": "Development Pages #156 deployed after manifest validation, exact-source ServerApp CI #1711 gating, and Operations Control Room browser acceptance. The latest checkpoint restore evidence is validated by exact-source ServerApp CI #1723 and is being published in the next Pages refresh.",
       "artifact": {
-        "id": 17947899378,
+        "id": 17999640665,
         "name": "github-pages",
-        "sizeBytes": 33868,
-        "sha256": "74cb23c33e0f24f33022a513fefd988440c14db4b25813ea9a531c9a2eb87c5e"
-      }
+        "sizeBytes": 34249
+      },
+      "note": "Development Pages #156 deployed the exact-source CI #1711 evidence manifest after manifest validation, Jazz Hands stamping, local route/anchor validation, pinned Playwright/Chromium setup, and Operations Control Room browser acceptance. The later checkpoint-set restore implementation is verified by exact-source CI #1723 and is queued for the next Pages evidence refresh. The published Control Room is a static visitor experience only; no ServerApp process, live operations API, or fleet telemetry is hosted here."
     },
     "openClawDestinationRegistry": {
       "commit": "e2786372558b2733ba26cd58cc0dd79ad1c5f9d4",
