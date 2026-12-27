@@ -19,6 +19,7 @@ internal static class AggregateFileStoreContractChecks
         await RestoresCheckpointIndexesBeforeJournalReplay();
         await CompactsAndPreservesRetryAndSuffixSemantics();
         await CompactionPreservesUncheckpointedAggregateHistories();
+        await ResolvesOutcomeUnknownCompactionRetryWithoutAnotherGeneration();
         await GenerationInstallFaultsSelectOnlyOldOrNewState();
     }
 
@@ -577,6 +578,45 @@ internal static class AggregateFileStoreContractChecks
                 secondHistory.Events.Count == 1 &&
                 secondHistory.Events[0].Event.EventId == "partial-event-b1",
             "Partial compaction dropped or misordered history for an aggregate without a supplied checkpoint.");
+    }
+
+
+    private static async Task ResolvesOutcomeUnknownCompactionRetryWithoutAnotherGeneration()
+    {
+        using var directory = new TemporaryDirectory();
+        var seed = new FileAggregateStore(directory.Path);
+        await seed.AppendAsync(Command(Key(), 0, "ambiguous-first", Event("ambiguous-event-a")));
+        await seed.AppendAsync(Command(Key(), 1, "ambiguous-second", Event("ambiguous-event-b")));
+        var checkpoint = AggregateSnapshotCheckpoint.Create(
+            Key(), 1, "city.place.snapshot", 1,
+            System.Text.Encoding.UTF8.GetBytes("ambiguous snapshot at revision one"));
+
+        var uncertainStore = new FileAggregateStore(
+            directory.Path, null, null,
+            point =>
+            {
+                if (point == AggregateGenerationInstallPoint.ManifestReplaced)
+                    throw new InvalidOperationException("Injected failure after the generation commit point.");
+            });
+        var uncertain = await uncertainStore.CompactAsync([checkpoint]);
+        var resumed = new FileAggregateStore(directory.Path);
+        var appended = await resumed.AppendAsync(
+            Command(Key(), 2, "ambiguous-third", Event("ambiguous-event-c")));
+        var retry = await resumed.CompactAsync([checkpoint]);
+        var finalStore = new FileAggregateStore(directory.Path);
+        var head = await finalStore.ReadAsync(Key());
+        var history = await finalStore.ReadHistoryPageAsync(Key(), null, 10);
+
+        Require(uncertain.Status == AggregateCompactionStatus.OutcomeUnknown &&
+                appended.Status == AggregateAppendStatus.Committed &&
+                retry.Status == AggregateCompactionStatus.Committed &&
+                retry.Generation == 1 && retry.RetentionEpoch == 2 &&
+                head.Revision == 3 && head.EventCount == 2 &&
+                head.Checkpoint?.CoveredRevision == 1 &&
+                history.RetentionEpoch == 2 &&
+                history.Events.Select(item => item.Event.EventId)
+                    .SequenceEqual(["ambiguous-event-b", "ambiguous-event-c"]),
+            "An exact retry after an ambiguous generation switch created another generation or changed retained history.");
     }
 
 }
