@@ -378,3 +378,19 @@ This is a validated format/resolver prototype, not yet wired into `FileAggregate
 ### Next implementation slice
 
 Add a generation journal header that cryptographically binds the on-disk journal to the manifest's journal identity. Then make recovery resolve the active manifest and validate the journal header before replay; retain generation zero as the exact legacy path. Only after reads are generation-aware should append and compaction write immutable next-generation files and atomically replace the active manifest.
+
+## 17. Manifest-bound generation journal header — implementation slice
+
+`AggregateGenerationJournalHeaderCodec` now defines the immutable 76-byte header for a manifested journal generation. It binds the journal file to the manifest's generation number, retention epoch, and journal identity, with a fixed magic/schema and SHA-256 checksum verified in fixed time.
+
+`AggregateGenerationManifestCodec.ResolveActive` now validates that header after resolving a manifested journal reference. A file with a valid manifest but a mismatched generation identity is rejected. Legacy generation zero remains the existing raw `aggregate-events.journal` file and is not rewritten or given a synthetic header.
+
+File-store contract checks now include a tampered journal identity with a recomputed header checksum, proving the resolver checks manifest/header identity rather than relying only on the header digest. Exact-source ServerApp CI #1697 passed on `ea9c025`: https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52166986523.
+
+### Deliberate boundary
+
+The resolver and header codec are still not wired into `FileAggregateStore`. The store continues to read and append the legacy journal path. It does not yet skip a generation header during replay, restore checkpoint-covered aggregate state, inherit a manifest retention epoch, append to a manifested journal, write a generation, or switch the active manifest. No compaction or garbage collection is implemented; the 512 MiB hard stop remains.
+
+### Next implementation slice
+
+Wire generation-aware recovery before introducing any generation writer: resolve the active descriptor under the existing exclusive lock; preserve generation zero behavior exactly; for manifested generations validate and skip the fixed header; fail closed on a checkpoint-bearing manifest until checkpoint state restoration is implemented; initialize the cursor retention epoch from the active manifest; and use the resolved active journal path for reads, tail repair, and appends. Add reopen, page, retry, and append tests against a manifested no-checkpoint generation. Only then implement checkpoint restoration and generation switching.
