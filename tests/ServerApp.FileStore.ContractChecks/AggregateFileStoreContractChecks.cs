@@ -246,6 +246,13 @@ internal static class AggregateFileStoreContractChecks
         return records.AsReadOnly();
     }
 
+    private sealed class ManualTimeProvider(DateTimeOffset initialTime) : TimeProvider
+    {
+        private DateTimeOffset _utcNow = initialTime;
+        public override DateTimeOffset GetUtcNow() => _utcNow;
+        public void Advance(TimeSpan amount) => _utcNow += amount;
+    }
+
     private static AggregateKey Key() => new("tenant-file", "test.aggregate", "world-1");
 
     private static AggregateAppendCommand Command(
