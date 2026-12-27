@@ -85,7 +85,7 @@ public sealed class FileAggregateStore : IAggregateStore
         // Resolve a durable receipt before checking the caller's now-potentially-stale revision.
         if (state.Receipts.TryGetValue((command.Key, command.IdempotencyKey), out var prior))
         {
-            if (!prior.Command.CanonicallyEquals(command))
+            if (!prior.Command.HasSameCanonicalRequest(command))
                 return new AggregateAppendResult(
                     AggregateAppendStatus.IdempotencyConflict, null, CurrentRevision(state, command.Key));
             return new AggregateAppendResult(
