@@ -29,8 +29,7 @@ public static class RailwayHostEndpoints
                     ServerAppOidcHumanProfileResolver humanProfiles,
                     CancellationToken cancellationToken) =>
                 {
-                    if (!HasScope(context.User, authentication.HumanReadScope) ||
-                        !HasScope(context.User, authentication.HumanDecideScope))
+                    if (!HasControllerScopes(context.User, authentication))
                         return Results.Forbid();
 
                     var human = await humanProfiles.ResolveAsync(context, cancellationToken).ConfigureAwait(false);
@@ -86,6 +85,16 @@ public static class RailwayHostEndpoints
             .RequireAuthorization();
 
         return endpoints;
+    }
+
+    public static bool HasControllerScopes(
+        System.Security.Claims.ClaimsPrincipal principal,
+        ServerAppOidcSettings authentication)
+    {
+        ArgumentNullException.ThrowIfNull(principal);
+        ArgumentNullException.ThrowIfNull(authentication);
+        return HasScope(principal, authentication.HumanReadScope) &&
+               HasScope(principal, authentication.HumanDecideScope);
     }
 
     private static bool HasScope(System.Security.Claims.ClaimsPrincipal principal, string requiredScope)
