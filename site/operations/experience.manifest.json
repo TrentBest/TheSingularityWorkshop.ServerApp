@@ -71,10 +71,10 @@
   },
   "evidence": {
     "latestDocumentationCheckpoint": {
-      "commit": "50cf40a966a2a2fec4bc25e4c24dbe7ad05c7c56",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52042270840",
+      "commit": "a05a5e04c34da789a1321f0cd838258dd686c4f5",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52056754694",
       "status": "passed",
-      "note": "2026-12-27 design checkpoint 50cf40a records the generic file-backed aggregate journal and the recovery durability-confirmation barrier. Exact-head ServerApp CI #1645 passed on 11291dd before this documentation-only follow-up. Recovery forces validated journal bytes through a durability barrier before exposing recovered receipts, including after an earlier OutcomeUnknown write. The adapter remains outside production host registration. Compaction, opaque cursors, retention epochs, backup/encryption policy, City/Bunnies shared-world authority, multi-visitor persistence, and replication remain unimplemented. The Operations Control Room is a static artifact, not a live ServerApp connection. Sith Policy still reports seven branches; no branch was deleted. The development workflow now publishes the living Sith badge only on development. An already-running pre-fix default-branch evaluation left a badge-only metadata commit on master (assets/sith-policy.json); master application source and published package content were not changed. NuGet remains frozen."
+      "note": "Exact-source ServerApp CI #1675 passed on a05a5e0. Generic aggregate history is now read only through bounded pages (1-500 events) with signed opaque cursors bound to aggregate identity, process instance, retention epoch, and a 15-minute expiry. Cursors work across store instances in one process and explicitly expire on process restart. Invalid, expired, and retention-gap outcomes return no events; retention-gap is defined but cannot occur until compaction advances the epoch. Aggregate-head reads return revision and event count only; the unbounded history API has been removed. Core and FileStore contract checks cover ordering, paging, cursor tampering, aggregate binding, expiry, and host authorization. The file adapter still replays its journal for each page and remains capped at 512 MiB. Snapshot/compaction, durable cross-restart cursors, backup/encryption policy, production host registration, City/Bunnies multi-visitor authority, and replication remain unimplemented. The Operations Control Room is static, not a live ServerApp connection."
     },
     "implementationEvidence": {
       "commit": "9593c47b784175d1e6058e25637f86ca1b7d9b59",
@@ -94,12 +94,12 @@
       ]
     },
     "aggregatePersistence": {
-      "status": "generic-file-backed-journal-implemented-not-production-integrated",
-      "claim": "Domain-neutral aggregate Core contracts, a process-local in-memory adapter, and a separate generic FileAggregateStore now exist. Exact-head ServerApp CI #1641 passed on b462a1e; exact-head CI #1645 passed on 11291dd after adding recovery durability confirmation. Each checksummed schema-versioned journal frame atomically contains the full event batch and idempotency receipt; append success follows a durable flush; receipt lookup precedes expected-revision CAS; a write failure after append begins returns OutcomeUnknown for same-key retry resolution. Recovery reconstructs revisions and receipts after restart, repairs only an incomplete final frame, fails closed on complete checksum corruption or unknown schema, and flushes recovered journal bytes durably before exposing any recovered state. Separate OS processes are tested against the exclusive sidecar lock and bounded lock timeout. The adapter is not registered in production and does not provide compaction, snapshots, opaque history cursors, retention epochs, backup/encryption policy, City/Bunnies shared-world authority, multi-visitor persistence, or replication.",
+      "status": "generic-file-backed-journal-with-bounded-history-pages-not-production-integrated",
+      "claim": "Domain-neutral Core contracts, a process-local in-memory adapter, and a separate generic FileAggregateStore exist. Exact-source ServerApp CI #1675 passed on a05a5e0. Each checksummed schema-versioned journal frame atomically contains the full event batch and idempotency receipt; append success follows a durable flush; receipt lookup precedes expected-revision CAS; write failures after append begins return OutcomeUnknown for same-key retry resolution. Recovery reconstructs revisions and receipts after restart, repairs only an incomplete final frame, fails closed on complete checksum corruption or unknown schema, and flushes recovered journal bytes durably before exposing recovered state. Separate OS processes are tested against the exclusive sidecar lock and bounded lock timeout. History reads are now bounded to 1-500 events through signed opaque 15-minute process-scoped cursors; cursors bind aggregate identity and retention epoch, and explicitly expire on process restart. Aggregate-head reads return only revision and event count; no unbounded event-history API remains. Cursor tamper, expiry, cross-instance continuation, page ordering, and authorization checks pass. The file adapter still replays the full retained journal per page and stops at 512 MiB; no checkpoint/compaction exists. The adapter is not registered in production and provides no durable cross-restart cursors, backup/encryption policy, City/Bunnies shared-world authority, multi-visitor persistence, or replication.",
       "firstDomainConsumer": "SingularityBunnies development conversion emits a provenance-bearing collectible with process-local idempotency only; it is not durable host authority.",
       "proposedContract": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/issues/26#issuecomment-8109241980",
       "integrationTarget": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/issues/33",
-      "nextGate": "Add bounded history pages with opaque cursors, expiry, and retention-gap outcomes; then crash-safe checkpoint/compaction and fault-injection coverage for ambiguous flush outcomes. Define backup/restore and encryption deployment policy before production registration. Only then build the authenticated two-visitor shared-world integration. FileBotBuildRegistryStore remains bot-build-specific and is not the generic adapter."
+      "nextGate": "Design and implement crash-safe opaque domain-snapshot checkpoints plus journal generation rotation. Preserve per-aggregate revision, retry receipts and their canonical request identity, event-ID uniqueness, and retention epochs. A committed compaction must advance the retention epoch so old cursors return RetentionGap rather than silently shifting. Add fault injection at every checkpoint/manifest/journal rotation boundary and recovery tests before relaxing the 512 MiB hard stop. Define backup/restore and encryption deployment policy before production registration. Only then build authenticated two-visitor shared-world integration. FileBotBuildRegistryStore remains bot-build-specific."
     },
     "hostedComponentCompletion": {
       "commit": "79f2bf26e751471a1e3ed5d014597d2bbb54a254",
@@ -371,17 +371,17 @@
   ],
   "snapshot": {
     "date": "2026-12-27",
-    "sourceRevision": "11291dda256b53e7a0338f9a758041593243fb9e",
-    "label": "Development evidence refresh · exact-head CI #1645 passed · durable aggregate journal and branch badge boundary"
+    "sourceRevision": "709a9d07d9f1168f3cfcc982602dd38c1c7d7ea5",
+    "label": "Development evidence refresh · exact-source CI #1675 passed · bounded aggregate history cursors"
   },
   "statusCards": [
     {
       "title": "Latest verified baseline · development",
-      "value": "Exact-head CI #1615 passed · aggregate contract verified in-memory",
-      "detail": "ServerApp CI #1615 passed on development source ad6020d17c33cd33a73f69cb97d930cf778f3bca. The aggregate Core contract and test-only in-memory adapter are included; no generic durable aggregate adapter or production registration is claimed. Railway session recovery remains CI-verified; the authenticated controller route is host-mapped, but the host remains loopback-only.",
+      "value": "Exact-source CI #1675 passed · durable aggregate journal + bounded history",
+      "detail": "ServerApp CI #1675 passed on a05a5e04c34da789a1321f0cd838258dd686c4f5. The generic aggregate file journal, recovery durability barrier, bounded history pages, opaque cursor expiry, and host authorization checks are included. The store remains unregistered in production; no snapshots/compaction or multi-visitor shared-world authority is claimed.",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52038439338"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52056754694"
     },
     {
       "title": "Permanent branch policy",
@@ -505,11 +505,11 @@
     },
     {
       "title": "Domain-neutral aggregate persistence",
-      "value": "Core contract + in-memory contract checks · CI verified",
-      "detail": "Atomic multi-event append semantics, one revision per batch, compare-and-swap, receipt-before-CAS idempotent retry, event-ID uniqueness, ordered reads, concurrent-writer checks, and host authorization seam pass in the test-only adapter. No generic durable file adapter, production registration, snapshots/cursors, City/Bunnies shared-world authority, or replication.",
+      "value": "Durable journal + bounded cursor history · CI verified",
+      "detail": "Generic FileAggregateStore has atomic durable event/receipt frames, restart recovery, torn-tail repair, corruption rejection, cross-process writer arbitration, and a durable recovery barrier. History is bounded to 1–500 events with signed opaque aggregate-bound cursors, explicit expiry, retention-epoch semantics, and host authorization. Exact-source CI #1675 passed. Snapshot/compaction, backup/encryption policy, production host registration, and City/Bunnies multi-visitor integration remain pending.",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52033969719"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52056754694"
     }
   ],
   "topology": [
@@ -667,6 +667,10 @@
     },
     {
       "label": "Domain-neutral aggregate Core contracts + test-only in-memory adapter · atomic batch, CAS, idempotency recovery, event identity, concurrent writers, read-after-append, host authorization · exact-head CI #1615",
+      "state": "verified"
+    },
+    {
+      "label": "Domain-neutral aggregate history pages · opaque cursors, expiry, aggregate binding, tamper rejection, and host authorization · exact-source CI #1675",
       "state": "verified"
     }
   ],
