@@ -428,3 +428,23 @@ Core contract checks prove deterministic fingerprints for exact retries and chan
 Core contract checks now deliberately obtain the array behind the returned read-only memory view, mutate that copy, and verify the command's canonical fingerprint remains unchanged. Fingerprint determinism and binding of actor metadata, payload bytes, and event order remain covered.
 
 This is important for future persisted receipt fingerprints: the command bytes being hashed must remain immutable for the entire lifetime of the command and retry. The defensive getter has an allocation cost; a future optimized internal span path may be added only if it preserves the same public immutability guarantee.
+
+## 21. Checkpoint-set codec — preserve opaque snapshots and storage indexes
+
+`AggregateCheckpointSetCodec` now defines a versioned, checksummed file format for a set of aggregate checkpoints. Each entry stores the domain-owned opaque `AggregateSnapshotCheckpoint` envelope plus the storage metadata required to preserve behavior after pruning:
+
+- the full aggregate key and covered revision, snapshot schema identity/version, exact opaque payload bytes, and the payload SHA-256 digest;
+- the complete event-ID uniqueness index for the pruned prefix;
+- every idempotency receipt committed at or before the covered revision, including its original commit identity, ordered event IDs, and store-computed canonical request fingerprint.
+
+The entry constructor rejects duplicate event IDs and idempotency keys, receipts for another aggregate, receipts beyond the snapshot's covered revision, replay-marked receipts, and receipts whose event IDs are absent from the uniqueness index. The codec validates bounded counts and lengths, strict UTF-8, schema/magic, payload digests, file checksum, and trailing-byte absence. The domain payload remains opaque.
+
+File-store contract checks cover round-trip preservation of snapshot bytes, event IDs, receipt fingerprints and original receipts; whole-file tampering; receipts beyond the covered revision; missing event IDs; and duplicate aggregate entries.
+
+### Deliberate boundary
+
+This is a codec and invariant gate only. `FileAggregateStore` does not yet write or restore checkpoint sets, and `ResolveActive` still rejects checkpoint-bearing generations at the store boundary. No journal history is pruned, no retention epoch advances, and no generation installer or crash-point matrix exists. The 512 MiB cap remains.
+
+### Next implementation slice
+
+Wire checkpoint-set restore into `RecoverAndLoad`: initialize aggregate revision and pruned event-ID indexes from each checkpoint entry, restore receipt fingerprints before replay, then replay only journal suffix commands. Expose the restored checkpoint and earliest retained event revision to domain readers. Add restart/retry/duplicate-ID tests before implementing compaction or manifest switching.
