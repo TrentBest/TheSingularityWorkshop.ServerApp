@@ -11,6 +11,7 @@ internal static class AggregateGenerationManifestContractChecks
         RejectsManifestTampering();
         RejectsPathSubstitutionAndTraversal();
         RejectsMissingJournalAndCheckpointCorruption();
+        RejectsJournalIdentityMismatch();
         return Task.CompletedTask;
     }
 
@@ -33,9 +34,9 @@ internal static class AggregateGenerationManifestContractChecks
         var generation = 1L;
         var journalName = JournalName(generation, identity);
         var journalPath = Path.Combine(directory.Path, journalName);
-        File.WriteAllBytes(journalPath, []);
         var manifest = new AggregateGenerationManifest(
             generation, 2, identity, journalName, null, null, null, null, null);
+        File.WriteAllBytes(journalPath, AggregateGenerationJournalHeaderCodec.Create(manifest));
 
         var encoded = AggregateGenerationManifestCodec.Encode(manifest);
         var decoded = AggregateGenerationManifestCodec.Decode(encoded);
@@ -100,7 +101,10 @@ internal static class AggregateGenerationManifestContractChecks
         {
             var identity = Guid.NewGuid();
             var journalName = JournalName(1, identity);
-            File.WriteAllBytes(Path.Combine(checkpointDirectory.Path, journalName), []);
+            var manifestWithoutCheckpoint = new AggregateGenerationManifest(
+                1, 2, identity, journalName, null, null, null, null, null);
+            File.WriteAllBytes(Path.Combine(checkpointDirectory.Path, journalName),
+                AggregateGenerationJournalHeaderCodec.Create(manifestWithoutCheckpoint));
             var checkpointName = CheckpointName(1, identity);
             var checkpointBytes = System.Text.Encoding.UTF8.GetBytes("opaque snapshot payload");
             File.WriteAllBytes(Path.Combine(checkpointDirectory.Path, checkpointName), checkpointBytes);
@@ -143,4 +147,24 @@ internal static class AggregateGenerationManifestContractChecks
     {
         if (!condition) throw new InvalidOperationException(message);
     }
+
+    private static void RejectsJournalIdentityMismatch()
+    {
+        using var directory = new TemporaryDirectory();
+        var identity = Guid.NewGuid();
+        var manifest = Manifest(1, identity);
+        var header = AggregateGenerationJournalHeaderCodec.Create(manifest);
+        header[28] ^= 0x01;
+        System.Security.Cryptography.SHA256.HashData(header.AsSpan(0, 44))
+            .CopyTo(header.AsSpan(44, 32));
+        File.WriteAllBytes(Path.Combine(directory.Path, manifest.JournalFileName), header);
+        File.WriteAllBytes(
+            Path.Combine(directory.Path, AggregateGenerationManifestCodec.ManifestFileName),
+            AggregateGenerationManifestCodec.Encode(manifest));
+
+        AssertThrows<InvalidDataException>(
+            () => AggregateGenerationManifestCodec.ResolveActive(directory.Path),
+            "A journal header with a different generation identity was accepted.");
+    }
+
 }
