@@ -31,12 +31,11 @@ var app = builder.Build();
 app.UseAuthentication();
 app.UseAuthorization();
 
-// This loopback-only process exposes liveness, the producer receipt boundary,
-// and authenticated intent-only railway control. Browser clients never submit train state
-// or choose the observation audience; the host assigns Player after human OIDC validation.
+// This loopback-only process exposes liveness and the producer receipt boundary.
+// Railway command routing is deliberately not mapped until per-session owner binding
+// and a distinct control/decision-scope gate are enforced by the host.
 app.MapGet("/health/live", () => Results.Ok(new { service = "ServerApp.Host", status = "alive" }));
 app.MapServerAppCiAiArtifactNoticeReceiver(
     app.Services.GetRequiredService<ServerAppCiAiArtifactNoticeReceiver>());
-app.MapServerAppRailwayController();
 
 await app.RunAsync();
