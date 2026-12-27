@@ -420,3 +420,11 @@ Implement a crash-safe generation installer that writes and flushes the immutabl
 `FileAggregateStore` now retains this store-computed fingerprint alongside the original receipt instead of retaining the complete command object in its in-memory receipt index. Recovery recomputes the fingerprint from each journal frame. A retry compares fingerprints in fixed time; callers cannot supply or override the digest. This creates the receipt-index primitive needed for checkpoint metadata without changing the journal frame format.
 
 Core contract checks prove deterministic fingerprints for exact retries and changed fingerprints for actor metadata, payload, or event-order changes. This still does not persist a compacted receipt index: the current journal retains the original commands and the file store reconstructs fingerprints by replay. Checkpoint file serialization and restore remain future work.
+
+## 20. Defensive event payload views — fingerprint integrity
+
+`AggregateEventDraft.CanonicalPayload` now returns a defensive byte copy rather than exposing the backing array through `ReadOnlyMemory<byte>`. This closes the `MemoryMarshal.TryGetArray` escape hatch that could otherwise mutate an event after a command fingerprint had been computed.
+
+Core contract checks now deliberately obtain the array behind the returned read-only memory view, mutate that copy, and verify the command's canonical fingerprint remains unchanged. Fingerprint determinism and binding of actor metadata, payload bytes, and event order remain covered.
+
+This is important for future persisted receipt fingerprints: the command bytes being hashed must remain immutable for the entire lifetime of the command and retry. The defensive getter has an allocation cost; a future optimized internal span path may be added only if it preserves the same public immutability guarantee.
