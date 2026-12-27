@@ -13,6 +13,7 @@ internal static class AggregateStoreContractChecks
         await EventIdentityIsUniqueWithinAggregate();
         await ConcurrentWritersUseCompareAndSwap();
         await ReadAfterAppendIsConsistent();
+        await HistoryPagesAreBoundedOpaqueAndExpiring();
         await AuthorizationPrecedesEveryStoreOperation();
     }
 
@@ -123,6 +124,36 @@ internal static class AggregateStoreContractChecks
             "A committed append was not visible through the subsequent aggregate read.");
     }
 
+    private static async Task HistoryPagesAreBoundedOpaqueAndExpiring()
+    {
+        var clock = new ManualTimeProvider(DateTimeOffset.UnixEpoch);
+        var store = new InMemoryAggregateStore(clock);
+        await store.AppendAsync(Command(0, "history-batch",
+            Event("event-a"), Event("event-b"), Event("event-c"), Event("event-d"), Event("event-e")));
+
+        var first = await store.ReadHistoryPageAsync(Key(), null, 2);
+        var second = await store.ReadHistoryPageAsync(Key(), first.NextCursor, 2);
+        var third = await store.ReadHistoryPageAsync(Key(), second.NextCursor, 2);
+        var wrongAggregate = await store.ReadHistoryPageAsync(
+            new AggregateKey("tenant-a", "world.place", "another-place"), first.NextCursor, 2);
+
+        Require(first.Status == AggregateHistoryPageStatus.Success &&
+                first.Events.Select(item => item.Event.EventId).SequenceEqual(["event-a", "event-b"]) &&
+                !string.IsNullOrWhiteSpace(first.NextCursor) &&
+                !first.NextCursor.Contains("world.place", StringComparison.Ordinal) &&
+                second.Events.Select(item => item.Event.EventId).SequenceEqual(["event-c", "event-d"]) &&
+                third.Events.Select(item => item.Event.EventId).SequenceEqual(["event-e"]) &&
+                third.NextCursor is null &&
+                wrongAggregate.Status == AggregateHistoryPageStatus.CursorInvalid,
+            "History pages were not bounded, ordered, opaque, and bound to their aggregate identity.");
+
+        clock.Advance(TimeSpan.FromMinutes(16));
+        var expired = await store.ReadHistoryPageAsync(Key(), first.NextCursor, 2);
+        Require(expired.Status == AggregateHistoryPageStatus.CursorExpired &&
+                expired.Events.Count == 0 && expired.NextCursor is null,
+            "An expired history cursor did not return an explicit expiry outcome.");
+    }
+
     private static async Task AuthorizationPrecedesEveryStoreOperation()
     {
         var store = new CountingStore();
@@ -165,6 +196,13 @@ internal static class AggregateStoreContractChecks
             CancellationToken cancellationToken = default) => ValueTask.FromResult(false);
     }
 
+    private sealed class ManualTimeProvider(DateTimeOffset initialTime) : TimeProvider
+    {
+        private DateTimeOffset _utcNow = initialTime;
+        public override DateTimeOffset GetUtcNow() => _utcNow;
+        public void Advance(TimeSpan amount) => _utcNow += amount;
+    }
+
     private sealed class CountingStore : IAggregateStore
     {
         public int CallCount { get; private set; }
@@ -177,6 +215,13 @@ internal static class AggregateStoreContractChecks
         {
             CallCount++;
             return ValueTask.FromResult<IReadOnlyList<AggregateEventRecord>>(Array.Empty<AggregateEventRecord>());
+        }
+        public ValueTask<AggregateHistoryPage> ReadHistoryPageAsync(AggregateKey key, string? cursor, int pageSize, CancellationToken cancellationToken = default)
+        {
+            CallCount++;
+            return ValueTask.FromResult(new AggregateHistoryPage(
+                AggregateHistoryPageStatus.Success, 0, 1,
+                Array.Empty<AggregateEventRecord>(), null));
         }
         public ValueTask<AggregateAppendResult> AppendAsync(AggregateAppendCommand command, CancellationToken cancellationToken = default)
         {
