@@ -195,6 +195,198 @@ public sealed class FileAggregateStore : IAggregateStore
             AggregateAppendStatus.Committed, receipt, committedRevision);
     }
 
+
+    /// <summary>
+    /// Compacts aggregate prefixes into domain-supplied opaque checkpoints and installs a new
+    /// immutable journal generation. Old generation files are retained; only the active manifest
+    /// is switched. A post-switch failure is reported as OutcomeUnknown.
+    /// </summary>
+    public async ValueTask<AggregateCompactionResult> CompactAsync(
+        IEnumerable<AggregateSnapshotCheckpoint> checkpoints,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(checkpoints);
+        var requestedSnapshots = checkpoints.ToArray();
+        if (requestedSnapshots.Length == 0)
+            throw new ArgumentException("Compaction requires at least one domain-supplied checkpoint.", nameof(checkpoints));
+
+        Directory.CreateDirectory(_directory);
+        await using var fileLock = await AcquireLockAsync(cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+        var state = RecoverAndLoad(repairTornTail: true);
+
+        var requestedByKey = new Dictionary<AggregateKey, AggregateSnapshotCheckpoint>();
+        foreach (var snapshot in requestedSnapshots)
+        {
+            ArgumentNullException.ThrowIfNull(snapshot);
+            if (!state.Aggregates.TryGetValue(snapshot.Key, out var aggregate))
+                throw new InvalidDataException("A compaction checkpoint references an aggregate with no committed state.");
+            snapshot.ValidateFor(snapshot.Key, aggregate.Revision);
+            if (aggregate.Checkpoint is not null &&
+                snapshot.CoveredRevision < aggregate.Checkpoint.CoveredRevision)
+                throw new InvalidDataException("A compaction checkpoint cannot move an aggregate's covered revision backward.");
+            if (!requestedByKey.TryAdd(snapshot.Key, snapshot))
+                throw new InvalidDataException("A compaction request contains duplicate aggregate checkpoints.");
+        }
+
+        var effectiveSnapshots = new Dictionary<AggregateKey, AggregateSnapshotCheckpoint>();
+        var checkpointEntries = new List<AggregateCheckpointEntry>();
+        foreach (var (key, aggregate) in state.Aggregates)
+        {
+            var snapshot = requestedByKey.TryGetValue(key, out var requested)
+                ? requested
+                : aggregate.Checkpoint;
+            if (snapshot is null)
+                continue;
+
+            snapshot.ValidateFor(key, aggregate.Revision);
+            var indexedEventIds = new HashSet<string>(aggregate.CheckpointEventIds, StringComparer.Ordinal);
+            foreach (var record in aggregate.Events)
+            {
+                if (record.AggregateRevision <= snapshot.CoveredRevision)
+                    indexedEventIds.Add(record.Event.EventId);
+            }
+
+            var retainedReceipts = state.Receipts
+                .Where(pair => pair.Key.Key == key && pair.Value.Receipt.CommittedRevision <= snapshot.CoveredRevision)
+                .Select(pair => new AggregateCheckpointReceipt(
+                    pair.Key.IdempotencyKey,
+                    pair.Value.Fingerprint,
+                    pair.Value.Receipt))
+                .ToArray();
+
+            checkpointEntries.Add(new AggregateCheckpointEntry(snapshot, indexedEventIds, retainedReceipts));
+            effectiveSnapshots.Add(key, snapshot);
+        }
+
+        if (checkpointEntries.Count == 0)
+            throw new InvalidDataException("Compaction did not produce any checkpoint entries.");
+
+        var checkpointSet = new AggregateCheckpointSet(checkpointEntries);
+        var checkpointBytes = AggregateCheckpointSetCodec.Encode(checkpointSet);
+        var maximumCoveredRevision = checkpointEntries.Max(entry => entry.Snapshot.CoveredRevision);
+        var generation = checked(state.Generation + 1);
+        var retentionEpoch = checked(state.RetentionEpoch + 1);
+        var journalIdentity = Guid.NewGuid();
+        var journalFileName = $"aggregate-events-g{generation:D20}-{journalIdentity:N}.journal";
+        var checkpointFileName = $"aggregate-checkpoint-g{generation:D20}-{journalIdentity:N}.bin";
+        var manifest = new AggregateGenerationManifest(
+            generation,
+            retentionEpoch,
+            journalIdentity,
+            journalFileName,
+            checkpointFileName,
+            AggregateCheckpointSetCodec.SchemaId,
+            1,
+            maximumCoveredRevision,
+            SHA256.HashData(checkpointBytes));
+
+        using var journalStream = new MemoryStream();
+        var journalHeader = AggregateGenerationJournalHeaderCodec.Create(manifest);
+        journalStream.Write(journalHeader);
+        foreach (var committed in state.CommittedCommands)
+        {
+            if (effectiveSnapshots.TryGetValue(committed.Command.Key, out var snapshot) &&
+                committed.Revision <= snapshot.CoveredRevision)
+                continue;
+            var frame = EncodeFrame(committed.Command, committed.Revision);
+            journalStream.Write(frame);
+        }
+
+        var journalBytes = journalStream.ToArray();
+        if (journalBytes.Length > MaximumJournalLength)
+            throw new IOException("The compacted aggregate journal still exceeds its configured size limit.");
+
+        var checkpointPath = Path.Combine(_directory, checkpointFileName);
+        var journalPath = Path.Combine(_directory, journalFileName);
+        var manifestPath = Path.Combine(_directory, AggregateGenerationManifestCodec.ManifestFileName);
+        var checkpointTempPath = checkpointPath + $".tmp-{Guid.NewGuid():N}";
+        var journalTempPath = journalPath + $".tmp-{Guid.NewGuid():N}";
+        var manifestTempPath = manifestPath + $".tmp-{Guid.NewGuid():N}";
+        var manifestSwitched = false;
+
+        try
+        {
+            await WriteGenerationFileAsync(
+                checkpointTempPath, checkpointBytes,
+                AggregateGenerationInstallPoint.CheckpointTempCreated,
+                AggregateGenerationInstallPoint.CheckpointFlushed).ConfigureAwait(false);
+            await WriteGenerationFileAsync(
+                journalTempPath, journalBytes,
+                AggregateGenerationInstallPoint.JournalTempCreated,
+                AggregateGenerationInstallPoint.JournalFlushed).ConfigureAwait(false);
+
+            File.Move(checkpointTempPath, checkpointPath);
+            _generationInstallFault?.Invoke(AggregateGenerationInstallPoint.CheckpointInstalled);
+            File.Move(journalTempPath, journalPath);
+            _generationInstallFault?.Invoke(AggregateGenerationInstallPoint.JournalInstalled);
+
+            var manifestBytes = AggregateGenerationManifestCodec.Encode(manifest);
+            await WriteGenerationFileAsync(
+                manifestTempPath, manifestBytes,
+                AggregateGenerationInstallPoint.ManifestTempCreated,
+                AggregateGenerationInstallPoint.ManifestFlushed).ConfigureAwait(false);
+
+            var candidate = AggregateGenerationManifestCodec.ResolveCandidate(_directory, manifest);
+            var candidateState = RecoverGeneration(candidate, repairTornTail: false);
+            ValidateCompactionCandidate(state, candidateState);
+            _generationInstallFault?.Invoke(AggregateGenerationInstallPoint.CandidateValidated);
+
+            File.Move(manifestTempPath, manifestPath, overwrite: true);
+            manifestSwitched = true;
+            _generationInstallFault?.Invoke(AggregateGenerationInstallPoint.ManifestReplaced);
+
+            return new AggregateCompactionResult(
+                AggregateCompactionStatus.Committed, generation, retentionEpoch);
+        }
+        catch when (manifestSwitched)
+        {
+            // The active manifest is the single generation commit point. A later failure cannot
+            // roll it back safely; the caller must resolve the outcome by reading the active store.
+            return new AggregateCompactionResult(
+                AggregateCompactionStatus.OutcomeUnknown, generation, retentionEpoch);
+        }
+    }
+
+    private async Task WriteGenerationFileAsync(
+        string path,
+        byte[] bytes,
+        AggregateGenerationInstallPoint createdPoint,
+        AggregateGenerationInstallPoint flushedPoint)
+    {
+        await using var stream = new FileStream(
+            path, FileMode.CreateNew, FileAccess.Write, FileShare.None,
+            bufferSize: 64 * 1024, FileOptions.Asynchronous | FileOptions.WriteThrough);
+        _generationInstallFault?.Invoke(createdPoint);
+        await stream.WriteAsync(bytes, CancellationToken.None).ConfigureAwait(false);
+        await stream.FlushAsync(CancellationToken.None).ConfigureAwait(false);
+        stream.Flush(flushToDisk: true);
+        _generationInstallFault?.Invoke(flushedPoint);
+    }
+
+    private static void ValidateCompactionCandidate(StoreState original, StoreState candidate)
+    {
+        if (original.Aggregates.Count != candidate.Aggregates.Count ||
+            original.Receipts.Count != candidate.Receipts.Count)
+            throw new InvalidDataException("The candidate aggregate generation changed aggregate or receipt cardinality.");
+
+        foreach (var (key, originalAggregate) in original.Aggregates)
+        {
+            if (!candidate.Aggregates.TryGetValue(key, out var candidateAggregate) ||
+                candidateAggregate.Revision != originalAggregate.Revision ||
+                !candidateAggregate.EventIds.SetEquals(originalAggregate.EventIds))
+                throw new InvalidDataException("The candidate aggregate generation changed revision or event-ID identity.");
+        }
+
+        foreach (var (key, originalReceipt) in original.Receipts)
+        {
+            if (!candidate.Receipts.TryGetValue(key, out var candidateReceipt) ||
+                !CryptographicOperations.FixedTimeEquals(originalReceipt.Fingerprint, candidateReceipt.Fingerprint) ||
+                originalReceipt.Receipt.CommitId != candidateReceipt.Receipt.CommitId)
+                throw new InvalidDataException("The candidate aggregate generation changed an idempotency receipt.");
+        }
+    }
+
     private sealed class AggregateState
     {
         public long Revision { get; set; }
