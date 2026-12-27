@@ -151,6 +151,25 @@ public sealed record AggregateEventRecord(
 
 public sealed record AggregateReadResult(long Revision, IReadOnlyList<AggregateEventRecord> Events);
 
+public enum AggregateHistoryPageStatus
+{
+    Success,
+    CursorExpired,
+    CursorInvalid,
+    RetentionGap
+}
+
+/// <summary>A bounded history page. A non-null continuation cursor resumes immediately after this page.</summary>
+public sealed record AggregateHistoryPage(
+    AggregateHistoryPageStatus Status,
+    long Revision,
+    long RetentionEpoch,
+    IReadOnlyList<AggregateEventRecord> Events,
+    string? NextCursor)
+{
+    public const int MaximumPageSize = 500;
+}
+
 public enum AggregateAppendStatus
 {
     Committed,
