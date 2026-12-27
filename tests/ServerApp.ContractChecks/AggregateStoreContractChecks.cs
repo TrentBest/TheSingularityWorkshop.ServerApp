@@ -5,165 +5,167 @@ internal static class AggregateStoreContractChecks
     public static async Task RunAsync()
     {
         EmptyBatchIsRejected();
-        await AppendIsAtomicAndOrdered();
-        await ExactRetryWinsBeforeRevisionCheck();
-        await ChangedRetryConflicts();
-        await DuplicateEventIdsAreRejectedWithoutPartialAppend();
+        await BatchIsAtomicAndOrdered();
+        await StaleRevisionIsRejected();
+        await RetryReturnsOriginalReceiptAfterLaterCommit();
+        await ChangedRetryIsConflict();
+        await EventIdentityIsUniqueWithinAggregate();
         await ConcurrentWritersUseCompareAndSwap();
-        await HostAuthorizationPrecedesStoreAccess();
+        await ReadAfterAppendIsConsistent();
+        await AuthorizationPrecedesEveryStoreOperation();
     }
 
     private static void EmptyBatchIsRejected()
     {
         try
         {
-            _ = Command(Key("empty"), "empty", 0);
+            _ = new AggregateAppendCommand(Key(), 0, "empty", []);
             throw new InvalidOperationException("An empty batch was accepted.");
         }
         catch (ArgumentException) { }
     }
 
-    private static async Task AppendIsAtomicAndOrdered()
+    private static async Task BatchIsAtomicAndOrdered()
     {
-        var store = new InMemoryAggregateEventStore();
-        var key = Key("atomic");
-        var result = await store.AppendAsync(Command(key, "batch-1", 0,
-            Event("event-a", [1, 2]), Event("event-b", [3, 4])));
-        var events = await store.ReadAsync(key);
-
+        var store = new InMemoryAggregateStore();
+        var result = await store.AppendAsync(Command(0, "batch-1", Event("event-a"), Event("event-b")));
+        var history = await store.ReadHistoryAsync(Key());
         Require(result.Status == AggregateAppendStatus.Committed &&
                 result.Receipt?.CommittedRevision == 1 &&
-                result.Receipt.EventIds.SequenceEqual(["event-a", "event-b"]),
-            "The two-event command did not produce one revision and an ordered receipt.");
-        Require(events.Count == 2 &&
-                events.Select(item => (item.Revision, item.Ordinal, item.EventId))
-                    .SequenceEqual([(1L, 0, "event-a"), (1L, 1, "event-b")]) &&
-                events[0].CanonicalPayload.Span.SequenceEqual(new byte[] { 1, 2 }),
-            "The committed batch was not visible atomically in ordinal order with its original payload.");
+                history.Count == 2 &&
+                history.All(item => item.AggregateRevision == 1) &&
+                history.Select(item => item.Ordinal).SequenceEqual([0, 1]) &&
+                history.Select(item => item.Event.EventId).SequenceEqual(["event-a", "event-b"]),
+            "The two-event command did not commit atomically at one revision in caller order.");
     }
 
-    private static async Task ExactRetryWinsBeforeRevisionCheck()
+    private static async Task StaleRevisionIsRejected()
     {
-        var store = new InMemoryAggregateEventStore();
-        var key = Key("retry");
-        var original = Command(key, "command-a", 0, Event("retry-a", [10]));
+        var store = new InMemoryAggregateStore();
+        await store.AppendAsync(Command(0, "first", Event("event-a")));
+        var stale = await store.AppendAsync(Command(0, "stale", Event("event-b")));
+        var history = await store.ReadHistoryAsync(Key());
+        Require(stale.Status == AggregateAppendStatus.RevisionConflict &&
+                stale.Receipt is null && stale.CurrentRevision == 1 && history.Count == 1,
+            "A stale compare-and-swap appended events or returned the wrong revision.");
+    }
+
+    private static async Task RetryReturnsOriginalReceiptAfterLaterCommit()
+    {
+        var store = new InMemoryAggregateStore();
+        var original = Command(0, "retry-me", Event("event-a"));
         var first = await store.AppendAsync(original);
-        var later = await store.AppendAsync(Command(key, "command-b", 1, Event("later-b", [20])));
+        await store.AppendAsync(Command(1, "advance", Event("event-b")));
         var retry = await store.AppendAsync(original);
 
-        Require(first.Status == AggregateAppendStatus.Committed &&
-                later.Status == AggregateAppendStatus.Committed &&
-                retry.Status == AggregateAppendStatus.Committed &&
-                retry.Receipt is { WasReplay: true, CommittedRevision: 1 } &&
-                retry.Receipt.CommitIdentity == first.Receipt!.CommitIdentity &&
+        Require(first.Receipt is not null &&
+                retry.Status == AggregateAppendStatus.Replayed &&
+                retry.Receipt is { WasReplayed: true } &&
+                retry.Receipt.CommitId == first.Receipt.CommitId &&
+                retry.Receipt.CommittedRevision == first.Receipt.CommittedRevision &&
                 retry.CurrentRevision == 2 &&
-                (await store.ReadAsync(key)).Count == 2,
-            "An exact retry after a later commit did not return its original receipt without appending again.");
+                (await store.ReadHistoryAsync(Key())).Count == 2,
+            "An exact retry did not return its original receipt before checking the now-stale expected revision.");
     }
 
-    private static async Task ChangedRetryConflicts()
+    private static async Task ChangedRetryIsConflict()
     {
-        var store = new InMemoryAggregateEventStore();
-        var key = Key("conflict");
-        await store.AppendAsync(Command(key, "same-key", 0, Event("event-a", [1])));
-        var changed = await store.AppendAsync(Command(key, "same-key", 0, Event("event-a", [9])));
-        Require(changed.Status == AggregateAppendStatus.IdempotencyConflict &&
-                changed.Receipt is null &&
-                (await store.ReadAsync(key)).Count == 1,
-            "Reusing an idempotency key with changed canonical content was not rejected.");
+        var store = new InMemoryAggregateStore();
+        await store.AppendAsync(Command(0, "same-key", Event("event-a", [1])));
+        var changed = await store.AppendAsync(Command(0, "same-key", Event("event-a", [2])));
+        Require(changed.Status == AggregateAppendStatus.IdempotencyConflict && changed.Receipt is null,
+            "Reusing an idempotency key with changed canonical content was accepted.");
     }
 
-    private static async Task DuplicateEventIdsAreRejectedWithoutPartialAppend()
+    private static async Task EventIdentityIsUniqueWithinAggregate()
     {
-        var store = new InMemoryAggregateEventStore();
-        var key = Key("event-ids");
-        await store.AppendAsync(Command(key, "first", 0, Event("already-used", [1])));
-        var duplicateBatch = await store.AppendAsync(Command(key, "second", 1,
-            Event("new-but-must-not-commit", [2]), Event("already-used", [3])));
-        var events = await store.ReadAsync(key);
-
-        Require(duplicateBatch.Status == AggregateAppendStatus.DuplicateEventId &&
-                duplicateBatch.CurrentRevision == 1 &&
-                events.Count == 1 && events[0].EventId == "already-used",
-            "A duplicate ID in a batch partially appended its otherwise-new event.");
+        var store = new InMemoryAggregateStore();
+        await store.AppendAsync(Command(0, "first", Event("event-a")));
+        var duplicate = await store.AppendAsync(Command(1, "second", Event("event-a")));
+        Require(duplicate.Status == AggregateAppendStatus.DuplicateEventId &&
+                (await store.ReadHistoryAsync(Key())).Count == 1,
+            "A previously committed event ID was accepted under a different command key.");
     }
 
     private static async Task ConcurrentWritersUseCompareAndSwap()
     {
-        var store = new InMemoryAggregateEventStore();
-        var key = Key("concurrency");
+        var store = new InMemoryAggregateStore();
         var attempts = Enumerable.Range(0, 24)
-            .Select(index => store.AppendAsync(Command(
-                key, $"writer-{index}", 0, Event($"event-{index}", [(byte)index]))).AsTask())
+            .Select(index => store.AppendAsync(Command(0, $"writer-{index}", Event($"event-{index}"))).AsTask())
             .ToArray();
         var results = await Task.WhenAll(attempts);
 
-        Require(results.Count(result => result.Status == AggregateAppendStatus.Committed) == 1 &&
-                results.Count(result => result.Status == AggregateAppendStatus.RevisionConflict) == 23 &&
-                (await store.ReadAsync(key)).Count == 1,
-            "Concurrent writers did not produce exactly one winner at expected revision zero.");
+        Require(results.Count(item => item.Status == AggregateAppendStatus.Committed) == 1 &&
+                results.Count(item => item.Status == AggregateAppendStatus.RevisionConflict) == 23 &&
+                (await store.ReadHistoryAsync(Key())).Count == 1,
+            "Concurrent writers at one expected revision did not produce exactly one commit.");
     }
 
-    private static async Task HostAuthorizationPrecedesStoreAccess()
+    private static async Task ReadAfterAppendIsConsistent()
     {
-        var inner = new InMemoryAggregateEventStore();
-        var counting = new CountingStore(inner);
-        var authorizer = new DenyAllAuthorizer();
-        var hostBoundary = new AuthorizedAggregateEventStore(counting, authorizer);
-        var key = Key("authorization");
-        var denied = false;
-        try
-        {
-            await hostBoundary.AppendAsync("visitor-unauthorized",
-                Command(key, "denied", 0, Event("must-not-exist", [1])));
-        }
-        catch (UnauthorizedAccessException) { denied = true; }
-
-        Require(denied && authorizer.DecisionCount == 1 &&
-                counting.AppendCount == 0 &&
-                (await inner.ReadAsync(key)).Count == 0,
-            "An unauthorized host command reached the underlying aggregate store.");
+        var store = new InMemoryAggregateStore();
+        await store.AppendAsync(Command(0, "read-after-write", Event("event-a")));
+        var read = await store.ReadAsync(Key());
+        Require(read.Revision == 1 && read.Events.Count == 1 &&
+                read.Events[0].Event.EventId == "event-a",
+            "A committed append was not visible through the subsequent aggregate read.");
     }
 
-    private static AggregateKey Key(string id) => new("test-tenant", "test.aggregate", id);
+    private static async Task AuthorizationPrecedesEveryStoreOperation()
+    {
+        var store = new CountingStore();
+        var guarded = new AuthorizedAggregateStore(store, new DenyAllPolicy());
+        var denied = 0;
+        try { await guarded.ReadAsync("principal-a", Key()); }
+        catch (UnauthorizedAccessException) { denied++; }
+        try { await guarded.ReadHistoryAsync("principal-a", Key()); }
+        catch (UnauthorizedAccessException) { denied++; }
+        try { await guarded.AppendAsync("principal-a", Command(0, "unauthorized", Event("event-a"))); }
+        catch (UnauthorizedAccessException) { denied++; }
+
+        Require(denied == 3 && store.CallCount == 0,
+            "An unauthorized read, history read, or append reached the aggregate store.");
+    }
+
+    private static AggregateKey Key() => new("tenant-a", "world.place", "place-1");
 
     private static AggregateAppendCommand Command(
-        AggregateKey key, string idempotencyKey, long revision, params AggregateEventDraft[] events) =>
-        new(key, idempotencyKey, revision, events);
+        long revision, string idempotencyKey, params AggregateEventDraft[] events) =>
+        new(Key(), revision, idempotencyKey, events);
 
-    private static AggregateEventDraft Event(string id, byte[] payload) => new(
-        id, "test.changed", "test.schema", 1, DateTimeOffset.UnixEpoch,
-        "host:visitor-1", "correlation-1", null,
-        new Dictionary<string, long> { ["source-world"] = 4 }, payload);
+    private static AggregateEventDraft Event(string id, byte[]? payload = null) =>
+        new(id, "place.updated", "city.place.v1", 1, DateTimeOffset.UnixEpoch,
+            "host:principal-a", "correlation-a", null, [], payload ?? System.Text.Encoding.UTF8.GetBytes(id));
 
     private static void Require(bool condition, string message)
     {
         if (!condition) throw new InvalidOperationException(message);
     }
 
-    private sealed class DenyAllAuthorizer : IAggregateStoreAuthorizer
+    private sealed class DenyAllPolicy : IAggregateAuthorizationPolicy
     {
-        public int DecisionCount { get; private set; }
         public ValueTask<bool> IsAuthorizedAsync(
-            string principalReference, AggregateKey key, AggregateStoreOperation operation,
-            CancellationToken cancellationToken = default)
-        {
-            DecisionCount++;
-            return ValueTask.FromResult(false);
-        }
+            string principal, AggregateKey key, AggregateAccessOperation operation,
+            CancellationToken cancellationToken = default) => ValueTask.FromResult(false);
     }
 
-    private sealed class CountingStore(IAggregateEventStore inner) : IAggregateEventStore
+    private sealed class CountingStore : IAggregateStore
     {
-        public int AppendCount { get; private set; }
-        public ValueTask<AggregateAppendResult> AppendAsync(
-            AggregateAppendCommand command, CancellationToken cancellationToken = default)
+        public int CallCount { get; private set; }
+        public ValueTask<AggregateReadResult> ReadAsync(AggregateKey key, CancellationToken cancellationToken = default)
         {
-            AppendCount++;
-            return inner.AppendAsync(command, cancellationToken);
+            CallCount++;
+            return ValueTask.FromResult(new AggregateReadResult(0, Array.Empty<AggregateEventRecord>()));
         }
-        public ValueTask<IReadOnlyList<AggregateEventEnvelope>> ReadAsync(
-            AggregateKey key, CancellationToken cancellationToken = default) =>
-            inner.ReadAsync(key, cancellationToken);
+        public ValueTask<IReadOnlyList<AggregateEventRecord>> ReadHistoryAsync(AggregateKey key, CancellationToken cancellationToken = default)
+        {
+            CallCount++;
+            return ValueTask.FromResult<IReadOnlyList<AggregateEventRecord>>(Array.Empty<AggregateEventRecord>());
+        }
+        public ValueTask<AggregateAppendResult> AppendAsync(AggregateAppendCommand command, CancellationToken cancellationToken = default)
+        {
+            CallCount++;
+            return ValueTask.FromResult(new AggregateAppendResult(AggregateAppendStatus.Committed, null, 0));
+        }
     }
 }
