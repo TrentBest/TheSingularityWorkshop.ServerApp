@@ -18,6 +18,7 @@ internal static class AggregateFileStoreContractChecks
         await OpensAndAppendsManifestedJournalGeneration();
         await RestoresCheckpointIndexesBeforeJournalReplay();
         await CompactsAndPreservesRetryAndSuffixSemantics();
+        await CompactionPreservesUncheckpointedAggregateHistories();
         await GenerationInstallFaultsSelectOnlyOldOrNewState();
     }
 
@@ -525,5 +526,38 @@ internal static class AggregateFileStoreContractChecks
     }
 
     private sealed class InjectedGenerationFailureException : Exception { }
+
+
+    private static async Task CompactionPreservesUncheckpointedAggregateHistories()
+    {
+        using var directory = new TemporaryDirectory();
+        var store = new FileAggregateStore(directory.Path);
+        var firstKey = Key();
+        var secondKey = new AggregateKey("tenant-file-store", "city.place", "place-2");
+        await store.AppendAsync(Command(firstKey, 0, "partial-a1", Event("partial-event-a1")));
+        await store.AppendAsync(Command(secondKey, 0, "partial-b1", Event("partial-event-b1")));
+        await store.AppendAsync(Command(firstKey, 1, "partial-a2", Event("partial-event-a2")));
+        var checkpoint = AggregateSnapshotCheckpoint.Create(
+            firstKey, 1, "city.place.snapshot", 1,
+            System.Text.Encoding.UTF8.GetBytes("first aggregate revision one"));
+
+        var result = await store.CompactAsync([checkpoint]);
+        var reopened = new FileAggregateStore(directory.Path);
+        var firstHead = await reopened.ReadAsync(firstKey);
+        var secondHead = await reopened.ReadAsync(secondKey);
+        var firstHistory = await reopened.ReadHistoryPageAsync(firstKey, null, 10);
+        var secondHistory = await reopened.ReadHistoryPageAsync(secondKey, null, 10);
+
+        Require(result.Status == AggregateCompactionStatus.Committed &&
+                firstHead.Revision == 2 && firstHead.EventCount == 1 &&
+                firstHead.Checkpoint?.CoveredRevision == 1 &&
+                firstHistory.Events.Count == 1 &&
+                firstHistory.Events[0].Event.EventId == "partial-event-a2" &&
+                secondHead.Revision == 1 && secondHead.EventCount == 1 &&
+                secondHead.Checkpoint is null &&
+                secondHistory.Events.Count == 1 &&
+                secondHistory.Events[0].Event.EventId == "partial-event-b1",
+            "Partial compaction dropped or misordered history for an aggregate without a supplied checkpoint.");
+    }
 
 }
