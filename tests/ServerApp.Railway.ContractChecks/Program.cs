@@ -38,7 +38,10 @@ var start = new RailwaySessionStart(
     1.2d,
     0d,
     0.02d,
-    RailwaySessionStart.DefaultGravity);
+    RailwaySessionStart.DefaultGravity)
+{
+    OwnerProfileId = Guid.NewGuid()
+};
 start.Validate();
 
 var browserRequest = new RailwayControllerCommandRequest(
