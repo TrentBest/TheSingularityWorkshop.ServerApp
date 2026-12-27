@@ -15,6 +15,7 @@ internal static class AggregateStoreContractChecks
         await ReadAfterAppendIsConsistent();
         await HistoryPagesAreBoundedOpaqueAndExpiring();
         await AuthorizationPrecedesEveryStoreOperation();
+        SnapshotCheckpointEnvelopeIsImmutableAndValidated();
     }
 
     private static void EmptyBatchIsRejected()
@@ -244,4 +245,49 @@ internal static class AggregateStoreContractChecks
             return ValueTask.FromResult(new AggregateAppendResult(AggregateAppendStatus.Committed, null, 0));
         }
     }
+
+    private static void SnapshotCheckpointEnvelopeIsImmutableAndValidated()
+    {
+        var key = Key();
+        var payload = System.Text.Encoding.UTF8.GetBytes("domain-owned opaque snapshot");
+        var checkpoint = AggregateSnapshotCheckpoint.Create(key, 3, "city.place.snapshot", 1, payload);
+        payload[0] = 0;
+
+        Require(System.Text.Encoding.UTF8.GetString(checkpoint.CanonicalPayload.Span) ==
+                "domain-owned opaque snapshot",
+            "The checkpoint retained a caller-mutable payload buffer.");
+
+        var returnedPayload = checkpoint.CanonicalPayload.ToArray();
+        returnedPayload[0] = 0;
+        Require(System.Text.Encoding.UTF8.GetString(checkpoint.CanonicalPayload.Span) ==
+                "domain-owned opaque snapshot",
+            "A payload copy exposed mutable checkpoint storage.");
+
+        checkpoint.ValidateFor(key, 3);
+        checkpoint.ValidateFor(key, 4);
+        AssertThrows<InvalidDataException>(
+            () => checkpoint.ValidateFor(new AggregateKey("tenant-a", "world.place", "other"), 3),
+            "A checkpoint for a different aggregate was accepted.");
+        AssertThrows<InvalidDataException>(
+            () => checkpoint.ValidateFor(key, 2),
+            "A checkpoint ahead of the committed aggregate revision was accepted.");
+
+        var invalidDigest = checkpoint.Checksum.ToArray();
+        invalidDigest[0] ^= 0xFF;
+        var corrupted = new AggregateSnapshotCheckpoint(
+            key, 3, checkpoint.SchemaId, checkpoint.SchemaVersion,
+            checkpoint.CanonicalPayload.Span, invalidDigest);
+        AssertThrows<InvalidDataException>(
+            () => corrupted.ValidateFor(key, 3),
+            "A checkpoint with a mismatched checksum was accepted.");
+    }
+
+    private static void AssertThrows<TException>(Action action, string message)
+        where TException : Exception
+    {
+        try { action(); }
+        catch (TException) { return; }
+        throw new InvalidOperationException(message);
+    }
+
 }
