@@ -1,6 +1,6 @@
 # Railway simulation session boundary
 
-**Status:** The versioned seed, deterministic restart/replay, serialized host registry, and host DI registration passed exact-head ServerApp CI [#1592](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/51684228394) on development commit `54e645ea40acb7a779c3ad7c15520b0b3c820f36`. No public railway service, authenticated command endpoint, or browser transport is claimed.
+**Status:** The versioned seed, deterministic restart/replay, serialized host registry, and host DI registration are present on ServerApp `development` at `628b3c3cd00feb5ee2b681a9d6ebe945c744f5e8`; ServerApp CI run [52033969719](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52033969719) passed on that exact commit. Experiences' browser player now advances the Physics-owned HO stepper through .NET WebAssembly, and the verified visitor artifact was deployed for Experiences commit `e71718c067d70e5d4e677044788b91388d5feec6` by Pages run [52027948505](https://github.com/TrentBest/TheSingularityWorkshop.Experiences/actions/runs/52027948505). That browser simulation is client-side Physics-backed, not yet ServerApp-authoritative. No authenticated remote railway command endpoint or browser-to-ServerApp transport is claimed.
 
 ## Ownership
 
@@ -53,15 +53,16 @@ This is a first longitudinal model, not yet full wheel/rail contact geometry, co
 
 - No HTTP, WebSocket, or other remote railway command endpoint.
 - No public ingress. The existing ServerApp executable remains loopback-only.
-- No connection from the Experiences browser controller to this session coordinator; the browser's kinematic preview must not be described as Physics-backed.
+- No connection from the Experiences browser controller to this session coordinator. The current visitor player is a client-side .NET WebAssembly host of the Physics-owned HO stepper; it is Physics-backed but is not yet driven by ServerApp-authoritative observations.
 - No authenticated audience resolver, remote session admission endpoint, or read-only observation delivery to Experiences/Hermit. The registry currently accepts an audience only from a trusted host caller; it is not derived from an HTTP principal yet.
 - No Economy settlement, shop inventory, rental agreement, timetable, freight contract, or StoryBuilder narrative side effects.
 
 ## Next proof sequence
 
-1. Verify the registry's append-before-advance ordering, exact retry, restart restoration, and single-writer behavior with exact-head ServerApp CI.
-2. Derive Player/Crew/Referee audience from authenticated host identity and enforce scenario/session authorization before command admission.
-3. Define authenticated reconnect/observation delivery semantics before transport implementation. Keep the existing listener loopback-only and do not wire GitHub Pages directly to an unauthenticated endpoint.
-4. Bind Experiences to read-only host observations; keep client input limited to controller intent and keep Hermit read-only/proposal-only.
+1. Keep the registry's append-before-advance ordering, exact retry, restart restoration, and single-writer behavior covered by exact-head ServerApp CI.
+2. Add an authenticated railway principal resolver that derives Player/Crew/Referee audience from the validated OIDC identity and host-owned role bindings; never accept audience, ProfileId, scenario ownership, or session seed from browser payload.
+3. Add scenario/session authorization and a bounded read-only observation contract before exposing command admission. The host's loopback-only listener remains in force until a separately reviewed HTTPS ingress and deployment configuration exist.
+4. Define reconnect, sequence-gap, retry, and observation-cursor semantics; then add the authenticated host endpoint and contract tests.
+5. Bind Experiences to read-only ServerApp observations; keep client input limited to controller intent and keep Hermit read-only/proposal-only.
 
 No NuGet dependency, public listener, package publication, master update, or branch cleanup is part of this slice.
