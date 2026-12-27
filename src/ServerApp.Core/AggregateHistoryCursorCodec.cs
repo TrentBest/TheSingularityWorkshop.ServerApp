@@ -41,7 +41,7 @@ internal sealed class AggregateHistoryCursorCodec
             key.AggregateId,
             nextEventIndex,
             retentionEpoch,
-            (_timeProvider.GetUtcNow() + CursorLifetime).UtcTicks);
+            (_timeProvider.GetUtcNow() + CursorLifetime).UtcDateTime.Ticks);
         var bytes = JsonSerializer.SerializeToUtf8Bytes(payload);
         var signature = HMACSHA256.HashData(ProcessSecret, bytes);
         return Base64UrlEncode(bytes) + "." + Base64UrlEncode(signature);
@@ -92,7 +92,7 @@ internal sealed class AggregateHistoryCursorCodec
         // Cursors are intentionally process-scoped. A process restart invalidates outstanding
         // cursors explicitly; callers can restart from the first retained page.
         if (!string.Equals(payload.ProcessInstance, ProcessInstance, StringComparison.Ordinal) ||
-            payload.ExpiresAtUtcTicks <= _timeProvider.GetUtcNow().UtcTicks)
+            payload.ExpiresAtUtcTicks <= _timeProvider.GetUtcNow().UtcDateTime.Ticks)
             return AggregateHistoryPageStatus.CursorExpired;
 
         var expectedSignature = HMACSHA256.HashData(ProcessSecret, payloadBytes);
