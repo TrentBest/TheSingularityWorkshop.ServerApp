@@ -213,7 +213,8 @@ public sealed class FileAggregateStore : IAggregateStore
         Directory.CreateDirectory(_directory);
         await using var fileLock = await AcquireLockAsync(cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
-        var state = RecoverAndLoad(repairTornTail: true);
+        var activeGeneration = AggregateGenerationManifestCodec.ResolveActive(_directory);
+        var state = RecoverGeneration(activeGeneration, repairTornTail: true);
 
         var requestedByKey = new Dictionary<AggregateKey, AggregateSnapshotCheckpoint>();
         foreach (var snapshot in requestedSnapshots)
@@ -296,6 +297,21 @@ public sealed class FileAggregateStore : IAggregateStore
         var journalBytes = journalStream.ToArray();
         if (journalBytes.Length > MaximumJournalLength)
             throw new IOException("The compacted aggregate journal still exceeds its configured size limit.");
+
+        // Resolve an OutcomeUnknown retry without creating another generation. Exact checkpoint
+        // bytes plus the complete suffix journal identify the already-installed logical result.
+        if (activeGeneration.CheckpointPath is not null &&
+            activeGeneration.CheckpointSchemaId == AggregateCheckpointSetCodec.SchemaId &&
+            activeGeneration.CheckpointSchemaVersion == 1 &&
+            activeGeneration.CheckpointRevision == maximumCoveredRevision &&
+            File.ReadAllBytes(activeGeneration.CheckpointPath).AsSpan().SequenceEqual(checkpointBytes) &&
+            File.ReadAllBytes(activeGeneration.JournalPath).AsSpan().SequenceEqual(journalBytes))
+        {
+            return new AggregateCompactionResult(
+                AggregateCompactionStatus.Committed,
+                state.Generation,
+                state.RetentionEpoch);
+        }
 
         var checkpointPath = Path.Combine(_directory, checkpointFileName);
         var journalPath = Path.Combine(_directory, journalFileName);
