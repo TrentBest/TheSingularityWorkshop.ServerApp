@@ -71,10 +71,10 @@
   },
   "evidence": {
     "latestDocumentationCheckpoint": {
-      "commit": "a05a5e04c34da789a1321f0cd838258dd686c4f5",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52056754694",
+      "commit": "2a695067a6d59012e66e33b10aa8488436d1303f",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52057127805",
       "status": "passed",
-      "note": "Exact-source ServerApp CI #1675 passed on a05a5e0. Generic aggregate history is now read only through bounded pages (1-500 events) with signed opaque cursors bound to aggregate identity, process instance, retention epoch, and a 15-minute expiry. Cursors work across store instances in one process and explicitly expire on process restart. Invalid, expired, and retention-gap outcomes return no events; retention-gap is defined but cannot occur until compaction advances the epoch. Aggregate-head reads return revision and event count only; the unbounded history API has been removed. Core and FileStore contract checks cover ordering, paging, cursor tampering, aggregate binding, expiry, and host authorization. The file adapter still replays its journal for each page and remains capped at 512 MiB. Snapshot/compaction, durable cross-restart cursors, backup/encryption policy, production host registration, City/Bunnies multi-visitor authority, and replication remain unimplemented. The Operations Control Room is static, not a live ServerApp connection."
+      "note": "Exact-source ServerApp CI #1682 passed on 2a69506. The generic aggregate store now has bounded 1-500 event history pages, signed opaque cursors bound to aggregate identity/process/retention epoch, explicit expiry, aggregate-head metadata reads, and host authorization before page reads. Cursors are process-scoped and expire on restart; RetentionGap is defined but requires compaction to advance the epoch. Core and FileStore checks cover paging, ordering, tampering, expiry, cross-instance continuation, and authorization. The design now specifies domain-supplied opaque checkpoints, preservation of idempotency receipt identity and event-ID uniqueness, retention-epoch changes, and immutable generation files switched by an atomically replaced active manifest. Fault injection is required at every generation install/rotation boundary. This is a design gate, not an implemented compaction claim. The file journal still replays retained history per page and stops at 512 MiB. No production host registration, backup/encryption policy, City/Bunnies multi-visitor authority, or replication is claimed."
     },
     "implementationEvidence": {
       "commit": "9593c47b784175d1e6058e25637f86ca1b7d9b59",
@@ -99,7 +99,7 @@
       "firstDomainConsumer": "SingularityBunnies development conversion emits a provenance-bearing collectible with process-local idempotency only; it is not durable host authority.",
       "proposedContract": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/issues/26#issuecomment-8109241980",
       "integrationTarget": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/issues/33",
-      "nextGate": "Design and implement crash-safe opaque domain-snapshot checkpoints plus journal generation rotation. Preserve per-aggregate revision, retry receipts and their canonical request identity, event-ID uniqueness, and retention epochs. A committed compaction must advance the retention epoch so old cursors return RetentionGap rather than silently shifting. Add fault injection at every checkpoint/manifest/journal rotation boundary and recovery tests before relaxing the 512 MiB hard stop. Define backup/restore and encryption deployment policy before production registration. Only then build authenticated two-visitor shared-world integration. FileBotBuildRegistryStore remains bot-build-specific."
+      "nextGate": "Implement the checkpoint and generation-manifest protocol specified in docs/DOMAIN_AGGREGATE_STORE_DESIGN.md section 14. Domain projectors supply opaque aggregate snapshots; the store verifies identity, revision, schema framing, and checksum without interpreting payloads. Compaction must preserve all idempotency receipts until a retry horizon is chosen, preserve event-ID uniqueness, prune only events covered by a checkpoint, and atomically increment the retention epoch. Install immutable checkpoint and journal generation files, then atomically switch the active manifest; never truncate the active journal in place. Inject crashes after each write/flush/rename/cleanup boundary and prove recovery selects one complete generation. Keep the 512 MiB hard stop until this passes. Define backup/restore and encryption policy before production registration, then build authenticated two-visitor integration."
     },
     "hostedComponentCompletion": {
       "commit": "79f2bf26e751471a1e3ed5d014597d2bbb54a254",
@@ -371,8 +371,8 @@
   ],
   "snapshot": {
     "date": "2026-12-27",
-    "sourceRevision": "709a9d07d9f1168f3cfcc982602dd38c1c7d7ea5",
-    "label": "Development evidence refresh · exact-source CI #1675 passed · bounded aggregate history cursors"
+    "sourceRevision": "f17b1f49d079f4ca5d05feb004d134f426847da0",
+    "label": "Development evidence refresh · exact-source CI #1682 passed · bounded cursors + compaction safety contract"
   },
   "statusCards": [
     {
@@ -505,11 +505,11 @@
     },
     {
       "title": "Domain-neutral aggregate persistence",
-      "value": "Durable journal + bounded cursor history · CI verified",
-      "detail": "Generic FileAggregateStore has atomic durable event/receipt frames, restart recovery, torn-tail repair, corruption rejection, cross-process writer arbitration, and a durable recovery barrier. History is bounded to 1–500 events with signed opaque aggregate-bound cursors, explicit expiry, retention-epoch semantics, and host authorization. Exact-source CI #1675 passed. Snapshot/compaction, backup/encryption policy, production host registration, and City/Bunnies multi-visitor integration remain pending.",
+      "value": "Durable journal + bounded history · compaction design frozen",
+      "detail": "Exact-source CI #1682 passed. The generic file journal has restart recovery, torn-tail repair, corruption rejection, cross-process writer arbitration, and a durable recovery barrier. History pages are bounded to 1–500 events with signed opaque cursors, explicit expiry, retention-epoch outcomes, and host authorization. Crash-safe checkpoint/generation rotation is now specified, but not implemented; the 512 MiB stop remains. No production registration or multi-visitor shared-world authority.",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52056754694"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52057127805"
     }
   ],
   "topology": [
