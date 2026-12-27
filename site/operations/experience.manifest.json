@@ -71,10 +71,10 @@
   },
   "evidence": {
     "latestDocumentationCheckpoint": {
-      "commit": "11d24237ef8f99add3fc437fb98e637e086e1f0b",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52168183307",
+      "commit": "f2db921a741a4a565f3ed9cf243e551bd8441750",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52168931197",
       "status": "passed",
-      "note": "Exact-source ServerApp CI #1710 passed on 11d2423. FileAggregateStore now resolves active generation manifests and manifest-bound journal headers, preserves legacy generation zero, and supports read/append/reopen for manifested no-checkpoint journals with manifest retention-epoch cursor binding. Checkpoint-bearing generations fail closed pending snapshot-state restore. AggregateAppendCommand now computes a versioned canonical SHA-256 fingerprint over the full aggregate key, expected revision, idempotency key, ordered event envelope metadata, dependency provenance, and exact payload bytes. FileAggregateStore retains fingerprints with receipts and compares them in fixed time; recovery recomputes them from journal commands. AggregateEventDraft payload access returns defensive copies, with a MemoryMarshal mutation regression test. No checkpoint-state file codec, compaction, generation writer/manifest switch, retention-epoch advancement, or crash-injection installer is implemented. The 512 MiB hard stop remains."
+      "note": "Exact-source ServerApp CI #1723 passed on f2db921. The generic checkpoint-set codec now persists domain-opaque snapshot envelopes plus the complete pruned-prefix event-ID uniqueness index and original idempotency receipts with canonical request fingerprints. FileAggregateStore restores checkpoint-set schema and max covered revision from the active manifest, initializes aggregate revisions/event-ID indexes/receipt fingerprints, then replays only the journal suffix. Aggregate-head reads expose the checkpoint and earliest retained event revision; bounded history pages expose the earliest retained event revision. Contract checks create a checkpoint generation, reopen it, verify restored head/checkpoint/epoch boundary, exact retry of a pruned command, rejection of event-ID reuse, append a suffix command, and reopen to verify suffix replay. The checkpoint file size bound is aligned with the 512 MiB checkpoint-set codec cap. No compaction operation, generation writer, atomic manifest replacement, or crash-injection matrix is implemented. The journal's 512 MiB fail-closed cap remains."
     },
     "implementationEvidence": {
       "commit": "9593c47b784175d1e6058e25637f86ca1b7d9b59",
@@ -94,12 +94,12 @@
       ]
     },
     "aggregatePersistence": {
-      "status": "generic-file-backed-journal-with-active-generation-recovery-and-canonical-receipt-fingerprints-no-compaction",
-      "claim": "Domain-neutral Core contracts, a process-local in-memory adapter, and a separate generic FileAggregateStore exist. Exact-source ServerApp CI #1710 passed on 11d2423. The generic journal retains atomic command/receipt frames, durable append acknowledgement, receipt-before-revision retry semantics, restart recovery, torn-final-frame repair, corruption rejection, cross-process writer arbitration, bounded history pages, signed process-scoped cursors, and host authorization. Active-generation manifest/header recovery is wired: legacy generation zero is preserved unchanged; manifested no-checkpoint journals support read, append, reopen, torn-tail repair, and manifest retention-epoch cursor binding; checkpoint-bearing manifests fail closed until state restoration exists. Core defines opaque AggregateSnapshotCheckpoint and a versioned canonical SHA-256 command fingerprint over the full command and immutable host metadata. FileAggregateStore retains the computed fingerprint with each receipt and compares in fixed time; public event payload access returns defensive copies. There is no checkpoint-state file codec or restore path, generation writer/atomic manifest switch, compaction, retention-epoch advancement, crash-injection installer, backup/restore policy, or encryption-at-rest policy. The 512 MiB hard stop remains. No production registration, City/Bunnies multi-visitor authority, or replication is claimed.",
+      "status": "generic-file-backed-journal-with-active-generation-checkpoint-restore-no-generation-writer-or-compaction",
+      "claim": "Domain-neutral Core contracts, a process-local in-memory adapter, and a separate generic FileAggregateStore exist. Exact-source ServerApp CI #1723 passed on f2db921. The journal retains atomic command/receipt frames, durable append acknowledgement, receipt-before-revision retry semantics, restart recovery, torn-final-frame repair, corruption rejection, cross-process writer arbitration, bounded history pages, signed process-scoped cursors, and host authorization. Active-generation manifest/header recovery is wired; legacy generation zero remains unchanged, and manifested no-checkpoint generations support read/append/reopen. Checkpoint-set files preserve opaque domain snapshots, pruned event-ID uniqueness indexes, and original idempotency receipts plus canonical fingerprints. FileAggregateStore restores those indexes before replaying the journal suffix; aggregate-head reads expose the checkpoint and earliest retained event revision, while history pages expose the retained-history boundary. Tests prove checkpoint restart, receipt replay, duplicate event-ID rejection, post-checkpoint append, and suffix recovery. There is no CompactAsync, generation writer, atomic active-manifest replacement, retention-epoch advancement, crash-injection matrix, backup/restore policy, or encryption-at-rest policy. The 512 MiB journal/checkpoint-set cap remains. No production registration, City/Bunnies multi-visitor authority, or replication is claimed.",
       "firstDomainConsumer": "SingularityBunnies development conversion emits a provenance-bearing collectible with process-local idempotency only; it is not durable host authority.",
       "proposedContract": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/issues/26#issuecomment-8109241980",
       "integrationTarget": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/issues/33",
-      "nextGate": "Define and test a checkpoint-set file codec that stores domain-opaque AggregateSnapshotCheckpoint payloads together with each aggregate's covered revision, pruned event-ID uniqueness index, and all idempotency receipts plus canonical request fingerprints. Then restore checkpoint state before replaying journal suffix frames, expose the checkpoint and earliest retained event revision on history reads, and add a compaction command requiring a complete domain-supplied snapshot set. Only after that should the generation installer write/flush immutable checkpoint and journal files and atomically replace the active manifest. Fault-inject every write/flush/switch/cleanup boundary and prove fresh-process recovery chooses a complete old or new generation. Keep the 512 MiB cap until all recovery checks pass; define backup/restore and encryption policy before production registration."
+      "nextGate": "Implement an explicit compaction command that accepts a complete domain-supplied checkpoint set, verifies every snapshot key and covered revision against the current aggregate, and derives each checkpoint's event-ID and receipt indexes from committed history. Preserve all commands after each aggregate's covered revision in original per-aggregate order. Write immutable checkpoint and journal generation files, flush and validate both, then atomically replace the active manifest as the single commit point. Add fault injection after each temp create/write/flush, final file install, manifest write/flush/replace, and cleanup; fresh-process recovery must select exactly the old or new complete generation. Define compaction retry/outcome-unknown semantics before enabling automatic retry. Keep the 512 MiB cap until the crash matrix passes; define backup/restore and encryption policy before production registration and authenticated two-visitor integration."
     },
     "hostedComponentCompletion": {
       "commit": "79f2bf26e751471a1e3ed5d014597d2bbb54a254",
@@ -299,17 +299,17 @@
       }
     },
     "latestPagesPublication": {
-      "commit": "186003664e0e46f9fb9ed486922cbcd8d5a4128f",
-      "workflow": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52041442241",
+      "commit": "f2db921a741a4a565f3ed9cf243e551bd8441750",
+      "workflow": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52168420528",
       "status": "deployed",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52041441774",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52168420220",
+      "note": "Development Pages #156 deployed after manifest validation, exact-source ServerApp CI #1711 gating, and Operations Control Room browser acceptance. The latest checkpoint restore evidence is validated by exact-source ServerApp CI #1723 and is being published in the next Pages refresh.",
       "artifact": {
         "id": 17947899378,
         "name": "github-pages",
         "sizeBytes": 33868,
         "sha256": "74cb23c33e0f24f33022a513fefd988440c14db4b25813ea9a531c9a2eb87c5e"
-      },
-      "note": "Development Pages #147 deployed after manifest validation, Chromium browser acceptance, and exact-source ServerApp CI #1643 success. The published Control Room is a static visitor experience only; no ServerApp process, live operations API, or fleet telemetry is hosted here."
+      }
     },
     "openClawDestinationRegistry": {
       "commit": "e2786372558b2733ba26cd58cc0dd79ad1c5f9d4",
@@ -371,17 +371,17 @@
   ],
   "snapshot": {
     "date": "2026-12-27",
-    "sourceRevision": "11d24237ef8f99add3fc437fb98e637e086e1f0b",
-    "label": "Development evidence refresh · exact-source CI #1710 passed · immutable canonical command fingerprints"
+    "sourceRevision": "f2db921a741a4a565f3ed9cf243e551bd8441750",
+    "label": "Development evidence refresh · exact-source CI #1723 passed · checkpoint set restore and suffix replay"
   },
   "statusCards": [
     {
       "title": "Latest verified baseline · development",
-      "value": "Exact-source CI #1710 passed · active-generation recovery + receipt fingerprints",
-      "detail": "ServerApp CI #1710 passed on 11d2423. FileAggregateStore supports legacy generation zero and manifested no-checkpoint generation recovery/append/reopen. Core canonical command fingerprints bind ordered events and host metadata; FileStore retains and compares fingerprints in fixed time. Checkpoint-bearing generations still fail closed; checkpoint-state restore, generation writing, compaction, and multi-visitor authority remain unimplemented.",
+      "value": "Exact-source CI #1723 passed · checkpoint restore + journal suffix replay",
+      "detail": "ServerApp CI #1723 passed on f2db921. Checkpoint-set codec preserves opaque snapshots, pruned event IDs, original receipts, and canonical fingerprints. FileAggregateStore restores that state before replaying suffix events; read results expose checkpoint and retained-history boundary. No compaction command, generation writer, atomic manifest switch, or multi-visitor authority is claimed.",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52168183307"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52168931197"
     },
     {
       "title": "Permanent branch policy",
@@ -505,11 +505,11 @@
     },
     {
       "title": "Domain-neutral aggregate persistence",
-      "value": "Active-generation recovery + canonical receipt fingerprints · compaction pending",
-      "detail": "Exact-source CI #1710 passed. Legacy generation zero and manifested no-checkpoint journals support recovery, append, and reopen. Canonical command fingerprints bind all immutable command fields and are retained with receipts; payload memory views are defensive. No checkpoint-set persistence/restore, generation writer, compaction, retention-epoch advancement, crash-injection installer, or multi-visitor authority yet; 512 MiB hard stop remains.",
+      "value": "Active-generation recovery + checkpoint restore · compaction pending",
+      "detail": "Exact-source CI #1723 passed. Checkpoint-set files preserve opaque domain snapshots, pruned event IDs, receipts, and canonical fingerprints. FileAggregateStore restores them before replaying the journal suffix; read APIs expose checkpoint and earliest retained event revision. No compaction command, generation writer, atomic manifest switch, crash-injection matrix, or multi-visitor authority yet; 512 MiB cap remains.",
       "state": "good",
       "tone": "mint",
-      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52168183307"
+      "href": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52168931197"
     }
   ],
   "topology": [
@@ -687,6 +687,10 @@
     },
     {
       "label": "Canonical aggregate command fingerprints · versioned SHA-256 binding of complete ordered command and host metadata, fixed-time receipt comparison, defensive payload view · exact-source CI #1710",
+      "state": "verified"
+    },
+    {
+      "label": "Aggregate checkpoint-set restore · pruned event-ID index and idempotency receipt fingerprint recovery before journal suffix replay, retry/duplicate/suffix/reopen contracts · exact-source CI #1723",
       "state": "verified"
     }
   ],
