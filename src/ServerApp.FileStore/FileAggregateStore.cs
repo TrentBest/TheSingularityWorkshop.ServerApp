@@ -115,7 +115,7 @@ public sealed class FileAggregateStore : IAggregateStore
         // Resolve a durable receipt before checking the caller's now-potentially-stale revision.
         if (state.Receipts.TryGetValue((command.Key, command.IdempotencyKey), out var prior))
         {
-            if (!prior.Command.HasSameCanonicalRequest(command))
+            if (!CryptographicOperations.FixedTimeEquals(prior.Fingerprint, command.ComputeCanonicalFingerprint()))
                 return new AggregateAppendResult(
                     AggregateAppendStatus.IdempotencyConflict, null, CurrentRevision(state, command.Key));
             return new AggregateAppendResult(
@@ -196,7 +196,7 @@ public sealed class FileAggregateStore : IAggregateStore
         public Dictionary<(AggregateKey Key, string IdempotencyKey), IdempotencyRecord> Receipts { get; } = [];
     }
 
-    private sealed record IdempotencyRecord(AggregateAppendCommand Command, AggregateCommitReceipt Receipt);
+    private sealed record IdempotencyRecord(byte[] Fingerprint, AggregateCommitReceipt Receipt);
 
     private StoreState RecoverAndLoad(bool repairTornTail)
     {
@@ -337,7 +337,7 @@ public sealed class FileAggregateStore : IAggregateStore
         aggregate.Revision = committedRevision;
         state.Receipts.Add(
             (command.Key, command.IdempotencyKey),
-            new IdempotencyRecord(command, CreateReceipt(command, committedRevision)));
+            new IdempotencyRecord(command.ComputeCanonicalFingerprint(), CreateReceipt(command, committedRevision)));
     }
 
     private static AggregateCommitReceipt CreateReceipt(
