@@ -26,9 +26,32 @@ public static class RailwayHostEndpoints
                     HttpContext context,
                     RailwaySessionRegistry registry,
                     ServerAppOidcSettings authentication,
+                    ServerAppOidcHumanProfileResolver humanProfiles,
                     CancellationToken cancellationToken) =>
                 {
                     if (!HasScope(context.User, authentication.HumanReadScope))
+                        return Results.Forbid();
+
+                    var human = await humanProfiles.ResolveAsync(context, cancellationToken).ConfigureAwait(false);
+                    if (human is null)
+                        return Results.Forbid();
+
+                    Guid ownerProfileId;
+                    try
+                    {
+                        ownerProfileId = await registry.GetOwnerProfileIdAsync(sessionId, cancellationToken)
+                            .ConfigureAwait(false);
+                    }
+                    catch (InvalidDataException)
+                    {
+                        return Results.NotFound();
+                    }
+                    catch (FileNotFoundException)
+                    {
+                        return Results.NotFound();
+                    }
+
+                    if (human.ProfileId.Value != ownerProfileId)
                         return Results.Forbid();
 
                     RailwayControllerIntent intent;
