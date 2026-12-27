@@ -78,7 +78,7 @@ public sealed class AggregateEventDraft
     public string? CorrelationId { get; }
     public string? CausationId { get; }
     public IReadOnlyList<AggregateDependencyRevision> Provenance => _provenance;
-    public ReadOnlyMemory<byte> CanonicalPayload => _payload;
+    public ReadOnlyMemory<byte> CanonicalPayload => _payload.ToArray();
 
     internal bool CanonicallyEquals(AggregateEventDraft other) =>
         EventId == other.EventId &&
