@@ -37,10 +37,9 @@ public sealed class InMemoryAggregateStore : IAggregateStore
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (!_aggregates.TryGetValue(key, out var state))
-                return ValueTask.FromResult(new AggregateReadResult(0, Array.Empty<AggregateEventRecord>()));
+                return ValueTask.FromResult(new AggregateReadResult(0, 0));
 
-            IReadOnlyList<AggregateEventRecord> snapshot = Array.AsReadOnly(state.Events.ToArray());
-            return ValueTask.FromResult(new AggregateReadResult(state.Revision, snapshot));
+            return ValueTask.FromResult(new AggregateReadResult(state.Revision, state.Events.Count));
         }
     }
 
