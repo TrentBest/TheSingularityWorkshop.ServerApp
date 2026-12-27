@@ -69,6 +69,7 @@ var checks = new (string Name, Func<Task> Run)[]
     ("full swarm deduplicates one task attempt and completes all agents", FullSwarmDeduplicatesTaskAttempt),
     ("swarm ledger rejects mismatched and duplicate acknowledgements", SwarmLedgerValidatesAcknowledgements),
     ("swarm ledger enforces terminal and single-delivery transitions", SwarmLedgerEnforcesTransitions),
+    ("domain-neutral aggregate store enforces atomic append, CAS, idempotency, ordering, and host authorization", AggregateStoreContractChecks.RunAsync),
 };
 
 var failures = new List<string>();
