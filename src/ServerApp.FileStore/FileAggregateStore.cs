@@ -61,20 +61,6 @@ public sealed class FileAggregateStore : IAggregateStore
             aggregate.Revision, Array.AsReadOnly(aggregate.Events.ToArray()));
     }
 
-    public async ValueTask<IReadOnlyList<AggregateEventRecord>> ReadHistoryAsync(
-        AggregateKey key,
-        CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(key);
-        Directory.CreateDirectory(_directory);
-        await using var fileLock = await AcquireLockAsync(cancellationToken).ConfigureAwait(false);
-        var state = RecoverAndLoad(repairTornTail: true);
-        IReadOnlyList<AggregateEventRecord> history = state.Aggregates.TryGetValue(key, out var aggregate)
-            ? Array.AsReadOnly(aggregate.Events.ToArray())
-            : Array.Empty<AggregateEventRecord>();
-        return history;
-    }
-
     public async ValueTask<AggregateHistoryPage> ReadHistoryPageAsync(
         AggregateKey key,
         string? cursor,
