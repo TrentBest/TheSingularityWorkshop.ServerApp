@@ -208,9 +208,13 @@ public sealed class FileAggregateStore : IAggregateStore
     private sealed record IdempotencyRecord(byte[] Fingerprint, AggregateCommitReceipt Receipt);
     private sealed record CommittedAggregateCommand(AggregateAppendCommand Command, long Revision);
 
-    private StoreState RecoverAndLoad(bool repairTornTail)
+    private StoreState RecoverAndLoad(bool repairTornTail) =>
+        RecoverGeneration(AggregateGenerationManifestCodec.ResolveActive(_directory), repairTornTail);
+
+    private StoreState RecoverGeneration(
+        AggregateGenerationDescriptor activeGeneration,
+        bool repairTornTail)
     {
-        var activeGeneration = AggregateGenerationManifestCodec.ResolveActive(_directory);
         var state = new StoreState
         {
             Generation = activeGeneration.Generation,
