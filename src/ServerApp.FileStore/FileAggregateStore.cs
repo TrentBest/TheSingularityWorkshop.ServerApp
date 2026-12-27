@@ -229,6 +229,13 @@ public sealed class FileAggregateStore : IAggregateStore
             offset += (int)frameLength;
         }
 
+        // A prior writer may have returned OutcomeUnknown after its flush failed.
+        // Before any read or retry exposes the recovered receipt, force all validated
+        // journal bytes through the filesystem durability barrier.
+        using (var durabilityConfirmation = new FileStream(
+            _journalPath, FileMode.Open, FileAccess.ReadWrite, FileShare.Read))
+            durabilityConfirmation.Flush(flushToDisk: true);
+
         return state;
     }
 
