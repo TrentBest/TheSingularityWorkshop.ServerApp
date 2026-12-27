@@ -15,6 +15,7 @@ internal static class AggregateFileStoreContractChecks
         await ArbitratesSeparateProcesses();
         await LockWaitIsBounded();
         await DuplicateEventIdBatchDoesNotPartiallyCommit();
+        await OpensAndAppendsManifestedJournalGeneration();
     }
 
     private static async Task ReopensDurableBatchesAndReceipts()
@@ -286,4 +287,58 @@ internal static class AggregateFileStoreContractChecks
     {
         if (!condition) throw new InvalidOperationException(message);
     }
+
+    private static async Task OpensAndAppendsManifestedJournalGeneration()
+    {
+        using var directory = new TemporaryDirectory();
+        var identity = Guid.NewGuid();
+        var manifest = new AggregateGenerationManifest(
+            3, 7, identity,
+            $"aggregate-events-g{3:D20}-{identity:N}.journal",
+            null, null, null, null, null);
+        var journalPath = Path.Combine(directory.Path, manifest.JournalFileName);
+        await File.WriteAllBytesAsync(journalPath, AggregateGenerationJournalHeaderCodec.Create(manifest));
+        await File.WriteAllBytesAsync(
+            Path.Combine(directory.Path, AggregateGenerationManifestCodec.ManifestFileName),
+            AggregateGenerationManifestCodec.Encode(manifest));
+
+        var store = new FileAggregateStore(directory.Path);
+        var initialPage = await store.ReadHistoryPageAsync(Key(), null, 10);
+        var committed = await store.AppendAsync(Command(Key(), 0, "generation-command", Event("generation-event")));
+        var reopened = new FileAggregateStore(directory.Path);
+        var head = await reopened.ReadAsync(Key());
+        var history = await ReadAllHistoryAsync(reopened, Key());
+
+        Require(initialPage.Status == AggregateHistoryPageStatus.Success &&
+                initialPage.RetentionEpoch == 7 &&
+                committed.Status == AggregateAppendStatus.Committed &&
+                head.Revision == 1 && head.EventCount == 1 &&
+                history.Count == 1 &&
+                history[0].AggregateRevision == 1 &&
+                history[0].Event.EventId == "generation-event" &&
+                new FileInfo(journalPath).Length > AggregateGenerationJournalHeaderCodec.HeaderLength,
+            "FileAggregateStore did not recover, append, and reopen a manifest-bound journal generation.");
+
+        using var checkpointDirectory = new TemporaryDirectory();
+        var checkpointIdentity = Guid.NewGuid();
+        var checkpointJournalName = $"aggregate-events-g{1:D20}-{checkpointIdentity:N}.journal";
+        var checkpointName = $"aggregate-checkpoint-g{1:D20}-{checkpointIdentity:N}.bin";
+        var checkpointBytes = System.Text.Encoding.UTF8.GetBytes("opaque checkpoint");
+        var checkpointManifest = new AggregateGenerationManifest(
+            1, 2, checkpointIdentity, checkpointJournalName,
+            checkpointName, "domain.snapshot.v1", 1, 1,
+            System.Security.Cryptography.SHA256.HashData(checkpointBytes));
+        await File.WriteAllBytesAsync(
+            Path.Combine(checkpointDirectory.Path, checkpointJournalName),
+            AggregateGenerationJournalHeaderCodec.Create(checkpointManifest));
+        await File.WriteAllBytesAsync(Path.Combine(checkpointDirectory.Path, checkpointName), checkpointBytes);
+        await File.WriteAllBytesAsync(
+            Path.Combine(checkpointDirectory.Path, AggregateGenerationManifestCodec.ManifestFileName),
+            AggregateGenerationManifestCodec.Encode(checkpointManifest));
+
+        await AssertThrows<NotSupportedException>(
+            () => new FileAggregateStore(checkpointDirectory.Path).ReadAsync(Key()).AsTask(),
+            "A checkpoint-bearing generation was replayed without restoring its snapshot state.");
+    }
+
 }
