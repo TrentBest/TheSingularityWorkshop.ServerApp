@@ -173,10 +173,7 @@ internal static class AggregateGenerationManifestCodec
             manifest.CheckpointSchemaId, manifest.CheckpointSchemaVersion, manifest.CheckpointRevision);
     }
 
-    private const long AggregateCheckpointFileMaximumLength =
-        AggregateSnapshotPayloadMaximumLength + 4096;
-
-    private const long AggregateSnapshotPayloadMaximumLength = 64L * 1024 * 1024;
+    private const long AggregateCheckpointFileMaximumLength = 512L * 1024 * 1024;
 
     private static void ValidateStructure(AggregateGenerationManifest manifest)
     {
