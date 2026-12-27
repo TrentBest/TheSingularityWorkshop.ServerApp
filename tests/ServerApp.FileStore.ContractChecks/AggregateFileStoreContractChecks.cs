@@ -1,0 +1,224 @@
+using ServerApp.Core;
+using ServerApp.FileStore;
+using System.Diagnostics;
+
+internal static class AggregateFileStoreContractChecks
+{
+    public static async Task RunAsync()
+    {
+        await ReopensDurableBatchesAndReceipts();
+        await RecoversTornTailAndContinues();
+        await RejectsCompleteChecksumCorruption();
+        await RejectsUnknownJournalSchema();
+        await ArbitratesConcurrentStoreInstances();
+        await ArbitratesSeparateProcesses();
+        await LockWaitIsBounded();
+        await DuplicateEventIdBatchDoesNotPartiallyCommit();
+    }
+
+    private static async Task ReopensDurableBatchesAndReceipts()
+    {
+        using var directory = new TemporaryDirectory();
+        var key = Key();
+        var firstStore = new FileAggregateStore(directory.Path);
+        var original = Command(key, 0, "command-a", Event("event-a"), Event("event-b"));
+        var first = await firstStore.AppendAsync(original);
+        var later = await firstStore.AppendAsync(Command(key, 1, "command-b", Event("event-c")));
+
+        var reopened = new FileAggregateStore(directory.Path);
+        var retry = await reopened.AppendAsync(original);
+        var read = await reopened.ReadAsync(key);
+        var history = await reopened.ReadHistoryAsync(key);
+
+        Require(first.Status == AggregateAppendStatus.Committed &&
+                later.Status == AggregateAppendStatus.Committed &&
+                retry.Status == AggregateAppendStatus.Replayed &&
+                retry.Receipt is { WasReplayed: true, CommittedRevision: 1 } &&
+                retry.Receipt.CommitId == first.Receipt!.CommitId &&
+                retry.CurrentRevision == 2,
+            "A restarted file store did not recover the original receipt before evaluating the stale expected revision.");
+        Require(read.Revision == 2 && read.Events.Count == 3 &&
+                history.Select(item => (item.AggregateRevision, item.Ordinal, item.Event.EventId))
+                    .SequenceEqual([
+                        (1L, 0, "event-a"),
+                        (1L, 1, "event-b"),
+                        (2L, 0, "event-c")
+                    ]),
+            "The journal did not reconstruct ordered batches and revisions after restart.");
+    }
+
+    private static async Task RecoversTornTailAndContinues()
+    {
+        using var directory = new TemporaryDirectory();
+        var store = new FileAggregateStore(directory.Path);
+        await store.AppendAsync(Command(Key(), 0, "first", Event("event-a")));
+        var journalPath = Path.Combine(directory.Path, "aggregate-events.journal");
+        var validLength = new FileInfo(journalPath).Length;
+        await using (var tail = new FileStream(journalPath, FileMode.Append, FileAccess.Write, FileShare.Read))
+            await tail.WriteAsync(new byte[] { 0x53, 0x57, 0x41, 0x47, 0x4A });
+
+        var reopened = new FileAggregateStore(directory.Path);
+        var recovered = await reopened.ReadAsync(Key());
+        Require(recovered.Revision == 1 && new FileInfo(journalPath).Length == validLength,
+            "Recovery did not truncate only the incomplete final journal header.");
+        var next = await reopened.AppendAsync(Command(Key(), 1, "second", Event("event-b")));
+        Require(next.Status == AggregateAppendStatus.Committed &&
+                (await reopened.ReadHistoryAsync(Key())).Count == 2,
+            "The journal could not continue after repairing its torn tail.");
+    }
+
+    private static async Task RejectsCompleteChecksumCorruption()
+    {
+        using var directory = new TemporaryDirectory();
+        var store = new FileAggregateStore(directory.Path);
+        await store.AppendAsync(Command(Key(), 0, "first", Event("event-a")));
+        var journalPath = Path.Combine(directory.Path, "aggregate-events.journal");
+        var bytes = await File.ReadAllBytesAsync(journalPath);
+        bytes[^1] ^= 0x5A;
+        await File.WriteAllBytesAsync(journalPath, bytes);
+
+        await AssertThrows<InvalidDataException>(
+            () => new FileAggregateStore(directory.Path).ReadAsync(Key()).AsTask(),
+            "A complete journal frame with an invalid checksum was accepted.");
+    }
+
+    private static async Task RejectsUnknownJournalSchema()
+    {
+        using var directory = new TemporaryDirectory();
+        var store = new FileAggregateStore(directory.Path);
+        await store.AppendAsync(Command(Key(), 0, "first", Event("event-a")));
+        var journalPath = Path.Combine(directory.Path, "aggregate-events.journal");
+        var bytes = await File.ReadAllBytesAsync(journalPath);
+        bytes[8] = 99;
+        await File.WriteAllBytesAsync(journalPath, bytes);
+
+        await AssertThrows<NotSupportedException>(
+            () => new FileAggregateStore(directory.Path).ReadAsync(Key()).AsTask(),
+            "An unknown aggregate journal schema was accepted.");
+    }
+
+    private static async Task ArbitratesConcurrentStoreInstances()
+    {
+        using var directory = new TemporaryDirectory();
+        var first = new FileAggregateStore(directory.Path);
+        var second = new FileAggregateStore(directory.Path);
+        var outcomes = await Task.WhenAll(
+            first.AppendAsync(Command(Key(), 0, "writer-a", Event("event-a"))).AsTask(),
+            second.AppendAsync(Command(Key(), 0, "writer-b", Event("event-b"))).AsTask());
+
+        Require(outcomes.Count(item => item.Status == AggregateAppendStatus.Committed) == 1 &&
+                outcomes.Count(item => item.Status == AggregateAppendStatus.RevisionConflict) == 1 &&
+                (await first.ReadAsync(Key())).Events.Count == 1,
+            "Separate store instances committed the same expected aggregate revision.");
+    }
+
+    private static async Task ArbitratesSeparateProcesses()
+    {
+        using var directory = new TemporaryDirectory();
+        using var first = StartWriter(directory.Path, "process-a", "event-a");
+        using var second = StartWriter(directory.Path, "process-b", "event-b");
+        await Task.WhenAll(first.WaitForExitAsync(), second.WaitForExitAsync());
+        var exitCodes = new[] { first.ExitCode, second.ExitCode }.Order().ToArray();
+        var history = await new FileAggregateStore(directory.Path).ReadHistoryAsync(Key());
+
+        Require(exitCodes.SequenceEqual([0, 23]) && history.Count == 1,
+            "Independent processes did not serialize writers through the exclusive journal lock.");
+    }
+
+    private static async Task LockWaitIsBounded()
+    {
+        using var directory = new TemporaryDirectory();
+        var lockPath = Path.Combine(directory.Path, "aggregate-events.lock");
+        using var heldLock = new FileStream(
+            lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        var store = new FileAggregateStore(directory.Path, TimeSpan.FromMilliseconds(100));
+        var timedOut = false;
+        try { await store.ReadAsync(Key()); }
+        catch (TimeoutException) { timedOut = true; }
+
+        Require(timedOut, "The aggregate store waited indefinitely for an unavailable journal lock.");
+    }
+
+    public static async Task<int> RunWriterProcessAsync(
+        string directoryPath,
+        string idempotencyKey,
+        string eventId)
+    {
+        var result = await new FileAggregateStore(directoryPath).AppendAsync(
+            Command(Key(), 0, idempotencyKey, Event(eventId)));
+        Console.WriteLine($"AGGREGATE_WRITER_STATUS={result.Status}");
+        return result.Status switch
+        {
+            AggregateAppendStatus.Committed => 0,
+            AggregateAppendStatus.RevisionConflict => 23,
+            _ => 1
+        };
+    }
+
+    private static Process StartWriter(string directoryPath, string idempotencyKey, string eventId)
+    {
+        var assemblyPath = typeof(AggregateFileStoreContractChecks).Assembly.Location;
+        var start = new ProcessStartInfo("dotnet")
+        {
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+        start.ArgumentList.Add(assemblyPath);
+        start.ArgumentList.Add("--aggregate-writer");
+        start.ArgumentList.Add(directoryPath);
+        start.ArgumentList.Add(idempotencyKey);
+        start.ArgumentList.Add(eventId);
+        return Process.Start(start)
+            ?? throw new InvalidOperationException("Could not start aggregate writer child process.");
+    }
+
+    private static async Task DuplicateEventIdBatchDoesNotPartiallyCommit()
+    {
+        using var directory = new TemporaryDirectory();
+        var store = new FileAggregateStore(directory.Path);
+        await store.AppendAsync(Command(Key(), 0, "first", Event("event-a")));
+        var rejected = await store.AppendAsync(Command(Key(), 1, "duplicate-batch",
+            Event("event-b"), Event("event-a")));
+        var history = await store.ReadHistoryAsync(Key());
+
+        Require(rejected.Status == AggregateAppendStatus.DuplicateEventId &&
+                rejected.CurrentRevision == 1 &&
+                history.Count == 1 && history[0].Event.EventId == "event-a",
+            "A duplicate event ID caused part of a multi-event file-store command to commit.");
+    }
+
+    private static AggregateKey Key() => new("tenant-file", "test.aggregate", "world-1");
+
+    private static AggregateAppendCommand Command(
+        AggregateKey key,
+        long revision,
+        string idempotencyKey,
+        params AggregateEventDraft[] events) =>
+        new(key, revision, idempotencyKey, events);
+
+    private static AggregateEventDraft Event(string id) => new(
+        id,
+        "test.changed",
+        "test.schema",
+        1,
+        DateTimeOffset.UnixEpoch,
+        "host:visitor-1",
+        "correlation-file-store",
+        null,
+        [new AggregateDependencyRevision("source-world", 7)],
+        System.Text.Encoding.UTF8.GetBytes(id));
+
+    private static async Task AssertThrows<TException>(Func<Task> action, string message)
+        where TException : Exception
+    {
+        try { await action(); }
+        catch (TException) { return; }
+        throw new InvalidOperationException(message);
+    }
+
+    private static void Require(bool condition, string message)
+    {
+        if (!condition) throw new InvalidOperationException(message);
+    }
+}
