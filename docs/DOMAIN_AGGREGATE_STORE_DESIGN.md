@@ -304,6 +304,7 @@ The aggregate store no longer exposes an unbounded ReadHistoryAsync operation th
 - Tokens are authenticated with a process-ephemeral HMAC key and bind the full aggregate key, next event index, retention epoch, process instance, and 15-minute expiry. They work across store instances in the same process, but a process restart deliberately expires outstanding cursors. A caller can start a fresh read from the first retained page.
 - The in-memory and file-backed adapters both implement the same page contract. Contract checks exercise page ordering and bounds, cursor opacity, aggregate-key binding, tamper rejection, expiry, and cross-instance continuation in the same process.
 - AuthorizedAggregateStore authorizes each page read before invoking the underlying adapter. The unbounded history API was removed from the interface and its adapters.
+- The aggregate-head ReadAsync result contains only the current revision and retained event count; it no longer materializes the complete event history. Paged history is the only event-history read path.
 
 At this checkpoint the retention epoch is initialized to 1 and no compaction has occurred, so RetentionGap is a reserved, explicit contract outcome for a future compaction boundary; the current implementation cannot yet produce a retention gap. The file journal still replays its retained history to serve each page and remains capped at 512 MiB. This improves caller-visible memory/response bounds, not journal scan complexity or storage growth.
 
