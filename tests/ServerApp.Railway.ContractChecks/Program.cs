@@ -41,6 +41,30 @@ var start = new RailwaySessionStart(
     RailwaySessionStart.DefaultGravity);
 start.Validate();
 
+var browserRequest = new RailwayControllerCommandRequest(
+    1, "browser-command-1", 0.4d, 125d, -1);
+var browserIntent = browserRequest.ToIntent("session-1");
+Require(browserIntent.SessionId == "session-1" && browserIntent.Sequence == 1 &&
+    browserIntent.IdempotencyKey == "browser-command-1" &&
+    browserIntent.Throttle == 0.4d && browserIntent.BrakeForceNewtons == 125d &&
+    browserIntent.Direction == -1,
+    "Browser command translation did not preserve the bounded intent-only payload.");
+var oversizedKeyRejected = false;
+try
+{
+    new RailwayControllerCommandRequest(1, new string('x', 257), 0d, 0d, 0)
+        .ToIntent("session-1");
+}
+catch (ArgumentException) { oversizedKeyRejected = true; }
+Require(oversizedKeyRejected, "Browser command translation accepted an oversized idempotency key.");
+var oversizedSessionRejected = false;
+try
+{
+    browserRequest.ToIntent(new string('s', 129));
+}
+catch (ArgumentException) { oversizedSessionRejected = true; }
+Require(oversizedSessionRejected, "Browser command translation accepted an oversized session identity.");
+
 var adapter = new HoElectricTrainPhysicsAdapter();
 var intent = new RailwayControllerIntent("session-1", 1, "command-1", 0.5d, 0d, -1);
 var envelope = adapter.Advance(
