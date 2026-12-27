@@ -247,7 +247,7 @@ public sealed class FileAggregateStore : IAggregateStore
             var frameLength = checked((long)HeaderLength + payloadLength + ChecksumLength);
             if (frameLength > remaining)
             {
-                RepairTail(repairTornTail, offset);
+                RepairTail(repairTornTail, offset, state.JournalPath);
                 break;
             }
 
