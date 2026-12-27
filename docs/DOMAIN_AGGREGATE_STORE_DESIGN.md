@@ -311,3 +311,34 @@ At this checkpoint the retention epoch is initialized to 1 and no compaction has
 ### Next gate
 
 Implement crash-safe checkpoints and compaction. The checkpoint must preserve per-aggregate revisions, all idempotency receipts needed by the documented retry horizon, event-ID uniqueness policy, and the retention epoch. Install/rotation must survive interruption at every filesystem boundary; old cursors must receive RetentionGap after a committed retention-epoch change, never a silently shifted page. Add deterministic crash-point/fault-injection checks before changing the 512 MiB stop condition. Cursor tokens currently expire on process restart and must not be described as durable resume tokens.
+
+
+## 14. Checkpoint and compaction safety contract — next implementation gate
+
+The existing bot-build registry checkpoint is useful evidence for checksums, temporary-file installation, and torn-tail recovery, but its domain snapshot cannot be reused as the generic aggregate checkpoint. Generic compaction must preserve opaque domain state without teaching ServerApp domain reducers.
+
+### Checkpoint contents and ownership
+
+- A domain projector supplies an opaque checkpoint for one complete aggregate key: snapshot schema identity/version, covered aggregate revision, canonical payload bytes, and checksum. ServerApp verifies framing, identity, revision bounds, and checksum; it does not interpret or rewrite the domain payload.
+- Compaction may prune only event records at or below the checkpoint's covered revision. Events after that revision remain in ordered history. The read contract must expose the checkpoint and the earliest retained event revision so a domain adapter can load the snapshot and replay only the suffix.
+- Preserve event-ID uniqueness across compaction. Until a deliberate, documented retention policy exists, the checkpoint retains the aggregate's event-ID index rather than silently allowing an old ID to be reused.
+- Preserve idempotency receipts across compaction. The receipt index retains the aggregate key, idempotency key, a store-computed canonical-request fingerprint, and the original receipt. The store computes the fingerprint from every immutable command/envelope field and payload; callers never supply a trusted digest. Until a retry-retention horizon is explicitly chosen, receipts are retained indefinitely.
+- Increment the retention epoch atomically whenever compaction prunes history. Every pre-compaction cursor then returns RetentionGap with no events. New reads begin at the first retained event and must load the corresponding checkpoint first. A page must not silently translate an old event offset into a new history position.
+
+### Crash-safe generation install
+
+Do not overwrite the active journal in place. Use immutable generation files and one atomically replaced active manifest:
+
+1. Under the exclusive store lock, validate the complete current generation and all supplied checkpoints.
+2. Write the next generation's checkpoint file and empty journal file under temporary names; flush each file to disk and validate its checksum.
+3. Write a temporary manifest naming the new generation, checkpoint digest/schema, journal identity, and incremented retention epoch; flush it.
+4. Atomically replace the active manifest. This is the generation commit point.
+5. Only after the new manifest is installed and validated may older generation files be garbage-collected.
+
+Recovery reads the active manifest first and fails closed if any referenced file is missing, malformed, or checksum-invalid. Before the manifest switch, the old generation remains authoritative and temporary files are ignored. After the switch, the new generation is authoritative even if cleanup did not run. Recovery must never guess which generation is newer or fall back to an older generation after the manifest has committed.
+
+### Required fault-injection matrix
+
+Inject termination/failure after: checkpoint temp creation; partial checkpoint write; checkpoint durable flush; new journal creation; journal durable flush; manifest temp write; manifest durable flush; manifest replacement; and old-generation cleanup. For every point, reopen in a fresh process and prove either the complete old generation or the complete new generation is selected—never a mixed pair. Also verify checksum/schema rejection, idempotency retry after compaction, event-ID reuse rejection, cursor RetentionGap, and read-after-commit.
+
+The 512 MiB journal hard stop remains in force until this generation protocol and its crash matrix pass. Local filesystem behavior is the only supported durability target at this stage; network filesystems and multi-host consistency are not implied. Backup/restore and encryption-at-rest policy remain prerequisites to production registration.
