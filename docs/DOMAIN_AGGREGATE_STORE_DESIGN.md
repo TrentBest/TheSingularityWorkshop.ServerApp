@@ -1,6 +1,6 @@
 # Domain-Neutral Aggregate Store — Design and Implementation
 
-**Status:** Core contract and process-local in-memory adapter implemented; generic durable aggregate storage remains unimplemented and not production-ready  
+**Status:** Core contract, process-local adapter, and generic file-backed journal implemented; production shared-world integration remains unimplemented  
 **Owner:** ServerApp owns host-side persistence orchestration and storage policy. Each domain owns its aggregate identity, event vocabulary, validation, and state projection.  
 **Related:** [ServerApp issue #26](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/issues/26)
 
@@ -245,10 +245,51 @@ The first implementation slice is now present on `development` and exact-head CI
 - Contract and test foundation commits: `5c47f60b5740d40f2acd2cc6f43b50401d601247`, `8cfc69a24c0249c01122b7efae54318cf6381681`, and `628b3c3cd00feb5ee2b681a9d6ebe945c744f5e8`. The reusable process-local adapter was added in `65caf2dfd70d139cc6657ec2f9e8d27f76f1fd63`; the contract harness was aligned and strengthened in `9ff82c1d3bf3735697542d1e3076aaf90a400b96` and `c6cf76b49b933e8c6b1971bceaab4a1dccb0a8ee`.
 - Exact-head ServerApp CI #1606 passed on `628b3c3`. The later exact-head CI #1615 passed on `ad6020d17c33cd33a73f69cb97d930cf778f3bca`. The latest exact-head ServerApp CI #1623 passed on `c6cf76b` after the reusable Core adapter and expanded contract checks were added: https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52040376526.
 
-### Explicit boundary
+### Boundary at the in-memory checkpoint
 
-This milestone proves the Core contract behavior in memory only. It does not prove process-restart durability, crash recovery, torn-tail repair, cross-process locking, durable receipt recovery, generic file-backed aggregate persistence, snapshots, resumable cursors, production registration, City/Bunnies shared-world persistence, multi-visitor authority, or replication. The existing `FileBotBuildRegistryStore` and its durability tests remain a separate bot-build-specific implementation; their passing CI steps do not turn them into a generic aggregate adapter.
+The in-memory milestone proved Core semantics only; it did not itself prove process-restart durability, crash recovery, torn-tail repair, cross-process locking, or durable receipt recovery. Section 12 records the subsequent generic file-backed adapter and its separate evidence. The existing `FileBotBuildRegistryStore` remains a separate bot-build-specific implementation; its durability tests do not turn it into a generic aggregate adapter.
+
+### Gate after the in-memory checkpoint
+
+The next gate at that point was a separate generic file-backed adapter. That work is now recorded in section 12. City owns City events and reducers; Bunnies collectibles remain domain-owned; ServerApp supplies the authorized durable boundary, not domain semantics.
+
+
+## 12. Generic file-backed aggregate journal — 2026-12-27
+
+A separate generic file-backed implementation now exists in `src/ServerApp.FileStore/FileAggregateStore.cs`. It implements the existing `IAggregateStore` contract and does not reuse bot-build-specific serialization or domain records.
+
+### Journal and recovery guarantees
+
+- Each append is one checksummed, schema-versioned journal frame containing the complete aggregate key, expected revision, idempotency key, ordered immutable event envelopes, host-stamped metadata, dependency provenance, canonical payload bytes, and the commit identity derivable from that command. The receipt and batch therefore share one frame and one durability barrier.
+- A successful append uses an exclusive sidecar lock, appends one complete frame, and crosses `FlushAsync` plus `Flush(flushToDisk: true)` before returning `Committed`.
+- The idempotency receipt is resolved before expected-revision comparison. Exact retries after restart return the original receipt, including when later commands have advanced the aggregate. Changed canonical request content returns idempotency conflict.
+- A write failure after writing begins returns `OutcomeUnknown`; the caller must retry the exact same canonical command with the same idempotency key. A retry resolves whether the frame survived the durability boundary. Lock acquisition has a bounded timeout and fails with `TimeoutException`.
+- Recovery replays per-aggregate compare-and-swap history, reconstructs event records and idempotency receipts, truncates only an incomplete final frame, and fails closed on a complete checksum-corrupt frame or unsupported journal schema.
+- Frame, payload, event-count, string, and total journal sizes are bounded. The journal has a 512 MiB limit; appends stop at that limit because compaction is not yet implemented.
+
+### Executable file-store evidence
+
+`AggregateFileStoreContractChecks` now exercises:
+- durable multi-event append and ordered recovery after constructing a new store instance;
+- exact idempotency receipt replay after restart and after a later aggregate revision;
+- torn-final-header repair followed by a successful next append;
+- complete checksum corruption and unknown schema rejection;
+- revision arbitration between separate store instances and separate OS processes;
+- bounded lock wait under a deliberately held exclusive lock;
+- duplicate event ID rejection without partial batch publication.
+
+Exact-head ServerApp CI #1641 passed on `b462a1e`, including the Core, FileStore build, generic aggregate journal checks, existing bot-build durability checks, host authentication checks, railway checks, and remaining host contract suites: https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52041142079.
+
+### Explicit limitations
+
+This is the first durable adapter, not a production shared-world service. It currently uses one journal and one exclusive writer lock for all aggregate keys. It has no compaction/checkpoints, opaque bounded history cursors, retention epochs, snapshots, backup/restore procedure, encryption-at-rest policy, replication, production host registration, or City/Bunnies/Experiences integration. History reads replay the retained journal and are bounded only by the journal's configured total size, not by continuation cursors. The 512 MiB stop condition is deliberate fail-closed behavior until compaction is designed and tested.
+
+The adapter proves restart recovery and cross-process writer arbitration for this local file-journal implementation. It does not establish network-filesystem guarantees or multi-host distributed consistency.
 
 ### Next gate
 
-Implement a separate generic file-backed adapter without copying bot-build-specific semantics into the public contract. Test atomic persistence of receipt plus event batch, exclusive cross-process writer coordination, restart replay, crash/torn-tail/corruption handling, idempotent resolution after ambiguous acknowledgement, and concurrent processes. Only after that adapter has exact-head CI evidence should host production composition and domain integration be considered. City owns City events and reducers; Bunnies collectibles remain domain-owned; ServerApp supplies the authorized durable boundary, not domain semantics.
+1. Add deterministic bounded history pages with opaque cursors, expiry, and explicit retention-gap outcomes.
+2. Add checkpoint/compaction with crash-safe install/rotation and replay validation.
+3. Add fault-injection coverage for ambiguous flush outcomes and retry resolution.
+4. Define backup/restore and file-permission/encryption deployment policy.
+5. Only then register the adapter behind the authenticated ServerApp host boundary and build the two-visitor shared-world harness. Bunnies, Economy, Experiences, and City retain their domain vocabularies, reducers, and private-state boundaries.
