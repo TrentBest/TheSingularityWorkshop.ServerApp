@@ -293,3 +293,20 @@ The adapter proves restart recovery and cross-process writer arbitration for thi
 3. Add fault-injection coverage for ambiguous flush outcomes and retry resolution.
 4. Define backup/restore and file-permission/encryption deployment policy.
 5. Only then register the adapter behind the authenticated ServerApp host boundary and build the two-visitor shared-world harness. Bunnies, Economy, Experiences, and City retain their domain vocabularies, reducers, and private-state boundaries.
+
+
+## 13. Bounded aggregate history cursors — 2026-12-27
+
+The aggregate store no longer exposes an unbounded ReadHistoryAsync operation through IAggregateStore. History is read through ReadHistoryPageAsync, with a required page size from 1 through 500 and an optional opaque continuation cursor.
+
+- AggregateHistoryPage returns the aggregate's observed revision, retention epoch, a bounded ordered event page, and an optional next cursor.
+- Cursor outcomes are explicit: Success, CursorExpired, CursorInvalid, and RetentionGap. Invalid, expired, and gapped cursors return no events and no continuation token; callers must not silently resume at the latest position.
+- Tokens are authenticated with a process-ephemeral HMAC key and bind the full aggregate key, next event index, retention epoch, process instance, and 15-minute expiry. They work across store instances in the same process, but a process restart deliberately expires outstanding cursors. A caller can start a fresh read from the first retained page.
+- The in-memory and file-backed adapters both implement the same page contract. Contract checks exercise page ordering and bounds, cursor opacity, aggregate-key binding, tamper rejection, expiry, and cross-instance continuation in the same process.
+- AuthorizedAggregateStore authorizes each page read before invoking the underlying adapter. The unbounded history API was removed from the interface and its adapters.
+
+At this checkpoint the retention epoch is initialized to 1 and no compaction has occurred, so RetentionGap is a reserved, explicit contract outcome for a future compaction boundary; the current implementation cannot yet produce a retention gap. The file journal still replays its retained history to serve each page and remains capped at 512 MiB. This improves caller-visible memory/response bounds, not journal scan complexity or storage growth.
+
+### Next gate
+
+Implement crash-safe checkpoints and compaction. The checkpoint must preserve per-aggregate revisions, all idempotency receipts needed by the documented retry horizon, event-ID uniqueness policy, and the retention epoch. Install/rotation must survive interruption at every filesystem boundary; old cursors must receive RetentionGap after a committed retention-epoch change, never a silently shifted page. Add deterministic crash-point/fault-injection checks before changing the 512 MiB stop condition. Cursor tokens currently expire on process restart and must not be described as durable resume tokens.
