@@ -485,11 +485,11 @@ An internal fault-injection seam covers checkpoint temp creation/flush, journal 
 
 ### Durability boundary
 
-These tests exercise process-level failures at each installer boundary on the supported local filesystem path. They do not prove power-loss behavior, storage-controller cache persistence, directory-entry durability on every filesystem, network-filesystem semantics, or multi-host consistency. The active manifest is switched by same-directory replacement; no old generation is deleted. The 512 MiB journal/checkpoint-set limits remain. Backup/restore and encryption-at-rest policy remain production prerequisites.
+These tests inject exceptions in-process at each installer boundary, then reopen a fresh FileAggregateStore instance to verify which generation is authoritative. They do not yet terminate a separate process or prove power-loss behavior, storage-controller cache persistence, directory-entry durability on every filesystem, network-filesystem semantics, or multi-host consistency. The active manifest is switched by same-directory replacement; no old generation is deleted. The 512 MiB journal/checkpoint-set limits remain. Backup/restore and encryption-at-rest policy remain production prerequisites.
 
 ### Next implementation slice
 
-Run the full exact-source CI and Pages evidence gate. Then strengthen crash testing with fresh-process subprocess termination rather than injected exceptions, test repeated/ambiguous compaction requests, add stale-cursor and multi-aggregate partial-checkpoint cases, and define safe generation garbage collection. Do not lift the 512 MiB cap or register this adapter as production shared-world authority until those gates pass.
+Run the full exact-source CI and Pages evidence gate. Then strengthen crash testing with fresh-process subprocess termination rather than only in-process injected exceptions, test repeated/ambiguous compaction requests, add stale-cursor and multi-aggregate partial-checkpoint cases, and define safe generation garbage collection. Do not lift the 512 MiB cap or register this adapter as production shared-world authority until those gates pass.
 
 ## 24. Partial aggregate compaction and candidate equivalence
 
