@@ -31,11 +31,12 @@ var app = builder.Build();
 app.UseAuthentication();
 app.UseAuthorization();
 
-// This process exposes only local liveness and the producer receipt boundary.
-// Human approval, provider observation, artifact verification, and task transitions
-// remain separate implementation stages.
+// This loopback-only process exposes liveness, the producer receipt boundary,
+// and authenticated intent-only railway control. Browser clients never submit train state
+// or choose the observation audience; the host assigns Player after human OIDC validation.
 app.MapGet("/health/live", () => Results.Ok(new { service = "ServerApp.Host", status = "alive" }));
 app.MapServerAppCiAiArtifactNoticeReceiver(
     app.Services.GetRequiredService<ServerAppCiAiArtifactNoticeReceiver>());
+app.MapServerAppRailwayController();
 
 await app.RunAsync();
