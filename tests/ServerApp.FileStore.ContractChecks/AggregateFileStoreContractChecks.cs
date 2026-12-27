@@ -472,28 +472,15 @@ internal static class AggregateFileStoreContractChecks
             var seedStore = new FileAggregateStore(directory.Path);
             await seedStore.AppendAsync(Command(Key(), 0, "fault-first", Event("fault-event-a")));
             await seedStore.AppendAsync(Command(Key(), 1, "fault-second", Event("fault-event-b")));
-            var checkpoint = AggregateSnapshotCheckpoint.Create(
-                Key(), 1, "city.place.snapshot", 1,
-                System.Text.Encoding.UTF8.GetBytes("snapshot for crash matrix"));
 
-            var faultingStore = new FileAggregateStore(
-                directory.Path, null, null,
-                point =>
-                {
-                    if (point == faultPoint)
-                        throw new InjectedGenerationFailureException();
-                });
-
-            AggregateCompactionResult? result = null;
-            var injected = false;
-            try
-            {
-                result = await faultingStore.CompactAsync([checkpoint]);
-            }
-            catch (InjectedGenerationFailureException)
-            {
-                injected = true;
-            }
+            using var child = StartGenerationCrashProcess(directory.Path, faultPoint);
+            var standardOutput = child.StandardOutput.ReadToEndAsync();
+            var standardError = child.StandardError.ReadToEndAsync();
+            await child.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(30));
+            var output = await standardOutput;
+            var error = await standardError;
+            Require(child.ExitCode == 86,
+                $"The generation crash child did not terminate at {faultPoint}; exit={child.ExitCode}; stdout={output}; stderr={error}.");
 
             var recovered = new FileAggregateStore(directory.Path);
             var head = await recovered.ReadAsync(Key());
@@ -502,27 +489,60 @@ internal static class AggregateFileStoreContractChecks
 
             if (committedBeforeFailure)
             {
-                Require(!injected &&
-                        result?.Status == AggregateCompactionStatus.OutcomeUnknown &&
-                        head.Revision == 2 && head.EventCount == 1 &&
+                Require(head.Revision == 2 && head.EventCount == 1 &&
                         head.Checkpoint?.CoveredRevision == 1 &&
                         history.Events.Count == 1 &&
                         history.Events[0].Event.EventId == "fault-event-b" &&
                         history.RetentionEpoch == 2,
-                    $"A failure at {faultPoint} did not recover the complete new generation.");
+                    $"A subprocess termination at {faultPoint} did not recover the complete new generation.");
             }
             else
             {
-                Require(injected && result is null &&
-                        head.Revision == 2 && head.EventCount == 2 &&
+                Require(head.Revision == 2 && head.EventCount == 2 &&
                         head.Checkpoint is null &&
                         history.Events.Count == 2 &&
                         history.Events[0].Event.EventId == "fault-event-a" &&
                         history.Events[1].Event.EventId == "fault-event-b" &&
                         history.RetentionEpoch == 1,
-                    $"A failure at {faultPoint} did not leave the complete old generation authoritative.");
+                    $"A subprocess termination at {faultPoint} did not leave the complete old generation authoritative.");
             }
         }
+    }
+
+    public static async Task<int> RunGenerationCrashProcessAsync(string directoryPath, string faultPointName)
+    {
+        var target = Enum.Parse<AggregateGenerationInstallPoint>(faultPointName, ignoreCase: false);
+        var store = new FileAggregateStore(
+            directoryPath, null, null,
+            point =>
+            {
+                if (point == target)
+                    Environment.Exit(86);
+            });
+        var checkpoint = AggregateSnapshotCheckpoint.Create(
+            Key(), 1, "city.place.snapshot", 1,
+            System.Text.Encoding.UTF8.GetBytes("snapshot for subprocess crash matrix"));
+        await store.CompactAsync([checkpoint]);
+        return 0;
+    }
+
+    private static Process StartGenerationCrashProcess(
+        string directoryPath,
+        AggregateGenerationInstallPoint faultPoint)
+    {
+        var assemblyPath = typeof(AggregateFileStoreContractChecks).Assembly.Location;
+        var start = new ProcessStartInfo("dotnet")
+        {
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+        start.ArgumentList.Add(assemblyPath);
+        start.ArgumentList.Add("--generation-crash-child");
+        start.ArgumentList.Add(directoryPath);
+        start.ArgumentList.Add(faultPoint.ToString());
+        return Process.Start(start)
+            ?? throw new InvalidOperationException("Could not start aggregate generation crash child process.");
     }
 
     private sealed class InjectedGenerationFailureException : Exception { }
