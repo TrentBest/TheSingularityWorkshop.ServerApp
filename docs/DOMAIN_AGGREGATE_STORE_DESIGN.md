@@ -1,6 +1,6 @@
 # Domain-Neutral Aggregate Store — Design and Implementation
 
-**Status:** Proposed contract; not implemented or production-ready  
+**Status:** Core contract and process-local in-memory adapter implemented; generic durable aggregate storage remains unimplemented and not production-ready  
 **Owner:** ServerApp owns host-side persistence orchestration and storage policy. Each domain owns its aggregate identity, event vocabulary, validation, and state projection.  
 **Related:** [ServerApp issue #26](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/issues/26)
 
@@ -240,10 +240,10 @@ History cursor expiry, snapshot checkpoint validation, crash recovery, file lock
 The first implementation slice is now present on `development` and exact-head CI verified:
 
 - `src/ServerApp.Core/AggregateStoreContracts.cs` defines aggregate identity, immutable event drafts, append commands, event records/read results, commit receipts/outcomes, `IAggregateStore`, and the host-facing `AuthorizedAggregateStore` wrapper.
-- `tests/ServerApp.ContractChecks/AggregateStoreContractChecks.cs` contains a deliberately test-only in-memory adapter. It is not registered in `ServerApp.Host` or any production composition.
-- The checks cover empty-batch rejection; atomic multi-event append at one aggregate revision with stable ordinals; stale compare-and-swap; exact idempotent receipt recovery before CAS even after later revisions; changed-request conflict; event-ID uniqueness; concurrent writers; read-after-append; and authorization denial before storage access.
-- Implementation commits: `5c47f60b5740d40f2acd2cc6f43b50401d601247`, `8cfc69a24c0249c01122b7efae54318cf6381681`, and `628b3c3cd00feb5ee2b681a9d6ebe945c744f5e8`.
-- Exact-head ServerApp CI #1606 passed on `628b3c3`. The later exact-head CI #1615 also passed on `ad6020d17c33cd33a73f69cb97d930cf778f3bca`, which includes this aggregate implementation plus subsequent Railway host-boundary work.
+- `src/ServerApp.Core/InMemoryAggregateStore.cs` provides a process-local in-memory adapter for the Core contract. It is not registered in `ServerApp.Host` or any production composition; it is a semantics/test adapter, not durable shared-world authority.
+- The checks cover empty-batch rejection; atomic multi-event append at one aggregate revision with stable ordinals; stale compare-and-swap; exact idempotent receipt recovery before CAS even after later revisions; changed-request and changed-host-metadata conflicts; event-ID uniqueness; 24 concurrent writers; read-after-append; and authorization denial before storage access for reads, history reads, and appends.
+- Contract and test foundation commits: `5c47f60b5740d40f2acd2cc6f43b50401d601247`, `8cfc69a24c0249c01122b7efae54318cf6381681`, and `628b3c3cd00feb5ee2b681a9d6ebe945c744f5e8`. The reusable process-local adapter was added in `65caf2dfd70d139cc6657ec2f9e8d27f76f1fd63`; the contract harness was aligned and strengthened in `9ff82c1d3bf3735697542d1e3076aaf90a400b96` and `c6cf76b49b933e8c6b1971bceaab4a1dccb0a8ee`.
+- Exact-head ServerApp CI #1606 passed on `628b3c3`. The later exact-head CI #1615 passed on `ad6020d17c33cd33a73f69cb97d930cf778f3bca`. The latest exact-head ServerApp CI #1623 passed on `c6cf76b` after the reusable Core adapter and expanded contract checks were added: https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52040376526.
 
 ### Explicit boundary
 
