@@ -55,7 +55,9 @@ public sealed class FileAggregateStore : IAggregateStore
         var state = RecoverAndLoad(repairTornTail: true);
         if (!state.Aggregates.TryGetValue(key, out var aggregate))
             return new AggregateReadResult(0, 0);
-        return new AggregateReadResult(aggregate.Revision, aggregate.Events.Count);
+        return new AggregateReadResult(
+            aggregate.Revision, aggregate.Events.Count,
+            aggregate.Checkpoint, aggregate.EarliestRetainedEventRevision);
     }
 
     public async ValueTask<AggregateHistoryPage> ReadHistoryPageAsync(
@@ -71,9 +73,11 @@ public sealed class FileAggregateStore : IAggregateStore
         await using var fileLock = await AcquireLockAsync(cancellationToken).ConfigureAwait(false);
         var state = RecoverAndLoad(repairTornTail: true);
         var revision = CurrentRevision(state, key);
-        IReadOnlyList<AggregateEventRecord> events = state.Aggregates.TryGetValue(key, out var aggregate)
-            ? aggregate.Events
+        var hasAggregate = state.Aggregates.TryGetValue(key, out var aggregate);
+        IReadOnlyList<AggregateEventRecord> events = hasAggregate
+            ? aggregate!.Events
             : Array.Empty<AggregateEventRecord>();
+        var earliestRetainedEventRevision = hasAggregate ? aggregate!.EarliestRetainedEventRevision : 1;
 
         long startIndex = 0;
         if (cursor is not null)
@@ -83,13 +87,13 @@ public sealed class FileAggregateStore : IAggregateStore
             if (cursorStatus != AggregateHistoryPageStatus.Success)
                 return new AggregateHistoryPage(
                     cursorStatus, revision, state.RetentionEpoch,
-                    Array.Empty<AggregateEventRecord>(), null);
+                    Array.Empty<AggregateEventRecord>(), null, earliestRetainedEventRevision);
         }
 
         if (startIndex > events.Count)
             return new AggregateHistoryPage(
                 AggregateHistoryPageStatus.CursorInvalid, revision, state.RetentionEpoch,
-                Array.Empty<AggregateEventRecord>(), null);
+                Array.Empty<AggregateEventRecord>(), null, earliestRetainedEventRevision);
 
         var count = Math.Min(pageSize, events.Count - (int)startIndex);
         var pageEvents = Array.AsReadOnly(events.Skip((int)startIndex).Take(count).ToArray());
@@ -99,7 +103,7 @@ public sealed class FileAggregateStore : IAggregateStore
             : null;
         return new AggregateHistoryPage(
             AggregateHistoryPageStatus.Success, revision, state.RetentionEpoch,
-            pageEvents, nextCursor);
+            pageEvents, nextCursor, earliestRetainedEventRevision);
     }
 
     public async ValueTask<AggregateAppendResult> AppendAsync(
@@ -183,6 +187,8 @@ public sealed class FileAggregateStore : IAggregateStore
     private sealed class AggregateState
     {
         public long Revision { get; set; }
+        public AggregateSnapshotCheckpoint? Checkpoint { get; set; }
+        public long EarliestRetainedEventRevision { get; set; } = 1;
         public List<AggregateEventRecord> Events { get; } = [];
         public HashSet<string> EventIds { get; } = new(StringComparer.Ordinal);
     }
@@ -211,6 +217,41 @@ public sealed class FileAggregateStore : IAggregateStore
             JournalPath = activeGeneration.JournalPath,
             IsLegacyGeneration = activeGeneration.IsLegacy
         };
+        if (activeGeneration.CheckpointPath is not null)
+        {
+            if (activeGeneration.CheckpointSchemaId != AggregateCheckpointSetCodec.SchemaId ||
+                activeGeneration.CheckpointSchemaVersion != 1)
+                throw new NotSupportedException("The active aggregate checkpoint set schema is not supported.");
+
+            var checkpointSet = AggregateCheckpointSetCodec.Decode(
+                File.ReadAllBytes(activeGeneration.CheckpointPath));
+            var maximumCoveredRevision = checkpointSet.Entries.Max(entry => entry.Snapshot.CoveredRevision);
+            if (activeGeneration.CheckpointRevision != maximumCoveredRevision)
+                throw new InvalidDataException("The active manifest checkpoint revision does not match its checkpoint set.");
+
+            foreach (var entry in checkpointSet.Entries)
+            {
+                var snapshot = entry.Snapshot;
+                var aggregate = new AggregateState
+                {
+                    Revision = snapshot.CoveredRevision,
+                    Checkpoint = snapshot,
+                    EarliestRetainedEventRevision = checked(snapshot.CoveredRevision + 1)
+                };
+                aggregate.EventIds.UnionWith(entry.EventIds);
+                state.Aggregates.Add(snapshot.Key, aggregate);
+
+                foreach (var receipt in entry.Receipts)
+                {
+                    var receiptKey = (snapshot.Key, receipt.IdempotencyKey);
+                    state.Receipts.Add(
+                        receiptKey,
+                        new IdempotencyRecord(
+                            receipt.Fingerprint.ToArray(),
+                            receipt.Receipt));
+                }
+            }
+        }
         if (!File.Exists(state.JournalPath)) return state;
 
         var journal = new FileInfo(state.JournalPath);
