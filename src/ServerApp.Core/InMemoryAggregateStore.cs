@@ -18,9 +18,14 @@ public sealed class InMemoryAggregateStore : IAggregateStore
 
     private sealed record IdempotencyRecord(AggregateAppendCommand Command, AggregateCommitReceipt Receipt);
 
+    private const long RetentionEpoch = 1;
+    private readonly AggregateHistoryCursorCodec _cursorCodec;
     private readonly object _gate = new();
     private readonly Dictionary<AggregateKey, AggregateState> _aggregates = [];
     private readonly Dictionary<(AggregateKey Key, string IdempotencyKey), IdempotencyRecord> _receipts = [];
+
+    public InMemoryAggregateStore(TimeProvider? timeProvider = null) =>
+        _cursorCodec = new AggregateHistoryCursorCodec(timeProvider);
 
     public ValueTask<AggregateReadResult> ReadAsync(
         AggregateKey key,
@@ -52,6 +57,50 @@ public sealed class InMemoryAggregateStore : IAggregateStore
                 ? Array.AsReadOnly(state.Events.ToArray())
                 : Array.Empty<AggregateEventRecord>();
             return ValueTask.FromResult(snapshot);
+        }
+    }
+
+    public ValueTask<AggregateHistoryPage> ReadHistoryPageAsync(
+        AggregateKey key,
+        string? cursor,
+        int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        if (pageSize < 1 || pageSize > AggregateHistoryPage.MaximumPageSize)
+            throw new ArgumentOutOfRangeException(nameof(pageSize));
+        cancellationToken.ThrowIfCancellationRequested();
+
+        lock (_gate)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var state = _aggregates.TryGetValue(key, out var existing)
+                ? existing
+                : new AggregateState();
+            long startIndex = 0;
+            if (cursor is not null)
+            {
+                var cursorStatus = _cursorCodec.TryRead(cursor, key, RetentionEpoch, out startIndex);
+                if (cursorStatus != AggregateHistoryPageStatus.Success)
+                    return ValueTask.FromResult(new AggregateHistoryPage(
+                        cursorStatus, state.Revision, RetentionEpoch,
+                        Array.Empty<AggregateEventRecord>(), null));
+            }
+
+            if (startIndex > state.Events.Count)
+                return ValueTask.FromResult(new AggregateHistoryPage(
+                    AggregateHistoryPageStatus.CursorInvalid, state.Revision, RetentionEpoch,
+                    Array.Empty<AggregateEventRecord>(), null));
+
+            var count = Math.Min(pageSize, state.Events.Count - (int)startIndex);
+            var pageEvents = Array.AsReadOnly(state.Events.Skip((int)startIndex).Take(count).ToArray());
+            var nextIndex = startIndex + count;
+            var nextCursor = nextIndex < state.Events.Count
+                ? _cursorCodec.Create(key, nextIndex, RetentionEpoch)
+                : null;
+            return ValueTask.FromResult(new AggregateHistoryPage(
+                AggregateHistoryPageStatus.Success, state.Revision, RetentionEpoch,
+                pageEvents, nextCursor));
         }
     }
 
