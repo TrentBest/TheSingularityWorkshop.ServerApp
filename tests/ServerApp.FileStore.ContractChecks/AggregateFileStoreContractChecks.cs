@@ -545,7 +545,6 @@ internal static class AggregateFileStoreContractChecks
             ?? throw new InvalidOperationException("Could not start aggregate generation crash child process.");
     }
 
-    private sealed class InjectedGenerationFailureException : Exception { }
 
 
     private static async Task CompactionPreservesUncheckpointedAggregateHistories()
