@@ -235,6 +235,17 @@ public sealed class AuthorizedAggregateStore
         return await _store.ReadAsync(key, cancellationToken).ConfigureAwait(false);
     }
 
+    public async ValueTask<AggregateHistoryPage> ReadHistoryPageAsync(
+        string principalReference,
+        AggregateKey key,
+        string? cursor,
+        int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        await AuthorizeAsync(principalReference, key, AggregateAccessOperation.ReadHistoryPage, cancellationToken).ConfigureAwait(false);
+        return await _store.ReadHistoryPageAsync(key, cursor, pageSize, cancellationToken).ConfigureAwait(false);
+    }
+
     public async ValueTask<AggregateAppendResult> AppendAsync(string principalReference, AggregateAppendCommand command, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(command);
