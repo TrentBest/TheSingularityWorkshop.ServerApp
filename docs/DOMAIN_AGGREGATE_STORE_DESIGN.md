@@ -342,3 +342,19 @@ Recovery reads the active manifest first and fails closed if any referenced file
 Inject termination/failure after: checkpoint temp creation; partial checkpoint write; checkpoint durable flush; new journal creation; journal durable flush; manifest temp write; manifest durable flush; manifest replacement; and old-generation cleanup. For every point, reopen in a fresh process and prove either the complete old generation or the complete new generation is selected—never a mixed pair. Also verify checksum/schema rejection, idempotency retry after compaction, event-ID reuse rejection, cursor RetentionGap, and read-after-commit.
 
 The 512 MiB journal hard stop remains in force until this generation protocol and its crash matrix pass. Local filesystem behavior is the only supported durability target at this stage; network filesystems and multi-host consistency are not implied. Backup/restore and encryption-at-rest policy remain prerequisites to production registration.
+
+## 15. Opaque checkpoint envelope contract — implementation slice
+
+`AggregateSnapshotCheckpoint` now exists in `ServerApp.Core` as the first executable slice of section 14.
+
+- The domain supplies the complete aggregate key, covered committed revision, snapshot schema identity/version, canonical opaque payload bytes, and SHA-256 checksum.
+- The constructor takes defensive copies of payload and checksum bytes. Public byte access returns copies so callers cannot mutate the checkpoint after construction.
+- `ValidateFor` checks that the checkpoint belongs to the requested aggregate, does not claim a revision beyond the current committed head, and has a valid SHA-256 digest using fixed-time comparison.
+- `Create` is a convenience factory that computes the digest over the exact canonical payload bytes.
+- The store does not deserialize, interpret, normalize, or project the domain payload. A successful envelope validation says nothing about whether the domain snapshot semantically represents its claimed revision; that remains the domain projector's responsibility.
+
+Core contract checks cover caller-buffer mutation, defensive reads, valid same-key revision bounds, aggregate mismatch, future revision rejection, and digest tampering. This is only a validated value contract: `FileAggregateStore` still uses its single append-only journal, has no checkpoint persistence or compaction API, does not advance retention epochs, and retains the 512 MiB fail-closed limit.
+
+### Next implementation slice
+
+Implement a generation manifest and checkpoint/journal generation reader first, without deleting or compacting the current journal. Prove manifest parsing, checksums, generation identity, and old-vs-new selection under injected failures. Then wire the writer's atomic manifest switch and compaction while preserving the complete receipt index and event-ID index. Keep the existing journal format readable as generation zero for migration; never auto-migrate by destructive rewrite. Only after crash-point recovery tests pass may old generations be garbage-collected or the size limit be reconsidered.
