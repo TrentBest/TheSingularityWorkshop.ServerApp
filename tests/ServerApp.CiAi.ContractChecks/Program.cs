@@ -285,26 +285,24 @@ static async Task HttpEndpointEnforcesMiddlewarePipeline()
             "Invalid producer authentication wrote a durable notice receipt.");
     }
 
-    using (var accepted = await Send(payload, "test-producer"))
-    {
-        Assert(accepted.StatusCode == System.Net.HttpStatusCode.Accepted,
-            "Authenticated producer notice did not reach the durable receipt boundary.");
-        var body = await accepted.Content.ReadAsStringAsync();
-        using var receipt = JsonDocument.Parse(body);
-        Assert(receipt.RootElement.GetProperty("contract").GetString() == ServerAppCiAiArtifactNoticeEndpoint.Contract &&
-            receipt.RootElement.GetProperty("outcome").GetString() == "accepted",
-            "Middleware response did not preserve the canonical Execution ingress receipt.");
-    }
+    using var senderHttpClient = new HttpClient(app.GetTestServer().CreateHandler());
+    var sender = new ExecutionArtifactReadyNoticeClient(
+        senderHttpClient,
+        new Uri("https://localhost" + ServerAppCiAiArtifactNoticeEndpoint.DefaultRoute),
+        new FixedIngressCredentialProvider());
+    var notice = JsonSerializer.Deserialize<ArtifactReadyNotice>(
+        payload, new JsonSerializerOptions(JsonSerializerDefaults.Web))
+        ?? throw new InvalidOperationException("Test notice could not be deserialized.");
 
-    using (var duplicate = await Send(payload, "test-producer"))
-    {
-        Assert(duplicate.StatusCode == System.Net.HttpStatusCode.OK,
-            "Authenticated exact retry did not return the duplicate receipt status.");
-        using var receipt = JsonDocument.Parse(await duplicate.Content.ReadAsStringAsync());
-        Assert(receipt.RootElement.GetProperty("contract").GetString() == ServerAppCiAiArtifactNoticeEndpoint.Contract &&
-            receipt.RootElement.GetProperty("outcome").GetString() == "duplicate",
-            "Authenticated exact retry did not return the canonical duplicate receipt.");
-    }
+    var firstDelivery = await sender.SendAsync(notice);
+    Assert(firstDelivery.Outcome == ExecutionArtifactIngressOutcome.Accepted &&
+        firstDelivery.Receipt?.Contract == ExecutionArtifactReadyNoticeClient.Contract,
+        "The actual CiAi sender did not accept the ServerApp's canonical ingress receipt.");
+
+    var duplicateDelivery = await sender.SendAsync(notice);
+    Assert(duplicateDelivery.Outcome == ExecutionArtifactIngressOutcome.Duplicate &&
+        duplicateDelivery.Receipt?.ReceiptId == firstDelivery.Receipt?.ReceiptId,
+        "The actual CiAi sender did not accept the original receipt on an exact retry.");
 
     using (var changed = await Send(
         CreateNoticeBytes(fixture, notifiedAt: fixture.Clock.GetUtcNow().AddSeconds(-30)),
@@ -577,6 +575,15 @@ sealed class FixedAuthenticator(string senderIdentity) : ICiAiArtifactNoticeAuth
     {
         cancellationToken.ThrowIfCancellationRequested();
         return ValueTask.FromResult(senderIdentity);
+    }
+}
+
+sealed class FixedIngressCredentialProvider : IExecutionIngressCredentialProvider
+{
+    public ValueTask<string> GetBearerTokenAsync(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return ValueTask.FromResult("test-producer");
     }
 }
 
