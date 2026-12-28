@@ -29,62 +29,84 @@ public static class RailwayHostEndpoints
                     ServerAppOidcHumanProfileResolver humanProfiles,
                     CancellationToken cancellationToken) =>
                 {
-                    if (!HasControllerScopes(context.User, authentication))
-                        return Results.Forbid();
-
                     var human = await humanProfiles.ResolveAsync(context, cancellationToken).ConfigureAwait(false);
-                    if (human is null)
-                        return Results.Forbid();
-
-                    Guid ownerProfileId;
-                    try
-                    {
-                        ownerProfileId = await registry.GetOwnerProfileIdAsync(sessionId, cancellationToken)
-                            .ConfigureAwait(false);
-                    }
-                    catch (InvalidDataException)
-                    {
-                        return Results.NotFound();
-                    }
-                    catch (FileNotFoundException)
-                    {
-                        return Results.NotFound();
-                    }
-
-                    if (human.ProfileId.Value != ownerProfileId)
-                        return Results.Forbid();
-
-                    RailwayControllerIntent intent;
-                    try
-                    {
-                        intent = request.ToIntent(sessionId);
-                    }
-                    catch (ArgumentException exception)
-                    {
-                        return Results.BadRequest(new { error = exception.Message });
-                    }
-
-                    var result = await registry.TryAdvanceAsync(
-                        intent, RailwayObservationAudience.Player, cancellationToken).ConfigureAwait(false);
-
-                    return result.Status switch
-                    {
-                        RailwayCommandAdmissionStatus.Accepted or RailwayCommandAdmissionStatus.ExactRetry =>
-                            Results.Ok(result.Observation),
-                        RailwayCommandAdmissionStatus.DuplicateConflict or RailwayCommandAdmissionStatus.OutOfOrder =>
-                            Results.Conflict(new
-                            {
-                                error = "Controller command conflicts with the durable session sequence.",
-                                status = result.Status.ToString()
-                            }),
-                        RailwayCommandAdmissionStatus.WrongSession =>
-                            Results.BadRequest(new { error = "Controller command session identity is invalid." }),
-                        _ => Results.BadRequest(new { error = "Controller command is invalid." })
-                    };
+                    return await ExecuteControllerCommandAsync(
+                        sessionId, request, context.User, human?.ProfileId.Value,
+                        registry, authentication, cancellationToken).ConfigureAwait(false);
                 })
             .RequireAuthorization();
 
         return endpoints;
+    }
+
+
+    /// <summary>
+    /// Executes the same authorization, owner-binding, request-validation, and durable
+    /// admission path used by the HTTP endpoint. Exposed for host contract checks without
+    /// opening a listener or mapping the route in production.
+    /// </summary>
+    public static async Task<IResult> ExecuteControllerCommandAsync(
+        string sessionId,
+        RailwayControllerCommandRequest request,
+        System.Security.Claims.ClaimsPrincipal principal,
+        Guid? resolvedProfileId,
+        RailwaySessionRegistry registry,
+        ServerAppOidcSettings authentication,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(principal);
+        ArgumentNullException.ThrowIfNull(registry);
+        ArgumentNullException.ThrowIfNull(authentication);
+
+        if (!HasControllerScopes(principal, authentication) || resolvedProfileId is null)
+            return Results.Forbid();
+
+        Guid ownerProfileId;
+        try
+        {
+            ownerProfileId = await registry.GetOwnerProfileIdAsync(sessionId, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (InvalidDataException)
+        {
+            return Results.NotFound();
+        }
+        catch (FileNotFoundException)
+        {
+            return Results.NotFound();
+        }
+
+        if (resolvedProfileId.Value != ownerProfileId)
+            return Results.Forbid();
+
+        RailwayControllerIntent intent;
+        try
+        {
+            intent = request.ToIntent(sessionId);
+        }
+        catch (ArgumentException exception)
+        {
+            return Results.BadRequest(new { error = exception.Message });
+        }
+
+        var result = await registry.TryAdvanceAsync(
+            intent, RailwayObservationAudience.Player, cancellationToken).ConfigureAwait(false);
+
+        return result.Status switch
+        {
+            RailwayCommandAdmissionStatus.Accepted or RailwayCommandAdmissionStatus.ExactRetry =>
+                Results.Ok(result.Observation),
+            RailwayCommandAdmissionStatus.DuplicateConflict or RailwayCommandAdmissionStatus.OutOfOrder =>
+                Results.Conflict(new
+                {
+                    error = "Controller command conflicts with the durable session sequence.",
+                    status = result.Status.ToString()
+                }),
+            RailwayCommandAdmissionStatus.WrongSession =>
+                Results.BadRequest(new { error = "Controller command session identity is invalid." }),
+            _ => Results.BadRequest(new { error = "Controller command is invalid." })
+        };
     }
 
     public static bool HasControllerScopes(
