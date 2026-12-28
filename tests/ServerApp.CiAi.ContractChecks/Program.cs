@@ -77,6 +77,10 @@ static Task NoticeCapabilityIsV1()
         "ServerApp is not bound to the canonical V1 workflow-evidence notice contract.");
     Assert(CiWorkflowEvidenceExecutionNoticeEnqueuer.MediaType == "application/json",
         "ServerApp is not bound to the canonical workflow-evidence JSON media type.");
+    Assert(ServerAppCiAiArtifactNoticeEndpoint.Contract == ExecutionArtifactReadyNoticeClient.Contract,
+        "ServerApp ingress receipt contract drifted from the canonical CiAi sender.");
+    Assert(ServerAppCiAiArtifactNoticeEndpoint.DefaultRoute == ExecutionArtifactReadyNoticeClient.EndpointPath,
+        "ServerApp ingress route drifted from the canonical CiAi sender.");
     return Task.CompletedTask;
 }
 
