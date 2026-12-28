@@ -351,19 +351,19 @@ try
     var unauthenticated = await RailwayHostEndpoints.ExecuteControllerCommandAsync(
         endpointStart.SessionId, browserRequest, anonymousPrincipal, null,
         endpointRegistry, endpointSettings);
-    Require(((IStatusCodeHttpResult)unauthenticated).StatusCode == StatusCodes.Status403Forbidden,
+    Require(unauthenticated is Microsoft.AspNetCore.Http.HttpResults.ForbidHttpResult,
         "Unauthenticated railway command was not forbidden.");
 
     var missingDecisionScope = await RailwayHostEndpoints.ExecuteControllerCommandAsync(
         endpointStart.SessionId, browserRequest, readOnlyPrincipal, endpointOwner,
         endpointRegistry, endpointSettings);
-    Require(((IStatusCodeHttpResult)missingDecisionScope).StatusCode == StatusCodes.Status403Forbidden,
+    Require(missingDecisionScope is Microsoft.AspNetCore.Http.HttpResults.ForbidHttpResult,
         "Read-only principal was allowed to control the railway.");
 
     var wrongOwner = await RailwayHostEndpoints.ExecuteControllerCommandAsync(
         endpointStart.SessionId, browserRequest, endpointPrincipal, Guid.NewGuid(),
         endpointRegistry, endpointSettings);
-    Require(((IStatusCodeHttpResult)wrongOwner).StatusCode == StatusCodes.Status403Forbidden,
+    Require(wrongOwner is Microsoft.AspNetCore.Http.HttpResults.ForbidHttpResult,
         "A different Profiles identity was allowed to control the session.");
 
     var unknownSession = await RailwayHostEndpoints.ExecuteControllerCommandAsync(
