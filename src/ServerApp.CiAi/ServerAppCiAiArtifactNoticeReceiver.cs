@@ -54,6 +54,8 @@ public sealed record ServerAppCiAiNoticeReceiptResult(
     DateTimeOffset AcceptedAt)
 {
     public string Disposition => "pending-independent-verification";
+    public string NoticeId { get; init; } = string.Empty;
+    public string IdempotencyKey { get; init; } = string.Empty;
 }
 
 /// <summary>
@@ -138,7 +140,11 @@ public sealed class ServerAppCiAiArtifactNoticeReceiver
             runBinding.RunAttempt,
             receipt.ReceiptId,
             receipt.PayloadSha256,
-            receipt.AcceptedAt);
+            receipt.AcceptedAt)
+        {
+            NoticeId = notice.NoticeId,
+            IdempotencyKey = notice.Manifest.IdempotencyKey
+        };
     }
 
     private void ValidateNotice(
