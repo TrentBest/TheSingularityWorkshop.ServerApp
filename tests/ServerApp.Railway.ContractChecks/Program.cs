@@ -1,4 +1,9 @@
 using System.Text.Json;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
+using ServerApp.Authentication;
+using ServerApp.Host;
 using ServerApp.Core;
 using ServerApp.Railway;
 using TheSingularityWorkshop.Physics.Mechanics;
@@ -304,6 +309,94 @@ finally
 {
     if (Directory.Exists(registryDirectory))
         Directory.Delete(registryDirectory, recursive: true);
+}
+
+
+var endpointSettings = ServerAppOidcSettings.FromConfiguration(new ConfigurationBuilder()
+    .AddInMemoryCollection(new Dictionary<string, string?>
+    {
+        ["ServerApp:Authentication:Human:Authority"] = "https://human.example/",
+        ["ServerApp:Authentication:Human:Audience"] = "serverapp-human",
+        ["ServerApp:Authentication:Human:ReadScope"] = "serverapp:railway:read",
+        ["ServerApp:Authentication:Human:DecideScope"] = "serverapp:railway:control",
+        ["ServerApp:Authentication:Human:AllowedApproverProfileIds:0"] = Guid.NewGuid().ToString(),
+        ["ServerApp:Authentication:Human:AllowedRepositories:0"] = "TrentBest/ServerApp",
+        ["ServerApp:Authentication:CiAiProducer:Authority"] = "https://producer.example/",
+        ["ServerApp:Authentication:CiAiProducer:Audience"] = "serverapp-producer",
+        ["ServerApp:Authentication:CiAiProducer:Issuer"] = "https://producer.example/",
+        ["ServerApp:Authentication:CiAiProducer:Subject"] = "ciai-service-principal",
+        ["ServerApp:Authentication:CiAiProducer:Repository"] = "TrentBest/CiAi",
+        ["ServerApp:Authentication:CiAiProducer:RepositoryClaim"] = "repository",
+        ["ServerApp:Authentication:CiAiProducer:RequiredScope"] = "serverapp:artifact:publish",
+        ["ServerApp:Authentication:CiAiProducer:RegisteredSenderIdentity"] = "ciai-production",
+        ["ServerApp:Storage:ProfileIdentityBindingsDirectory"] = Path.Combine(Path.GetTempPath(), "serverapp-railway-contract-bindings")
+    }).Build());
+var endpointDirectory = Path.Combine(Path.GetTempPath(), $"railway-endpoint-{Guid.NewGuid():N}");
+var endpointStart = start with { SessionId = "endpoint-session" };
+var endpointOwner = endpointStart.OwnerProfileId;
+var endpointPrincipal = new ClaimsPrincipal(new ClaimsIdentity(new[]
+{
+    new Claim("scope", endpointSettings.HumanReadScope + " " + endpointSettings.HumanDecideScope)
+}, "contract-test"));
+var readOnlyPrincipal = new ClaimsPrincipal(new ClaimsIdentity(new[]
+{
+    new Claim("scope", endpointSettings.HumanReadScope)
+}, "contract-test"));
+var anonymousPrincipal = new ClaimsPrincipal(new ClaimsIdentity());
+try
+{
+    await using var endpointRegistry = new RailwaySessionRegistry(endpointDirectory);
+    await endpointRegistry.CreateAsync(endpointStart);
+
+    var unauthenticated = await RailwayHostEndpoints.ExecuteControllerCommandAsync(
+        endpointStart.SessionId, browserRequest, anonymousPrincipal, null,
+        endpointRegistry, endpointSettings);
+    Require(((IStatusCodeHttpResult)unauthenticated).StatusCode == StatusCodes.Status403Forbidden,
+        "Unauthenticated railway command was not forbidden.");
+
+    var missingDecisionScope = await RailwayHostEndpoints.ExecuteControllerCommandAsync(
+        endpointStart.SessionId, browserRequest, readOnlyPrincipal, endpointOwner,
+        endpointRegistry, endpointSettings);
+    Require(((IStatusCodeHttpResult)missingDecisionScope).StatusCode == StatusCodes.Status403Forbidden,
+        "Read-only principal was allowed to control the railway.");
+
+    var wrongOwner = await RailwayHostEndpoints.ExecuteControllerCommandAsync(
+        endpointStart.SessionId, browserRequest, endpointPrincipal, Guid.NewGuid(),
+        endpointRegistry, endpointSettings);
+    Require(((IStatusCodeHttpResult)wrongOwner).StatusCode == StatusCodes.Status403Forbidden,
+        "A different Profiles identity was allowed to control the session.");
+
+    var unknownSession = await RailwayHostEndpoints.ExecuteControllerCommandAsync(
+        "unknown-endpoint-session", browserRequest, endpointPrincipal, endpointOwner,
+        endpointRegistry, endpointSettings);
+    Require(((IStatusCodeHttpResult)unknownSession).StatusCode == StatusCodes.Status404NotFound,
+        "An unknown railway session was not rejected as not found.");
+
+    var malformedIntent = await RailwayHostEndpoints.ExecuteControllerCommandAsync(
+        endpointStart.SessionId,
+        new RailwayControllerCommandRequest(1, new string('x', 257), 0.2d, 0d, 1),
+        endpointPrincipal, endpointOwner, endpointRegistry, endpointSettings);
+    Require(((IStatusCodeHttpResult)malformedIntent).StatusCode == StatusCodes.Status400BadRequest,
+        "Malformed railway controller intent was not rejected.");
+
+    var validOwner = await RailwayHostEndpoints.ExecuteControllerCommandAsync(
+        endpointStart.SessionId,
+        new RailwayControllerCommandRequest(1, "endpoint-command-1", 0.2d, 0d, 1),
+        endpointPrincipal, endpointOwner, endpointRegistry, endpointSettings);
+    Require(((IStatusCodeHttpResult)validOwner).StatusCode == StatusCodes.Status200OK,
+        "The authenticated owner with both scopes could not advance the railway session.");
+
+    var ownerRetry = await RailwayHostEndpoints.ExecuteControllerCommandAsync(
+        endpointStart.SessionId,
+        new RailwayControllerCommandRequest(1, "endpoint-command-1", 0.2d, 0d, 1),
+        endpointPrincipal, endpointOwner, endpointRegistry, endpointSettings);
+    Require(((IStatusCodeHttpResult)ownerRetry).StatusCode == StatusCodes.Status200OK,
+        "An exact owner retry did not return the original accepted observation.");
+}
+finally
+{
+    if (Directory.Exists(endpointDirectory))
+        Directory.Delete(endpointDirectory, recursive: true);
 }
 
 Console.WriteLine("ServerApp railway Physics session, durable seed, deterministic restart replay, and corruption contracts passed.");
