@@ -8,10 +8,6 @@ using TheSingularityWorkshop.Execution;
 
 namespace ServerApp.CiAi;
 
-/// <summary>
-/// Maps the bounded CiAi producer callback onto the host-owned notice receiver.
-/// This endpoint acknowledges durable receipt only; it never accepts workflow evidence.
-/// </summary>
 /// <summary>Wire receipt consumed by CiAi's execution.ciai-artifact-ingress.v1 sender.</summary>
 public sealed record ServerAppCiAiArtifactIngressReceipt(
     string Contract,
@@ -21,6 +17,10 @@ public sealed record ServerAppCiAiArtifactIngressReceipt(
     string Outcome,
     DateTimeOffset AcceptedAt);
 
+/// <summary>
+/// Maps the bounded CiAi producer callback onto the host-owned notice receiver.
+/// This endpoint acknowledges durable receipt only; it never accepts workflow evidence.
+/// </summary>
 public static class ServerAppCiAiArtifactNoticeEndpoint
 {
     public const string Contract = "execution.ciai-artifact-ingress.v1";
