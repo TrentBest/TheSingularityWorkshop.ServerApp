@@ -154,12 +154,32 @@ static async Task HttpEndpointEnforcesBoundary()
     var accepted = await Send(payload);
     Assert(accepted.Status == StatusCodes.Status202Accepted,
         "First HTTP notice did not return 202 after durable receipt.");
-    Assert(accepted.Body.Contains("pending-independent-verification", StringComparison.Ordinal),
-        "HTTP response did not preserve the pending-verification disposition.");
+    using (var acceptedJson = JsonDocument.Parse(accepted.Body))
+    {
+        var root = acceptedJson.RootElement;
+        Assert(root.GetProperty("contract").GetString() == ServerAppCiAiArtifactNoticeEndpoint.Contract,
+            "HTTP receipt did not use the canonical Execution ingress contract.");
+        Assert(root.GetProperty("noticeId").GetString() == "notice-1",
+            "HTTP receipt did not bind the original notice identity.");
+        Assert(root.GetProperty("idempotencyKey").GetString() == "idem-1",
+            "HTTP receipt did not bind the original idempotency identity.");
+        Assert(root.GetProperty("outcome").GetString() == "accepted",
+            "First HTTP notice did not report the canonical accepted outcome.");
+        Assert(!root.TryGetProperty("disposition", out _),
+            "HTTP ingress receipt leaked the host's internal pending-verification projection.");
+    }
 
     var duplicate = await Send(payload);
     Assert(duplicate.Status == StatusCodes.Status200OK,
         "Exact HTTP retry did not return the idempotent duplicate status.");
+    using (var duplicateJson = JsonDocument.Parse(duplicate.Body))
+    {
+        var root = duplicateJson.RootElement;
+        Assert(root.GetProperty("outcome").GetString() == "duplicate",
+            "Exact HTTP retry did not return the canonical duplicate outcome.");
+        Assert(root.GetProperty("receiptId").GetString() == JsonDocument.Parse(accepted.Body).RootElement.GetProperty("receiptId").GetString(),
+            "Exact HTTP retry did not return the original durable receipt identity.");
+    }
 
     var changed = await Send(CreateNoticeBytes(
         fixture, notifiedAt: fixture.Clock.GetUtcNow().AddSeconds(-30)));
