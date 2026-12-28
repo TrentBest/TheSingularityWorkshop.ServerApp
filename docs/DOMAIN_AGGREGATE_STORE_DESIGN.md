@@ -508,3 +508,34 @@ This resolves the important case where the active manifest replacement succeeded
 Contract coverage injects a failure immediately after manifest replacement, appends a later suffix event, retries the same checkpoint request, and verifies the existing generation/epoch remain unchanged while both suffix events and the checkpointed receipt remain intact. A materially different checkpoint payload or different retained history produces different candidate bytes and does not take the no-op path.
 
 Exact-source ServerApp CI #1746 passed on `f46fb52`, including the corrected retry comparison: checkpoint-set files are compared byte-for-byte, while journal suffix frames are compared after the fixed generation header because the generation identity and retention epoch necessarily differ between the already-active and proposed next generation. The contract test retries after an injected post-switch `OutcomeUnknown`, appends another suffix command, retries the same checkpoint again, and verifies the same generation and retention epoch remain active.
+
+
+## 26. Durable file aggregate store — current checkpoint (2026-12-27)
+
+The domain-neutral aggregate persistence path has advanced beyond the in-memory contract prototype. `ServerApp.FileStore.FileAggregateStore` implements the generic `IAggregateStore` contract with an append-only, checksummed journal and a single exclusive local-filesystem lock.
+
+The implementation now includes:
+
+- Atomic command frames that bind the complete ordered event batch to its canonical command fingerprint and original idempotency receipt.
+- Expected-revision compare-and-swap, aggregate-scoped event-ID uniqueness, and durable retry resolution before stale-revision checks.
+- Write-through append plus explicit disk flush, explicit `OutcomeUnknown` after an ambiguous write, and exact-command retry resolution.
+- Bounded history pages with signed, process-scoped cursors, retention epochs, expiry, and retention-gap outcomes.
+- Versioned checkpoint-set serialization preserving opaque domain snapshots, pruned-prefix event-ID indexes, and original idempotency receipts/fingerprints.
+- Immutable journal/checkpoint generations, manifest-bound journal identity, candidate recovery validation, and active-manifest replacement as the generation commit point.
+- Partial aggregate compaction, suffix preservation, and exact already-installed compaction retry resolution.
+- Subprocess crash injection at generation-install boundaries, with fresh-process recovery checks for complete old-vs-new generation selection.
+
+Validation evidence: aggregate compaction and the ten-boundary subprocess crash matrix passed exact-source ServerApp CI #1747 on `f46fb52`. The later ServerApp CI #1762 passed on `2976f43`, including subsequent host-boundary changes. Current `development` head `343063c` is one commit ahead of that CI SHA; the only intervening change is `assets/sith-policy.json`, confirmed by commit comparison, so no ServerApp source or test file changed after the successful CI run.
+
+### Remaining durability and production boundaries
+
+This is a durable local-filesystem adapter, not a production shared-world service. The following remain explicit gates:
+
+- No power-loss or storage-controller-cache guarantee is established; subprocess termination is not a power-failure test, and directory-entry durability varies by filesystem.
+- Network filesystems, multi-host locking/consistency, replication, and multi-visitor authority are not supported or claimed.
+- Old generations and orphan files are retained; safe garbage collection and backup/restore procedures remain open.
+- Encryption-at-rest and operational key management are not defined.
+- Journal and checkpoint-set size caps remain 512 MiB; no cap has been lifted.
+- No City/Bunnies shared-world adapter or production host registration is implied. Domain snapshot projection and authorization remain domain/host responsibilities.
+
+The next gate is operational hardening on explicitly supported local filesystems: document and test directory-flush/power-loss assumptions, define backup/restore and encryption policy, establish safe generation garbage collection, and only then review production host composition. Do not describe this as multi-host persistence or register it as shared-world authority before those gates pass.
