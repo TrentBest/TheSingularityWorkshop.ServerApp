@@ -290,13 +290,21 @@ static async Task HttpEndpointEnforcesMiddlewarePipeline()
         Assert(accepted.StatusCode == System.Net.HttpStatusCode.Accepted,
             "Authenticated producer notice did not reach the durable receipt boundary.");
         var body = await accepted.Content.ReadAsStringAsync();
-        Assert(body.Contains("pending-independent-verification", StringComparison.Ordinal),
-            "Middleware response did not preserve the provisional receipt disposition.");
+        using var receipt = JsonDocument.Parse(body);
+        Assert(receipt.RootElement.GetProperty("contract").GetString() == ServerAppCiAiArtifactNoticeEndpoint.Contract &&
+            receipt.RootElement.GetProperty("outcome").GetString() == "accepted",
+            "Middleware response did not preserve the canonical Execution ingress receipt.");
     }
 
     using (var duplicate = await Send(payload, "test-producer"))
+    {
         Assert(duplicate.StatusCode == System.Net.HttpStatusCode.OK,
             "Authenticated exact retry did not return the duplicate receipt status.");
+        using var receipt = JsonDocument.Parse(await duplicate.Content.ReadAsStringAsync());
+        Assert(receipt.RootElement.GetProperty("contract").GetString() == ServerAppCiAiArtifactNoticeEndpoint.Contract &&
+            receipt.RootElement.GetProperty("outcome").GetString() == "duplicate",
+            "Authenticated exact retry did not return the canonical duplicate receipt.");
+    }
 
     using (var changed = await Send(
         CreateNoticeBytes(fixture, notifiedAt: fixture.Clock.GetUtcNow().AddSeconds(-30)),
