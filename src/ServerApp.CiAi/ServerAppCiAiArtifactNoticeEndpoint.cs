@@ -14,7 +14,8 @@ namespace ServerApp.CiAi;
 /// </summary>
 public static class ServerAppCiAiArtifactNoticeEndpoint
 {
-    public const string DefaultRoute = "/api/serverapp/ciai/artifact-notices";
+    public const string Contract = "execution.ciai-artifact-ingress.v1";
+    public const string DefaultRoute = "/api/v1/integrations/ciai/artifact-ready";
     public const int MaximumRequestBytes = 64 * 1024;
 
     /// <summary>
@@ -79,7 +80,19 @@ public static class ServerAppCiAiArtifactNoticeEndpoint
                     CiAiArtifactNoticeReceiptOutcome.Conflict => StatusCodes.Status409Conflict,
                     _ => StatusCodes.Status500InternalServerError
                 };
-                await context.Response.WriteAsJsonAsync(receipt, cancellationToken: context.RequestAborted)
+                var response = new ServerAppCiAiArtifactIngressReceipt(
+                    Contract,
+                    receipt.ReceiptId,
+                    receipt.NoticeId,
+                    receipt.IdempotencyKey,
+                    receipt.Outcome switch
+                    {
+                        CiAiArtifactNoticeReceiptOutcome.Accepted => "accepted",
+                        CiAiArtifactNoticeReceiptOutcome.Duplicate => "duplicate",
+                        _ => "conflict"
+                    },
+                    receipt.AcceptedAt);
+                await context.Response.WriteAsJsonAsync(response, cancellationToken: context.RequestAborted)
                     .ConfigureAwait(false);
             }
             catch (UnauthorizedAccessException)
