@@ -204,3 +204,65 @@ The owner retains control over release, NuGet publication, production deployment
 ---
 <!-- THE SINGULARITY WORKSHOP FOOTER -->
 <p align="center"><img src="https://raw.githubusercontent.com/TrentBest/FSM_API/master/Documentation/Branding/TheSingularityWorkshop.png" alt="The Singularity Workshop avatar" width="200" /></p>
+
+
+## 12. Creator-owned hosting and the open Experience network
+
+ServerApp is the server-side counterpart to AnyApp: a manifest-driven host that makes it practical for a creator to deploy, operate, update, and scale their own Experiences on hardware they control. This is a product direction and architecture contract; it is not a claim that one-click installation, public ingress, automatic router configuration, production multi-host replication, or a turnkey creator control plane is already complete.
+
+### 12.1 Creator-owned deployment
+
+The creator should be able to choose an appropriate hosting target:
+
+- A machine they own (desktop, workstation, home server, or dedicated server).
+- A rented virtual or physical server from a provider they choose.
+- An approved community or creator-network host, when they explicitly opt in.
+- A multi-node deployment spanning more than one of these locations.
+
+The creator retains control over the Experience, its data, its domain identity, its audience relationship, and its hosting choice. The network may provide discovery, rendezvous, federation, and optional shared services; it must not make the creator dependent on a central Workshop-operated host to keep an independently deployable Experience running.
+
+The first-run path should be manifest-led and understandable: install or launch ServerApp, select/import an approved Experience manifest, verify its pinned MicroBundle dependency closure, configure identity and access, select storage and backup policy, validate host/network prerequisites, start the service, and receive a clear readiness result plus a shareable endpoint/domain configuration. Updates must be staged, verified, and reversible; the host must not execute arbitrary manifest-provided shell commands or untrusted bundles.
+
+### 12.2 MicroBundleRepository and Experience supply chain
+
+MicroBundleRepository is the artifact distribution and retrieval substrate, not the creator's application host and not a substitute for trust policy. A creator-hosted ServerApp instance should be able to:
+
+1. Retrieve an Experience's exact approved MicroBundle addresses.
+2. Verify immutable content hashes and the complete dependency closure.
+3. Apply publisher/provenance and host authorization policy before materialization.
+4. Cache verified artifacts locally so a creator can continue operating independently of the original distribution endpoint, subject to licensing and revocation policy.
+5. stage upgrades side-by-side, validate compatibility, activate deliberately, and roll back to a previously approved deployment.
+6. Serve approved Experience artifacts to authorized clients or peer hosts without exposing arbitrary filesystem paths or turning the repository into an unrestricted executable-code endpoint.
+
+The host owns deployment policy, secrets, local storage, process lifecycle, network exposure, and operational evidence. Experience/domain semantics remain with their owning repositories. A MicroBundle content hash proves byte identity, not publisher authenticity; trust roots, signing, approval, revocation, and key rotation must be explicit.
+
+### 12.3 Independence and federation
+
+The ad hoc creator network should be federated rather than a mandatory centralized hosting tier. Creators can publish discovery metadata or opt into network indexing while retaining the ability to distribute a direct link and operate independently. Federation must distinguish:
+- discovery metadata from authoritative Experience state;
+- creator identity and domain ownership from hosting-provider identity;
+- public content from private data and secrets;
+- peer availability from authority to mutate a hosted world;
+- artifact replication from permission to execute an artifact.
+
+No creator's private data, secrets, audience list, or Experience state should be copied to another node merely because it participates in discovery. Federation and replication are opt-in, scoped, auditable, and revocable.
+
+### 12.4 Deployment and operations experience
+
+The control plane should progressively automate hardware/resource assessment, port and reverse-proxy guidance, TLS/domain setup, storage selection, backup scheduling, health checks, safe updates, restore drills, and capacity recommendations. Where a provider-specific action cannot be performed safely or portably, ServerApp should explain the exact remaining step rather than imply it has configured the machine.
+
+A creator-facing deployment should expose plain-language operational states: not configured, validating, downloading, verifying, preparing, starting, ready, degraded, draining, failed, restoring, and stopped. Logs and diagnostics should be useful without requiring the creator to become a systems administrator. Security-sensitive actions require explicit scoped authorization; automation must not silently expose a private machine to the public internet.
+
+### 12.5 Distributed execution and deterministic shadowing
+
+The long-term fleet model includes independently executing shadow instances and partitioned Experience authority. A shadow receives the same canonical ordered inputs and simulation schedule as its active counterpart, independently calculates state and outputs, and suppresses external transmission. It is useful for hot failover and for measuring determinism. It must not copy the primary's calculated state and call that a determinism test.
+
+Determinism evidence must be layered: input sequence/digest, tick and scheduler identity, logical event trace, aggregate revisions, canonical state digest, and output digest. Bit-identical floating-point or physics results across heterogeneous hardware are not assumed; the supported equivalence level must be declared and measured. Divergence records should identify the first reproducible boundary.
+
+For scale-out, a world is decomposed into explicitly owned partitions. Each partition has one fenced write authority at a time; observer delivery, rendering, and simulation compute may scale independently. Partition boundaries require explicit cross-boundary event ordering, entity handoff, ownership transfer, backpressure, and recovery semantics. A partition's shadow is a separate execution role from read-only observer-serving replicas. Splitting observers across gateways does not imply duplicating simulation authority.
+
+### 12.6 Product and evidence boundary
+
+The creator-owned hosting path, federated discovery, turnkey installation, deterministic shadow execution, and multi-host partition scheduler are product goals until their individual acceptance evidence exists. The current local file-backed aggregate store remains a single-host persistence adapter; it is not a distributed consensus or replication system. Static GitHub Pages are documentation/demo artifacts, not live ServerApp telemetry or an Experience hosting endpoint.
+
+The first credible creator pilot must prove a complete local deployment on a clean machine: install/launch, verify a pinned Experience bundle, start it, access it from a second device, persist state across restart, back up and restore it, update/rollback it, and remove it cleanly. Public network exposure should be an explicit later step with authentication, TLS, rate limits, abuse controls, and documented operator responsibility.
