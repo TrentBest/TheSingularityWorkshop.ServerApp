@@ -8,6 +8,8 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="../../src/ServerApp.Railway/ServerApp.Railway.csproj" />
+    <ProjectReference Include="../../src/ServerApp.Host/ServerApp.Host.csproj" />
   </ItemGroup>
 </Project>
