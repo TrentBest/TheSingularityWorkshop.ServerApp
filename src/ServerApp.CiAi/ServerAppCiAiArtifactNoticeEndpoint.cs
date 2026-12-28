@@ -12,6 +12,15 @@ namespace ServerApp.CiAi;
 /// Maps the bounded CiAi producer callback onto the host-owned notice receiver.
 /// This endpoint acknowledges durable receipt only; it never accepts workflow evidence.
 /// </summary>
+/// <summary>Wire receipt consumed by CiAi's execution.ciai-artifact-ingress.v1 sender.</summary>
+public sealed record ServerAppCiAiArtifactIngressReceipt(
+    string Contract,
+    string ReceiptId,
+    string NoticeId,
+    string IdempotencyKey,
+    string Outcome,
+    DateTimeOffset AcceptedAt);
+
 public static class ServerAppCiAiArtifactNoticeEndpoint
 {
     public const string Contract = "execution.ciai-artifact-ingress.v1";
