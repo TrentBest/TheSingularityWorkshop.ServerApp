@@ -71,10 +71,10 @@
   },
   "evidence": {
     "latestDocumentationCheckpoint": {
-      "commit": "7726e954d985b5a1bf01d8242f656014924b0f33",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52170965450",
-      "status": "passed",
-      "note": "Exact-source ServerApp CI #1747 passed on 7726e95. FileAggregateStore.CompactAsync now builds a checkpoint set preserving opaque domain snapshots, pruned event-ID indexes, and all original receipts/fingerprints; keeps complete journal commands after each aggregate's covered revision; writes and flushes immutable checkpoint/journal generation files; validates the candidate through the full recovery path; and replaces the active manifest as the single commit point. A ten-point fault matrix launches separate dotnet child processes and terminates them at each installer boundary; the parent reopens the store and proves old generation before manifest replacement, new generation after. Partial aggregate compaction preserves uncheckpointed histories. OutcomeUnknown retries compare exact checkpoint bytes and journal suffix frames (excluding generation header) and return the existing generation/epoch when the same result is already active, including after later suffix appends. Tests cover receipt replay, duplicate event-ID rejection, stale cursor RetentionGap, suffix recovery, and retry idempotence. Old generations and orphan files are retained; no garbage collection. These are process-termination tests on local filesystem, not power-loss or directory-entry durability proofs. The 512 MiB journal/checkpoint-set caps remain. No production host registration, backup/encryption policy, City/Bunnies multi-visitor authority, or replication is claimed."
+      "commit": "fddf4a6a5c2d873d054975a3c4b9b54bf7823097",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52227443197",
+      "status": "documentation-refresh-pending-exact-head-ci",
+      "note": "This documentation refresh records the already implemented generic FileAggregateStore: durable checksummed append journal, exclusive local-filesystem lock, canonical receipt fingerprints, bounded signed history cursors, checkpoint-set restore, partial aggregate compaction, immutable generation installation, active-manifest commit point, and subprocess crash-boundary recovery. Aggregate compaction/crash matrix passed exact-source CI #1747 on f46fb52. Latest ServerApp CI #1762 passed on 2976f43; current development head before this documentation refresh differed from that CI SHA only by assets/sith-policy.json. This new documentation commit requires its own exact-head CI and Pages publication before this manifest can mark the refresh live. No power-loss, directory-entry durability across filesystems, network filesystem, multi-host, replication, backup/restore, encryption-at-rest, safe garbage collection, or production shared-world registration is claimed. 512 MiB caps remain."
     },
     "implementationEvidence": {
       "commit": "9593c47b784175d1e6058e25637f86ca1b7d9b59",
@@ -94,12 +94,12 @@
       ]
     },
     "aggregatePersistence": {
-      "status": "local-file-aggregate-store-with-active-generation-checkpoint-compaction-and-subprocess-crash-tests-not-production-registered",
-      "claim": "Domain-neutral Core contracts, a process-local in-memory adapter, and a generic FileAggregateStore exist. Exact-source ServerApp CI #1747 passed on 7726e95. The file store supports atomic command/receipt frames, durable append acknowledgement, receipt-before-revision retries, restart recovery, torn-tail repair, corruption rejection, cross-process writer arbitration, bounded history pages, signed process-scoped cursors, and host authorization. Active-generation manifest/header recovery is wired; legacy generation zero is preserved. Domain-supplied checkpoint sets preserve opaque snapshots, pruned event-ID uniqueness indexes, and original idempotency receipts with canonical fingerprints; recovery restores those before replaying suffix commands and exposes checkpoint/earliest-retained revision to readers. CompactAsync writes immutable checkpoint/journal generation files, validates the candidate through full recovery, then replaces the active manifest as the generation commit point. Ten subprocess termination points prove old-or-new generation selection; partial aggregate compaction preserves uncheckpointed histories; exact OutcomeUnknown retry resolves without another generation/epoch. Old generations/orphan files are retained; no garbage collection. The 512 MiB journal/checkpoint-set caps remain. Tests do not prove power-loss, directory-entry durability on all filesystems, network-filesystem, or multi-host behavior. No production host registration, backup/restore or encryption-at-rest policy, City/Bunnies multi-visitor authority, or replication is claimed.",
+      "status": "durable-local-file-aggregate-store-with-checkpoint-compaction-and-subprocess-crash-tests-not-production-registered",
+      "claim": "Generic IAggregateStore Core contracts, test-only in-memory adapter, and durable FileAggregateStore are implemented. The file store supports atomic command/receipt frames, write-through durable append, receipt-before-revision retry resolution, restart recovery, torn-tail repair, corruption rejection, exclusive cross-process writer arbitration, bounded signed process-scoped history cursors, and host authorization wrapper. Active-generation manifest/header recovery preserves legacy generation zero. Checkpoint sets preserve opaque domain snapshots, pruned event-ID uniqueness indexes, and original idempotency receipts with canonical fingerprints; recovery restores these before replaying suffix commands. CompactAsync installs immutable checkpoint/journal generations, validates candidates through full recovery, and switches the active manifest as the commit point. Partial aggregate compaction preserves uncheckpointed histories; ten subprocess termination boundaries prove complete old-or-new generation selection; exact OutcomeUnknown retry avoids a second generation/epoch. Old generations/orphan files are retained. 512 MiB caps remain. These tests do not prove power-loss or directory-entry durability on all filesystems, network-filesystem or multi-host consistency. Backup/restore, encryption-at-rest, safe garbage collection, production host registration, City/Bunnies multi-visitor authority, and replication remain open. No shared-world production authority is claimed.",
       "firstDomainConsumer": "SingularityBunnies development conversion emits a provenance-bearing collectible with process-local idempotency only; it is not durable host authority.",
       "proposedContract": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/issues/26#issuecomment-8109241980",
       "integrationTarget": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/issues/33",
-      "nextGate": "Strengthen durability beyond process termination: validate same-directory manifest replacement and file/directory flush guarantees on the supported local filesystems, and document exact power-loss limitations. Add safe old-generation/orphan cleanup with retention and recovery rules, plus backup/restore and encryption-at-rest policy. Then integrate the authenticated ServerApp host boundary and prove two independent visitors share a durable world while keeping private inventories isolated. Keep the 512 MiB caps until storage-growth and recovery tests justify changing them; no production registration until the remaining operational controls are closed."
+      "nextGate": "Operational hardening on explicitly supported local filesystems: document/test directory-flush and power-loss assumptions; define backup/restore and encryption-at-rest policy; define safe old-generation/orphan cleanup with retention and recovery rules. Then integrate authenticated ServerApp host composition and prove two independent visitors share durable world state while private inventories remain isolated. Keep 512 MiB caps until storage-growth/recovery evidence justifies change. No production registration until these controls pass."
     },
     "hostedComponentCompletion": {
       "commit": "79f2bf26e751471a1e3ed5d014597d2bbb54a254",
@@ -299,16 +299,11 @@
       }
     },
     "latestPagesPublication": {
-      "commit": "ae5ed11f2b3c4db6241c1805310f680afc5adf41",
-      "workflow": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52169312476",
-      "status": "deployed",
-      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52169312181",
-      "artifact": {
-        "id": 17999403086,
-        "name": "github-pages",
-        "sizeBytes": 34409
-      },
-      "note": "Development Pages #158 deployed the exact-source CI #1725 evidence manifest after manifest validation, Jazz Hands stamping, route/anchor validation, and Operations Control Room browser acceptance. The newer compaction installer and subprocess crash-matrix evidence is verified by exact-source CI #1747 and is being published in the next Pages refresh. The published Control Room is a static visitor experience only; no ServerApp process, live operations API, or fleet telemetry is hosted here."
+      "commit": "fddf4a6a5c2d873d054975a3c4b9b54bf7823097",
+      "workflow": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions",
+      "status": "pending",
+      "ci": "https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions",
+      "note": "Previous Pages #158 deployed CI #1725 evidence. The current durable aggregate compaction implementation is verified by CI #1747, and this documentation/manifest refresh is awaiting exact-head CI plus Pages browser acceptance and deployment. Static Pages is a visitor experience only; no live ServerApp process or operations API is hosted here."
     },
     "openClawDestinationRegistry": {
       "commit": "e2786372558b2733ba26cd58cc0dd79ad1c5f9d4",
@@ -370,8 +365,8 @@
   ],
   "snapshot": {
     "date": "2026-12-27",
-    "sourceRevision": "7726e954d985b5a1bf01d8242f656014924b0f33",
-    "label": "Development evidence refresh · exact-source CI #1747 passed · compaction installer + subprocess crash matrix"
+    "sourceRevision": "fddf4a6a5c2d873d054975a3c4b9b54bf7823097",
+    "label": "Durable aggregate store checkpoint · CI #1747 aggregate crash matrix verified · current documentation refresh awaiting exact-head CI and Pages"
   },
   "statusCards": [
     {
@@ -693,7 +688,7 @@
       "state": "verified"
     },
     {
-      "label": "Aggregate compaction installer · immutable checkpoint/journal generation, candidate recovery validation, active-manifest commit point, ten subprocess crash boundaries, partial aggregate preservation, idempotent OutcomeUnknown retry · exact-source CI #1747",
+      "label": "Aggregate compaction installer · immutable generations, candidate recovery, ten subprocess crash boundaries, partial aggregate preservation, idempotent OutcomeUnknown retry · exact-source CI #1747",
       "state": "verified"
     }
   ],
