@@ -151,6 +151,9 @@ static async Task HttpEndpointEnforcesBoundary()
     }
 
     var payload = CreateNoticeBytes(fixture);
+    using var noticeJson = JsonDocument.Parse(payload);
+    var expectedNoticeId = noticeJson.RootElement.GetProperty("noticeId").GetString();
+    var expectedIdempotencyKey = noticeJson.RootElement.GetProperty("manifest").GetProperty("idempotencyKey").GetString();
     var accepted = await Send(payload);
     Assert(accepted.Status == StatusCodes.Status202Accepted,
         "First HTTP notice did not return 202 after durable receipt.");
@@ -159,15 +162,21 @@ static async Task HttpEndpointEnforcesBoundary()
         var root = acceptedJson.RootElement;
         Assert(root.GetProperty("contract").GetString() == ServerAppCiAiArtifactNoticeEndpoint.Contract,
             "HTTP receipt did not use the canonical Execution ingress contract.");
-        Assert(root.GetProperty("noticeId").GetString() == "notice-1",
+        Assert(root.GetProperty("noticeId").GetString() == expectedNoticeId,
             "HTTP receipt did not bind the original notice identity.");
-        Assert(root.GetProperty("idempotencyKey").GetString() == "idem-1",
+        Assert(root.GetProperty("idempotencyKey").GetString() == expectedIdempotencyKey,
             "HTTP receipt did not bind the original idempotency identity.");
         Assert(root.GetProperty("outcome").GetString() == "accepted",
             "First HTTP notice did not report the canonical accepted outcome.");
+        Assert(DateTimeOffset.TryParse(root.GetProperty("acceptedAt").GetString(), out _),
+            "First HTTP notice did not return its durable acceptance timestamp.");
         Assert(!root.TryGetProperty("disposition", out _),
             "HTTP ingress receipt leaked the host's internal pending-verification projection.");
     }
+
+    string acceptedReceiptId;
+    using (var acceptedJson = JsonDocument.Parse(accepted.Body))
+        acceptedReceiptId = acceptedJson.RootElement.GetProperty("receiptId").GetString()!;
 
     var duplicate = await Send(payload);
     Assert(duplicate.Status == StatusCodes.Status200OK,
@@ -177,7 +186,7 @@ static async Task HttpEndpointEnforcesBoundary()
         var root = duplicateJson.RootElement;
         Assert(root.GetProperty("outcome").GetString() == "duplicate",
             "Exact HTTP retry did not return the canonical duplicate outcome.");
-        Assert(root.GetProperty("receiptId").GetString() == JsonDocument.Parse(accepted.Body).RootElement.GetProperty("receiptId").GetString(),
+        Assert(root.GetProperty("receiptId").GetString() == acceptedReceiptId,
             "Exact HTTP retry did not return the original durable receipt identity.");
     }
 
