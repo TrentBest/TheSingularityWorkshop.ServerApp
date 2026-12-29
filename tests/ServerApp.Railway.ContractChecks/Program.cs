@@ -444,4 +444,25 @@ finally
         Directory.Delete(endpointDirectory, recursive: true);
 }
 
-Console.WriteLine("ServerApp railway Physics session, durable seed, deterministic restart replay, and corruption contracts passed.");
+
+// Prove the production host mapping registers exactly the authenticated GET read route.
+var routeBuilder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    EnvironmentName = Environments.Development
+});
+await using (var routeApp = routeBuilder.Build())
+{
+    routeApp.MapServerAppRailwayObservations();
+    var mappedRoute = routeApp.DataSources
+        .SelectMany(source => source.Endpoints)
+        .OfType<RouteEndpoint>()
+        .SingleOrDefault(endpoint => endpoint.RoutePattern.RawText ==
+            "/api/railway/sessions/{sessionId}/observations");
+    Require(mappedRoute is not null,
+        "Production host did not register the railway observation GET route.");
+    Require(mappedRoute!.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods.Contains("GET") == true,
+        "Railway observation route was not registered as GET-only.");
+    Require(mappedRoute.Metadata.GetOrderedMetadata<IAuthorizeData>().Count > 0,
+        "Railway observation route was registered without authorization metadata.");
+}
+\nConsole.WriteLine("ServerApp railway Physics session, durable restart replay, owner-bound observation paging, and authenticated HTTP route registration contracts passed.");
