@@ -109,6 +109,59 @@ public static class RailwayHostEndpoints
         };
     }
 
+    /// <summary>
+    /// Executes the authenticated, owner-bound read-only observation query used by a
+    /// future HTTP GET route. The cursor and page size are bounded; no client state is
+    /// accepted and this path cannot advance Physics.
+    /// </summary>
+    public static async Task<IResult> ReadObservationsAsync(
+        string sessionId,
+        long afterStepIndex,
+        int limit,
+        System.Security.Claims.ClaimsPrincipal principal,
+        Guid? resolvedProfileId,
+        RailwaySessionRegistry registry,
+        ServerAppOidcSettings authentication,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(principal);
+        ArgumentNullException.ThrowIfNull(registry);
+        ArgumentNullException.ThrowIfNull(authentication);
+        if (!HasReadScope(principal, authentication) || resolvedProfileId is null)
+            return Results.Forbid();
+
+        Guid ownerProfileId;
+        try
+        {
+            ownerProfileId = await registry.GetOwnerProfileIdAsync(sessionId, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (InvalidDataException) { return Results.NotFound(); }
+        catch (FileNotFoundException) { return Results.NotFound(); }
+
+        if (resolvedProfileId.Value != ownerProfileId)
+            return Results.Forbid();
+        if (afterStepIndex < -1 || limit is < 1 or > 128)
+            return Results.BadRequest(new { error = "Observation cursor or page limit is outside the allowed range." });
+
+        var observations = await registry.ReadObservationsAsync(
+            sessionId, afterStepIndex, limit, cancellationToken).ConfigureAwait(false);
+        var nextAfterStepIndex = observations.Count == 0
+            ? afterStepIndex
+            : observations[^1].StepIndex;
+        return Results.Ok(new RailwayObservationPage(
+            sessionId, nextAfterStepIndex, observations.Count == limit, observations));
+    }
+
+    public static bool HasReadScope(
+        System.Security.Claims.ClaimsPrincipal principal,
+        ServerAppOidcSettings authentication)
+    {
+        ArgumentNullException.ThrowIfNull(principal);
+        ArgumentNullException.ThrowIfNull(authentication);
+        return HasScope(principal, authentication.HumanReadScope);
+    }
+
     public static bool HasControllerScopes(
         System.Security.Claims.ClaimsPrincipal principal,
         ServerAppOidcSettings authentication)
@@ -126,3 +179,10 @@ public static class RailwayHostEndpoints
         return scopes.Contains(requiredScope, StringComparer.Ordinal);
     }
 }
+
+/// <summary>Stable cursor response for bounded read-only railway observation polling.</summary>
+public sealed record RailwayObservationPage(
+    string SessionId,
+    long NextAfterStepIndex,
+    bool HasMore,
+    IReadOnlyList<RailwayStepObservationEnvelope> Observations);
