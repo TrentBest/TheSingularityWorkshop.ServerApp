@@ -31,10 +31,11 @@ var app = builder.Build();
 app.UseAuthentication();
 app.UseAuthorization();
 
-// This loopback-only process exposes liveness and the producer receipt boundary.
-// Railway command routing is deliberately not mapped until per-session owner binding
-// and a distinct control/decision-scope gate are enforced by the host.
+// This loopback-only process exposes liveness, the producer receipt boundary,
+// and a read-only owner-bound railway observation surface. Controller command routing
+// remains deliberately unmapped as a separate control-plane activation decision.
 app.MapGet("/health/live", () => Results.Ok(new { service = "ServerApp.Host", status = "alive" }));
+app.MapServerAppRailwayObservations();
 app.MapServerAppCiAiArtifactNoticeReceiver(
     app.Services.GetRequiredService<ServerAppCiAiArtifactNoticeReceiver>());
 
