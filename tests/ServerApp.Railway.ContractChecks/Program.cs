@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Routing;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using ServerApp.Authentication;
 using ServerApp.Host;
@@ -455,6 +456,12 @@ var routeBuilder = WebApplication.CreateBuilder(new WebApplicationOptions
 {
     EnvironmentName = Environments.Development
 });
+// Minimal-API binding classifies complex parameters as services only when the host
+// service registry knows their types. These factories are never invoked: this test
+// verifies route metadata, not request execution.
+routeBuilder.Services.AddSingleton<RailwaySessionRegistry>(_ => throw new InvalidOperationException("Route metadata test must not resolve the railway registry."));
+routeBuilder.Services.AddSingleton<ServerAppOidcSettings>(_ => throw new InvalidOperationException("Route metadata test must not resolve authentication settings."));
+routeBuilder.Services.AddSingleton<ServerAppOidcHumanProfileResolver>(_ => throw new InvalidOperationException("Route metadata test must not resolve the Profiles resolver."));
 await using (var routeApp = routeBuilder.Build())
 {
     routeApp.MapServerAppRailwayObservations();
