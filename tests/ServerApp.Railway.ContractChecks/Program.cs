@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Logging;
 using System.Text.Encodings.Web;
 using ServerApp.FileStore;
 using TheSingularityWorkshop.Profiles;
