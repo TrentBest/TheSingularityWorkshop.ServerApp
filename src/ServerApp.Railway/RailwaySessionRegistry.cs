@@ -101,7 +101,7 @@ public sealed class RailwaySessionRegistry : IAsyncDisposable
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sessionId);
         if (afterStepIndex < -1) throw new ArgumentOutOfRangeException(nameof(afterStepIndex));
-        if (limit is < 1 or > 128) throw new ArgumentOutOfRangeException(nameof(limit));
+        if (limit is < 1 or > 129) throw new ArgumentOutOfRangeException(nameof(limit));
         await RestoreAsync(sessionId, cancellationToken).ConfigureAwait(false);
         var gate = _sessionGates.GetOrAdd(sessionId, static _ => new SemaphoreSlim(1, 1));
         await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
