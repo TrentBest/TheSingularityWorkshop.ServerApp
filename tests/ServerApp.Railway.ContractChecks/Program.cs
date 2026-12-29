@@ -464,8 +464,10 @@ routeBuilder.Services.AddSingleton<ServerAppOidcSettings>(_ => throw new Invalid
 routeBuilder.Services.AddSingleton<ServerAppOidcHumanProfileResolver>(_ => throw new InvalidOperationException("Route metadata test must not resolve the Profiles resolver."));
 await using (var routeApp = routeBuilder.Build())
 {
-    routeApp.MapServerAppRailwayObservations();
-    var mappedRoute = routeApp.Services.GetRequiredService<EndpointDataSource>().Endpoints
+    var endpointBuilder = new ContractEndpointRouteBuilder(routeApp.Services);
+    endpointBuilder.MapServerAppRailwayObservations();
+    var mappedRoute = endpointBuilder.DataSources
+        .SelectMany(source => source.Endpoints)
         .OfType<RouteEndpoint>()
         .SingleOrDefault(endpoint => endpoint.RoutePattern.RawText ==
             "/api/railway/sessions/{sessionId}/observations");
@@ -478,3 +480,13 @@ await using (var routeApp = routeBuilder.Build())
 }
 
 Console.WriteLine("ServerApp railway Physics session, durable restart replay, owner-bound observation paging, and authenticated HTTP route registration contracts passed.");
+
+
+// Minimal endpoint mapping can be inspected without starting a listener or relying
+// on WebApplication's internal route collection implementation.
+sealed class ContractEndpointRouteBuilder(IServiceProvider serviceProvider) : IEndpointRouteBuilder
+{
+    public ICollection<EndpointDataSource> DataSources { get; } = new List<EndpointDataSource>();
+    public IServiceProvider ServiceProvider { get; } = serviceProvider;
+    public IApplicationBuilder CreateApplicationBuilder() => new ApplicationBuilder(ServiceProvider);
+}
