@@ -14,6 +14,37 @@ namespace ServerApp.Host;
 /// </summary>
 public static class RailwayHostEndpoints
 {
+    /// <summary>
+    /// Maps only the authenticated, owner-bound read surface. Controller command
+    /// routing remains separately gated and is not activated by this registration.
+    /// </summary>
+    public static IEndpointRouteBuilder MapServerAppRailwayObservations(this IEndpointRouteBuilder endpoints)
+    {
+        ArgumentNullException.ThrowIfNull(endpoints);
+
+        endpoints.MapGet(
+                "/api/railway/sessions/{sessionId}/observations",
+                async (
+                    string sessionId,
+                    long afterStepIndex,
+                    int limit,
+                    HttpContext context,
+                    RailwaySessionRegistry registry,
+                    ServerAppOidcSettings authentication,
+                    ServerAppOidcHumanProfileResolver humanProfiles,
+                    CancellationToken cancellationToken) =>
+                {
+                    var human = await humanProfiles.ResolveAsync(context, cancellationToken).ConfigureAwait(false);
+                    return await ReadObservationsAsync(
+                        sessionId, afterStepIndex, limit, context.User, human?.ProfileId.Value,
+                        registry, authentication, cancellationToken).ConfigureAwait(false);
+                })
+            .WithName("ReadRailwayObservations")
+            .RequireAuthorization();
+
+        return endpoints;
+    }
+
     public static IEndpointRouteBuilder MapServerAppRailwayController(this IEndpointRouteBuilder endpoints)
     {
         ArgumentNullException.ThrowIfNull(endpoints);
