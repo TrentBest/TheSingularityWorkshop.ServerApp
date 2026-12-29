@@ -465,4 +465,5 @@ await using (var routeApp = routeBuilder.Build())
     Require(mappedRoute.Metadata.GetOrderedMetadata<IAuthorizeData>().Count > 0,
         "Railway observation route was registered without authorization metadata.");
 }
-\nConsole.WriteLine("ServerApp railway Physics session, durable restart replay, owner-bound observation paging, and authenticated HTTP route registration contracts passed.");
+
+Console.WriteLine("ServerApp railway Physics session, durable restart replay, owner-bound observation paging, and authenticated HTTP route registration contracts passed.");
