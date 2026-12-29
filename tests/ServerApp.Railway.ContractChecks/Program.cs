@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Routing;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
 using ServerApp.Authentication;
 using ServerApp.Host;
 using ServerApp.Core;
@@ -457,7 +458,7 @@ var routeBuilder = WebApplication.CreateBuilder(new WebApplicationOptions
 await using (var routeApp = routeBuilder.Build())
 {
     routeApp.MapServerAppRailwayObservations();
-    var mappedRoute = routeApp.DataSources
+    var mappedRoute = ((IEndpointRouteBuilder)routeApp).DataSources
         .SelectMany(source => source.Endpoints)
         .OfType<RouteEndpoint>()
         .SingleOrDefault(endpoint => endpoint.RoutePattern.RawText ==
