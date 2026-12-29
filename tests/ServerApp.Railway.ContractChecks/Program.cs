@@ -515,6 +515,7 @@ await using (var routeApp = routeBuilder.Build())
      Require(firstHttpStep.Status == RailwayCommandAdmissionStatus.Accepted &&
          secondHttpStep.Status == RailwayCommandAdmissionStatus.Accepted,
          "HTTP test could not seed two durable Physics observations.");
+     var journalBeforeHttpReads = await File.ReadAllLinesAsync(httpRegistry.GetJournalPath(httpStart.SessionId));
 
      var httpBuilder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Development" });
      httpBuilder.WebHost.ConfigureKestrel(options => options.Listen(System.Net.IPAddress.Loopback, 0));
@@ -581,10 +582,35 @@ await using (var routeApp = routeBuilder.Build())
              pageRoot.GetProperty("hasMore").GetBoolean(),
              "The mapped Railway GET did not return the expected bounded first page.");
 
+         using var continuationHttp = await GetHttpAsync(client,
+             route + "?afterStepIndex=1&limit=1", "alice", endpointSettings.HumanReadScope);
+         Require(continuationHttp.StatusCode == System.Net.HttpStatusCode.OK,
+             "The mapped Railway GET could not resume from its returned observation cursor.");
+         using var continuationJson = await JsonDocument.ParseAsync(await continuationHttp.Content.ReadAsStreamAsync());
+         var continuationRoot = continuationJson.RootElement;
+         Require(continuationRoot.GetProperty("observations").GetArrayLength() == 1 &&
+             continuationRoot.GetProperty("observations")[0].GetProperty("stepIndex").GetInt64() == 2 &&
+             continuationRoot.GetProperty("nextAfterStepIndex").GetInt64() == 2 &&
+             !continuationRoot.GetProperty("hasMore").GetBoolean(),
+             "The mapped Railway GET continuation duplicated, skipped, or misreported the final observation.");
+
+         using var defaultPageHttp = await GetHttpAsync(client, route, "alice", endpointSettings.HumanReadScope);
+         Require(defaultPageHttp.StatusCode == System.Net.HttpStatusCode.OK,
+             "The mapped Railway GET rejected its documented default cursor and page size.");
+         using var defaultPageJson = await JsonDocument.ParseAsync(await defaultPageHttp.Content.ReadAsStreamAsync());
+         var defaultPageRoot = defaultPageJson.RootElement;
+         Require(defaultPageRoot.GetProperty("observations").GetArrayLength() == 2 &&
+             defaultPageRoot.GetProperty("nextAfterStepIndex").GetInt64() == 2 &&
+             !defaultPageRoot.GetProperty("hasMore").GetBoolean(),
+             "The mapped Railway GET defaults did not return the complete bounded initial page.");
+
          var afterHttpPoll = await httpRegistry.ReadObservationsAsync(httpStart.SessionId, -1, 8);
          Require(afterHttpPoll.Count == 2 &&
              afterHttpPoll[0].StepIndex == 1 && afterHttpPoll[1].StepIndex == 2,
              "HTTP observation polling advanced, skipped, or mutated authoritative Physics state.");
+         var journalAfterHttpReads = await File.ReadAllLinesAsync(httpRegistry.GetJournalPath(httpStart.SessionId));
+         Require(journalBeforeHttpReads.SequenceEqual(journalAfterHttpReads, StringComparer.Ordinal),
+             "HTTP observation polling mutated the durable command/observation journal.");
      }
      finally
      {
