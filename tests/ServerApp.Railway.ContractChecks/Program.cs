@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Net.Http.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting.Server;
@@ -496,12 +497,14 @@ await using (var routeApp = routeBuilder.Build())
  var httpOwner = Guid.NewGuid();
  var otherProfile = Guid.NewGuid();
  var httpStart = start with { SessionId = "http-session", OwnerProfileId = httpOwner };
+ var httpCommandStart = start with { SessionId = "http-command-session", OwnerProfileId = httpOwner };
  var humanIssuer = "https://human.example/";
  var httpRegistry = new RailwaySessionRegistry(httpRegistryDirectory);
  var bindingStore = new FileProfileExternalIdentityBindingStore(httpBindingsDirectory);
  try
  {
      await httpRegistry.CreateAsync(httpStart);
+     await httpRegistry.CreateAsync(httpCommandStart);
      await bindingStore.TryAddAsync(new ProfileExternalIdentityBinding(
          new ProfileId(httpOwner), new ExternalIdentityReference(humanIssuer, "alice")));
      await bindingStore.TryAddAsync(new ProfileExternalIdentityBinding(
@@ -534,6 +537,9 @@ await using (var routeApp = routeBuilder.Build())
      httpApp.UseAuthentication();
      httpApp.UseAuthorization();
      httpApp.MapServerAppRailwayObservations();
+     // The command endpoint is mapped only in this isolated contract host. Production Program.cs
+     // continues to expose GET observations only until these HTTP tests and the control-plane review pass.
+     httpApp.MapServerAppRailwayController();
      await httpApp.StartAsync();
      try
      {
@@ -611,6 +617,80 @@ await using (var routeApp = routeBuilder.Build())
          var journalAfterHttpReads = await File.ReadAllLinesAsync(httpRegistry.GetJournalPath(httpStart.SessionId));
          Require(journalBeforeHttpReads.SequenceEqual(journalAfterHttpReads, StringComparer.Ordinal),
              "HTTP observation polling mutated the durable command/observation journal.");
+
+         var commandRoute = "/api/railway/sessions/http-command-session/commands";
+         using var anonymousCommand = await PostHttpAsync(client, commandRoute, "alice", null,
+             new RailwayControllerCommandRequest(1, "http-command-1", 0.2d, 0d, 1));
+         Require(anonymousCommand.StatusCode == System.Net.HttpStatusCode.Unauthorized,
+             "The mapped test command route did not challenge an anonymous request.");
+
+         using var readOnlyCommand = await PostHttpAsync(client, commandRoute, "alice",
+             endpointSettings.HumanReadScope,
+             new RailwayControllerCommandRequest(1, "http-command-1", 0.2d, 0d, 1));
+         Require(readOnlyCommand.StatusCode == System.Net.HttpStatusCode.Forbidden,
+             "The command route allowed a read-only principal without decision scope.");
+
+         using var decideOnlyCommand = await PostHttpAsync(client, commandRoute, "alice",
+             endpointSettings.HumanDecideScope,
+             new RailwayControllerCommandRequest(1, "http-command-1", 0.2d, 0d, 1));
+         Require(decideOnlyCommand.StatusCode == System.Net.HttpStatusCode.Forbidden,
+             "The command route allowed decision scope without the distinct read scope.");
+
+         using var wrongOwnerCommand = await PostHttpAsync(client, commandRoute, "bob",
+             endpointSettings.HumanReadScope + " " + endpointSettings.HumanDecideScope,
+             new RailwayControllerCommandRequest(1, "http-command-1", 0.2d, 0d, 1));
+         Require(wrongOwnerCommand.StatusCode == System.Net.HttpStatusCode.Forbidden,
+             "The command route allowed a different Profiles identity to control the session.");
+
+         using var unknownCommandSession = await PostHttpAsync(client,
+             "/api/railway/sessions/unknown-http-command-session/commands", "alice",
+             endpointSettings.HumanReadScope + " " + endpointSettings.HumanDecideScope,
+             new RailwayControllerCommandRequest(1, "http-command-1", 0.2d, 0d, 1));
+         Require(unknownCommandSession.StatusCode == System.Net.HttpStatusCode.NotFound,
+             "The command route did not reject an unknown session.");
+
+         using var malformedCommand = await PostHttpAsync(client, commandRoute, "alice",
+             endpointSettings.HumanReadScope + " " + endpointSettings.HumanDecideScope,
+             new RailwayControllerCommandRequest(1, new string('x', 257), 0.2d, 0d, 1));
+         Require(malformedCommand.StatusCode == System.Net.HttpStatusCode.BadRequest,
+             "The command route accepted an oversized idempotency key.");
+
+         var validCommand = new RailwayControllerCommandRequest(1, "http-command-1", 0.2d, 0d, 1);
+         using var acceptedCommand = await PostHttpAsync(client, commandRoute, "alice",
+             endpointSettings.HumanReadScope + " " + endpointSettings.HumanDecideScope, validCommand);
+         Require(acceptedCommand.StatusCode == System.Net.HttpStatusCode.OK,
+             "The owner with both distinct scopes could not advance the command session over HTTP.");
+         using var acceptedJson = await JsonDocument.ParseAsync(await acceptedCommand.Content.ReadAsStreamAsync());
+         Require(acceptedJson.RootElement.GetProperty("stepIndex").GetInt64() == 1,
+             "The accepted HTTP command did not return the first authoritative Physics observation.");
+
+         using var exactRetryCommand = await PostHttpAsync(client, commandRoute, "alice",
+             endpointSettings.HumanReadScope + " " + endpointSettings.HumanDecideScope, validCommand);
+         Require(exactRetryCommand.StatusCode == System.Net.HttpStatusCode.OK,
+             "An exact HTTP command retry was not idempotently accepted.");
+
+         using var conflictingRetryCommand = await PostHttpAsync(client, commandRoute, "alice",
+             endpointSettings.HumanReadScope + " " + endpointSettings.HumanDecideScope,
+             validCommand with { Throttle = 0.8d });
+         Require(conflictingRetryCommand.StatusCode == System.Net.HttpStatusCode.Conflict,
+             "The HTTP command route did not reject changed payload under an existing idempotency key.");
+
+         using var secondCommand = await PostHttpAsync(client, commandRoute, "alice",
+             endpointSettings.HumanReadScope + " " + endpointSettings.HumanDecideScope,
+             new RailwayControllerCommandRequest(2, "http-command-2", 0.35d, 0d, 1));
+         Require(secondCommand.StatusCode == System.Net.HttpStatusCode.OK,
+             "The owner could not advance the second HTTP command step.");
+         using var secondCommandJson = await JsonDocument.ParseAsync(await secondCommand.Content.ReadAsStreamAsync());
+         Require(secondCommandJson.RootElement.GetProperty("stepIndex").GetInt64() == 2,
+             "The second HTTP command did not produce exactly the next Physics step.");
+
+         var commandJournal = await File.ReadAllLinesAsync(httpRegistry.GetJournalPath(httpCommandStart.SessionId));
+         Require(commandJournal.Length == 4,
+             "Rejected commands or an exact retry changed the command journal; expected two durable command/observation pairs.");
+         var commandObservations = await httpRegistry.ReadObservationsAsync(httpCommandStart.SessionId, -1, 8);
+         Require(commandObservations.Count == 2 &&
+             commandObservations[0].StepIndex == 1 && commandObservations[1].StepIndex == 2,
+             "The HTTP command path did not produce exactly two monotonic Physics observations.");
      }
      finally
      {
@@ -626,6 +706,22 @@ await using (var routeApp = routeBuilder.Build())
 static async Task<HttpResponseMessage> GetHttpAsync(HttpClient client, string path, string subject, string? scopes)
 {
     using var request = new HttpRequestMessage(HttpMethod.Get, path);
+    request.Headers.Add("X-Test-Subject", subject);
+    if (scopes is not null) request.Headers.Add("X-Test-Scope", scopes);
+    return await client.SendAsync(request);
+}
+
+static async Task<HttpResponseMessage> PostHttpAsync(
+    HttpClient client,
+    string path,
+    string subject,
+    string? scopes,
+    RailwayControllerCommandRequest payload)
+{
+    using var request = new HttpRequestMessage(HttpMethod.Post, path)
+    {
+        Content = JsonContent.Create(payload)
+    };
     request.Headers.Add("X-Test-Subject", subject);
     if (scopes is not null) request.Headers.Add("X-Test-Scope", scopes);
     return await client.SendAsync(request);
