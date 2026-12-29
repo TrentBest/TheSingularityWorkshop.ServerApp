@@ -26,8 +26,8 @@ public static class RailwayHostEndpoints
                 "/api/railway/sessions/{sessionId}/observations",
                 async (
                     string sessionId,
-                    long afterStepIndex,
-                    int limit,
+                    long? afterStepIndex,
+                    int? limit,
                     HttpContext context,
                     RailwaySessionRegistry registry,
                     ServerAppOidcSettings authentication,
@@ -36,7 +36,7 @@ public static class RailwayHostEndpoints
                 {
                     var human = await humanProfiles.ResolveAsync(context, cancellationToken).ConfigureAwait(false);
                     return await ReadObservationsAsync(
-                        sessionId, afterStepIndex, limit, context.User, human?.ProfileId.Value,
+                        sessionId, afterStepIndex ?? -1, limit ?? 64, context.User, human?.ProfileId.Value,
                         registry, authentication, cancellationToken).ConfigureAwait(false);
                 })
             .WithName("ReadRailwayObservations")
