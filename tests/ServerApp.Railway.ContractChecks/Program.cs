@@ -393,6 +393,13 @@ try
     Require(((IStatusCodeHttpResult)ownerRetry).StatusCode == StatusCodes.Status200OK,
         "An exact owner retry did not return the original accepted observation.");
 
+    var secondOwnerCommand = await RailwayHostEndpoints.ExecuteControllerCommandAsync(
+        endpointStart.SessionId,
+        new RailwayControllerCommandRequest(2, "endpoint-command-2", 0.35d, 0d, 1),
+        endpointPrincipal, endpointOwner, endpointRegistry, endpointSettings);
+    Require(((IStatusCodeHttpResult)secondOwnerCommand).StatusCode == StatusCodes.Status200OK,
+        "The authenticated owner could not advance the next railway Physics step.");
+
     var readOnlyOwner = await RailwayHostEndpoints.ReadObservationsAsync(
         endpointStart.SessionId, -1, 1, readOnlyPrincipal, endpointOwner,
         endpointRegistry, endpointSettings);
@@ -401,8 +408,19 @@ try
     var readPayload = (RailwayObservationPage)((Microsoft.AspNetCore.Http.HttpResults.Ok<RailwayObservationPage>)readOnlyOwner).Value!;
     Require(readPayload.Observations.Count == 1 &&
         readPayload.Observations[0].StepIndex == 1 &&
-        readPayload.NextAfterStepIndex == 1 && !readPayload.HasMore,
-        "Read-only observation page did not return the expected stable cursor and Physics evidence.");
+        readPayload.NextAfterStepIndex == 1 && readPayload.HasMore,
+        "Read-only observation page did not report a real continuation after its bounded first page.");
+
+    var continuationResult = await RailwayHostEndpoints.ReadObservationsAsync(
+        endpointStart.SessionId, readPayload.NextAfterStepIndex, 1, readOnlyPrincipal, endpointOwner,
+        endpointRegistry, endpointSettings);
+    Require(((IStatusCodeHttpResult)continuationResult).StatusCode == StatusCodes.Status200OK,
+        "The read-only observation cursor could not retrieve its continuation page.");
+    var continuationPage = (RailwayObservationPage)((Microsoft.AspNetCore.Http.HttpResults.Ok<RailwayObservationPage>)continuationResult).Value!;
+    Require(continuationPage.Observations.Count == 1 &&
+        continuationPage.Observations[0].StepIndex == 2 &&
+        continuationPage.NextAfterStepIndex == 2 && !continuationPage.HasMore,
+        "Read-only observation continuation duplicated, skipped, or misreported the final Physics step.");
 
     var wrongOwnerRead = await RailwayHostEndpoints.ReadObservationsAsync(
         endpointStart.SessionId, -1, 1, readOnlyPrincipal, Guid.NewGuid(),
@@ -417,8 +435,8 @@ try
         "An invalid railway observation cursor was not rejected.");
 
     var afterRead = await endpointRegistry.ReadObservationsAsync(endpointStart.SessionId, -1, 8);
-    Require(afterRead.Count == 1 && afterRead[0].StepIndex == 1,
-        "Read-only polling changed or duplicated authoritative Physics state.");
+    Require(afterRead.Count == 2 && afterRead[0].StepIndex == 1 && afterRead[1].StepIndex == 2,
+        "Read-only polling changed, skipped, or duplicated authoritative Physics state.");
 }
 finally
 {
