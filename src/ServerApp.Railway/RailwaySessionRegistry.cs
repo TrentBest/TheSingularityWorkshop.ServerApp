@@ -89,6 +89,36 @@ public sealed class RailwaySessionRegistry : IAsyncDisposable
         return start.OwnerProfileId;
     }
 
+    /// <summary>
+    /// Returns a bounded, immutable page of durable Physics observations after the
+    /// supplied step cursor. This read never advances the simulation.
+    /// </summary>
+    public async ValueTask<IReadOnlyList<RailwayStepObservationEnvelope>> ReadObservationsAsync(
+        string sessionId,
+        long afterStepIndex = -1,
+        int limit = 64,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(sessionId);
+        if (afterStepIndex < -1) throw new ArgumentOutOfRangeException(nameof(afterStepIndex));
+        if (limit is < 1 or > 128) throw new ArgumentOutOfRangeException(nameof(limit));
+        await RestoreAsync(sessionId, cancellationToken).ConfigureAwait(false);
+        var gate = _sessionGates.GetOrAdd(sessionId, static _ => new SemaphoreSlim(1, 1));
+        await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            ThrowIfDisposed();
+            return _sessions[sessionId].Journal.Snapshot()
+                .Where(record => record.Event == RailwaySessionJournalEvent.ObservationProduced)
+                .Select(record => record.Observation!)
+                .Where(observation => observation.StepIndex > afterStepIndex)
+                .OrderBy(observation => observation.StepIndex)
+                .Take(limit)
+                .ToArray();
+        }
+        finally { gate.Release(); }
+    }
+
     public async ValueTask<RailwaySessionCommandResult> TryAdvanceAsync(
         RailwayControllerIntent intent,
         RailwayObservationAudience trustedAudience,
