@@ -454,7 +454,7 @@ finally
 // Prove the production host mapping registers exactly the authenticated GET read route.
 var routeBuilder = WebApplication.CreateBuilder(new WebApplicationOptions
 {
-    EnvironmentName = Environments.Development
+    EnvironmentName = "Development"
 });
 // Minimal-API binding classifies complex parameters as services only when the host
 // service registry knows their types. These factories are never invoked: this test
@@ -465,8 +465,7 @@ routeBuilder.Services.AddSingleton<ServerAppOidcHumanProfileResolver>(_ => throw
 await using (var routeApp = routeBuilder.Build())
 {
     routeApp.MapServerAppRailwayObservations();
-    var mappedRoute = ((IEndpointRouteBuilder)routeApp).DataSources
-        .SelectMany(source => source.Endpoints)
+    var mappedRoute = routeApp.Services.GetRequiredService<EndpointDataSource>().Endpoints
         .OfType<RouteEndpoint>()
         .SingleOrDefault(endpoint => endpoint.RoutePattern.RawText ==
             "/api/railway/sessions/{sessionId}/observations");
