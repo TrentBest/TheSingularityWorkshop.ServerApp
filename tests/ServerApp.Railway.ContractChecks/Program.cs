@@ -544,35 +544,32 @@ await using (var routeApp = routeBuilder.Build())
          Require(unauthenticatedHttp.StatusCode == System.Net.HttpStatusCode.Unauthorized,
              "The mapped Railway GET did not challenge an unauthenticated HTTP request.");
 
-         using var missingScopeHttp = await client.GetAsync(route, new HttpRequestMessageOptions("alice", null));
+         using var missingScopeHttp = await GetHttpAsync(client, route, "alice", null);
          Require(missingScopeHttp.StatusCode == System.Net.HttpStatusCode.Forbidden,
              "The mapped Railway GET allowed a mapped Profiles identity without the read scope.");
 
-         using var wrongOwnerHttp = await client.GetAsync(route, new HttpRequestMessageOptions("bob", endpointSettings.HumanReadScope));
+         using var wrongOwnerHttp = await GetHttpAsync(client, route, "bob", endpointSettings.HumanReadScope);
          Require(wrongOwnerHttp.StatusCode == System.Net.HttpStatusCode.Forbidden,
              "The mapped Railway GET allowed a different Profiles identity to read the session.");
 
-         using var unknownSessionHttp = await client.GetAsync(
+         using var unknownSessionHttp = await GetHttpAsync(client,
              "/api/railway/sessions/unknown-http-session/observations",
-             new HttpRequestMessageOptions("alice", endpointSettings.HumanReadScope));
+             "alice", endpointSettings.HumanReadScope);
          Require(unknownSessionHttp.StatusCode == System.Net.HttpStatusCode.NotFound,
              "The mapped Railway GET did not return not-found for an unknown session.");
 
-         using var invalidCursorHttp = await client.GetAsync(
-             route + "?afterStepIndex=-2",
-             new HttpRequestMessageOptions("alice", endpointSettings.HumanReadScope));
+         using var invalidCursorHttp = await GetHttpAsync(client,
+             route + "?afterStepIndex=-2", "alice", endpointSettings.HumanReadScope);
          Require(invalidCursorHttp.StatusCode == System.Net.HttpStatusCode.BadRequest,
              "The mapped Railway GET accepted a cursor below its lower bound.");
 
-         using var invalidLimitHttp = await client.GetAsync(
-             route + "?limit=129",
-             new HttpRequestMessageOptions("alice", endpointSettings.HumanReadScope));
+         using var invalidLimitHttp = await GetHttpAsync(client,
+             route + "?limit=129", "alice", endpointSettings.HumanReadScope);
          Require(invalidLimitHttp.StatusCode == System.Net.HttpStatusCode.BadRequest,
              "The mapped Railway GET accepted a page limit above its upper bound.");
 
-         using var boundedPageHttp = await client.GetAsync(
-             route + "?afterStepIndex=-1&limit=1",
-             new HttpRequestMessageOptions("alice", endpointSettings.HumanReadScope));
+         using var boundedPageHttp = await GetHttpAsync(client,
+             route + "?afterStepIndex=-1&limit=1", "alice", endpointSettings.HumanReadScope);
          Require(boundedPageHttp.StatusCode == System.Net.HttpStatusCode.OK,
              "The owner Profiles identity with read scope could not read observations over HTTP.");
          using var pageJson = await JsonDocument.ParseAsync(await boundedPageHttp.Content.ReadAsStreamAsync());
@@ -599,6 +596,14 @@ await using (var routeApp = routeBuilder.Build())
      if (Directory.Exists(httpRoot)) Directory.Delete(httpRoot, recursive: true);
  }
 
+static async Task<HttpResponseMessage> GetHttpAsync(HttpClient client, string path, string subject, string? scopes)
+{
+    using var request = new HttpRequestMessage(HttpMethod.Get, path);
+    request.Headers.Add("X-Test-Subject", subject);
+    if (scopes is not null) request.Headers.Add("X-Test-Scope", scopes);
+    return await client.SendAsync(request);
+}
+
 Console.WriteLine("ServerApp railway Physics session, durable restart replay, owner-bound observation paging, and authenticated HTTP route execution, OIDC-to-Profiles identity resolution, bounded paging, and read-only Physics contracts passed.");
 
 
@@ -609,15 +614,6 @@ sealed class ContractEndpointRouteBuilder(IServiceProvider serviceProvider) : IE
     public ICollection<EndpointDataSource> DataSources { get; } = new List<EndpointDataSource>();
     public IServiceProvider ServiceProvider { get; } = serviceProvider;
     public IApplicationBuilder CreateApplicationBuilder() => new ApplicationBuilder(ServiceProvider);
-}
-
-sealed class HttpRequestMessageOptions : HttpRequestMessage
-{
-    public HttpRequestMessageOptions(string subject, string? scopes) : base(HttpMethod.Get, "")
-    {
-        Headers.Add("X-Test-Subject", subject);
-        if (scopes is not null) Headers.Add("X-Test-Scope", scopes);
-    }
 }
 
 sealed class RailwayContractHumanAuthenticationHandler(
