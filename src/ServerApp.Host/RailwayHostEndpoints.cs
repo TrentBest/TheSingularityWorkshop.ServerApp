@@ -145,12 +145,12 @@ public static class RailwayHostEndpoints
             return Results.BadRequest(new { error = "Observation cursor or page limit is outside the allowed range." });
 
         var observations = await registry.ReadObservationsAsync(
-            sessionId, afterStepIndex, limit, cancellationToken).ConfigureAwait(false);
-        var nextAfterStepIndex = observations.Count == 0
-            ? afterStepIndex
-            : observations[^1].StepIndex;
+            sessionId, afterStepIndex, limit + 1, cancellationToken).ConfigureAwait(false);
+        var hasMore = observations.Count > limit;
+        var page = observations.Take(limit).ToArray();
+        var nextAfterStepIndex = page.Length == 0 ? afterStepIndex : page[^1].StepIndex;
         return Results.Ok(new RailwayObservationPage(
-            sessionId, nextAfterStepIndex, observations.Count == limit, observations));
+            sessionId, nextAfterStepIndex, hasMore, page));
     }
 
     public static bool HasReadScope(
