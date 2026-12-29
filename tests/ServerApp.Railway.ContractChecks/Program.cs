@@ -1,5 +1,12 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.Extensions.Options;
+using System.Text.Encodings.Web;
+using ServerApp.FileStore;
+using TheSingularityWorkshop.Profiles;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Routing;
@@ -479,7 +486,120 @@ await using (var routeApp = routeBuilder.Build())
         "Railway observation route was registered without authorization metadata.");
 }
 
-Console.WriteLine("ServerApp railway Physics session, durable restart replay, owner-bound observation paging, and authenticated HTTP route registration contracts passed.");
+
+ // Exercise the mapped GET through Kestrel, authorization middleware, the production
+ // OIDC-to-Profiles resolver, and the durable Profiles external-identity store.
+ var httpRoot = Path.Combine(Path.GetTempPath(), $"railway-http-{Guid.NewGuid():N}");
+ var httpRegistryDirectory = Path.Combine(httpRoot, "sessions");
+ var httpBindingsDirectory = Path.Combine(httpRoot, "bindings");
+ var httpOwner = Guid.NewGuid();
+ var otherProfile = Guid.NewGuid();
+ var httpStart = start with { SessionId = "http-session", OwnerProfileId = httpOwner };
+ var humanIssuer = "https://human.example/";
+ var httpRegistry = new RailwaySessionRegistry(httpRegistryDirectory);
+ var bindingStore = new FileProfileExternalIdentityBindingStore(httpBindingsDirectory);
+ try
+ {
+     await httpRegistry.CreateAsync(httpStart);
+     await bindingStore.TryAddAsync(new ProfileExternalIdentityBinding(
+         new ProfileId(httpOwner), new ExternalIdentityReference(humanIssuer, "alice")));
+     await bindingStore.TryAddAsync(new ProfileExternalIdentityBinding(
+         new ProfileId(otherProfile), new ExternalIdentityReference(humanIssuer, "bob")));
+     var firstHttpStep = await httpRegistry.TryAdvanceAsync(
+         new RailwayControllerIntent(httpStart.SessionId, 1, "http-step-1", 0.2d, 0d, 1),
+         RailwayObservationAudience.Player);
+     var secondHttpStep = await httpRegistry.TryAdvanceAsync(
+         new RailwayControllerIntent(httpStart.SessionId, 2, "http-step-2", 0.3d, 0d, 1),
+         RailwayObservationAudience.Player);
+     Require(firstHttpStep.Status == RailwayCommandAdmissionStatus.Accepted &&
+         secondHttpStep.Status == RailwayCommandAdmissionStatus.Accepted,
+         "HTTP test could not seed two durable Physics observations.");
+
+     var httpBuilder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Development" });
+     httpBuilder.WebHost.ConfigureKestrel(options => options.Listen(System.Net.IPAddress.Loopback, 0));
+     httpBuilder.Services.AddSingleton(endpointSettings);
+     httpBuilder.Services.AddSingleton<IProfileExternalIdentityBindingStore>(bindingStore);
+     httpBuilder.Services.AddSingleton<ServerAppOidcHumanProfileResolver>();
+     httpBuilder.Services.AddSingleton(httpRegistry);
+     httpBuilder.Services.AddAuthentication(options =>
+     {
+         options.DefaultAuthenticateScheme = ServerAppAuthenticationSchemes.Human;
+         options.DefaultChallengeScheme = ServerAppAuthenticationSchemes.Human;
+     }).AddScheme<AuthenticationSchemeOptions, RailwayContractHumanAuthenticationHandler>(
+         ServerAppAuthenticationSchemes.Human, _ => { });
+     httpBuilder.Services.AddAuthorization();
+     await using var httpApp = httpBuilder.Build();
+     httpApp.UseAuthentication();
+     httpApp.UseAuthorization();
+     httpApp.MapServerAppRailwayObservations();
+     await httpApp.StartAsync();
+     try
+     {
+         var server = httpApp.Services.GetRequiredService<IServer>();
+         var address = server.Features.Get<IServerAddressesFeature>()!.Addresses.Single();
+         using var client = new HttpClient { BaseAddress = new Uri(address) };
+         var route = "/api/railway/sessions/http-session/observations";
+
+         using var unauthenticatedHttp = await client.GetAsync(route);
+         Require(unauthenticatedHttp.StatusCode == System.Net.HttpStatusCode.Unauthorized,
+             "The mapped Railway GET did not challenge an unauthenticated HTTP request.");
+
+         using var missingScopeHttp = await client.GetAsync(route, new HttpRequestMessageOptions("alice", null));
+         Require(missingScopeHttp.StatusCode == System.Net.HttpStatusCode.Forbidden,
+             "The mapped Railway GET allowed a mapped Profiles identity without the read scope.");
+
+         using var wrongOwnerHttp = await client.GetAsync(route, new HttpRequestMessageOptions("bob", endpointSettings.HumanReadScope));
+         Require(wrongOwnerHttp.StatusCode == System.Net.HttpStatusCode.Forbidden,
+             "The mapped Railway GET allowed a different Profiles identity to read the session.");
+
+         using var unknownSessionHttp = await client.GetAsync(
+             "/api/railway/sessions/unknown-http-session/observations",
+             new HttpRequestMessageOptions("alice", endpointSettings.HumanReadScope));
+         Require(unknownSessionHttp.StatusCode == System.Net.HttpStatusCode.NotFound,
+             "The mapped Railway GET did not return not-found for an unknown session.");
+
+         using var invalidCursorHttp = await client.GetAsync(
+             route + "?afterStepIndex=-2",
+             new HttpRequestMessageOptions("alice", endpointSettings.HumanReadScope));
+         Require(invalidCursorHttp.StatusCode == System.Net.HttpStatusCode.BadRequest,
+             "The mapped Railway GET accepted a cursor below its lower bound.");
+
+         using var invalidLimitHttp = await client.GetAsync(
+             route + "?limit=129",
+             new HttpRequestMessageOptions("alice", endpointSettings.HumanReadScope));
+         Require(invalidLimitHttp.StatusCode == System.Net.HttpStatusCode.BadRequest,
+             "The mapped Railway GET accepted a page limit above its upper bound.");
+
+         using var boundedPageHttp = await client.GetAsync(
+             route + "?afterStepIndex=-1&limit=1",
+             new HttpRequestMessageOptions("alice", endpointSettings.HumanReadScope));
+         Require(boundedPageHttp.StatusCode == System.Net.HttpStatusCode.OK,
+             "The owner Profiles identity with read scope could not read observations over HTTP.");
+         using var pageJson = await JsonDocument.ParseAsync(await boundedPageHttp.Content.ReadAsStreamAsync());
+         var pageRoot = pageJson.RootElement;
+         Require(pageRoot.GetProperty("observations").GetArrayLength() == 1 &&
+             pageRoot.GetProperty("observations")[0].GetProperty("stepIndex").GetInt64() == 1 &&
+             pageRoot.GetProperty("nextAfterStepIndex").GetInt64() == 1 &&
+             pageRoot.GetProperty("hasMore").GetBoolean(),
+             "The mapped Railway GET did not return the expected bounded first page.");
+
+         var afterHttpPoll = await httpRegistry.ReadObservationsAsync(httpStart.SessionId, -1, 8);
+         Require(afterHttpPoll.Count == 2 &&
+             afterHttpPoll[0].StepIndex == 1 && afterHttpPoll[1].StepIndex == 2,
+             "HTTP observation polling advanced, skipped, or mutated authoritative Physics state.");
+     }
+     finally
+     {
+         await httpApp.StopAsync();
+     }
+ }
+ finally
+ {
+     await httpRegistry.DisposeAsync();
+     if (Directory.Exists(httpRoot)) Directory.Delete(httpRoot, recursive: true);
+ }
+
+Console.WriteLine("ServerApp railway Physics session, durable restart replay, owner-bound observation paging, and authenticated HTTP route execution, OIDC-to-Profiles identity resolution, bounded paging, and read-only Physics contracts passed.");
 
 
 // Minimal endpoint mapping can be inspected without starting a listener or relying
@@ -489,4 +609,38 @@ sealed class ContractEndpointRouteBuilder(IServiceProvider serviceProvider) : IE
     public ICollection<EndpointDataSource> DataSources { get; } = new List<EndpointDataSource>();
     public IServiceProvider ServiceProvider { get; } = serviceProvider;
     public IApplicationBuilder CreateApplicationBuilder() => new ApplicationBuilder(ServiceProvider);
+}
+
+sealed class HttpRequestMessageOptions : HttpRequestMessage
+{
+    public HttpRequestMessageOptions(string subject, string? scopes) : base(HttpMethod.Get, "")
+    {
+        Headers.Add("X-Test-Subject", subject);
+        if (scopes is not null) Headers.Add("X-Test-Scope", scopes);
+    }
+}
+
+sealed class RailwayContractHumanAuthenticationHandler(
+    IOptionsMonitor<AuthenticationSchemeOptions> options,
+    ILoggerFactory logger,
+    UrlEncoder encoder)
+    : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+{
+    protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+    {
+        if (!Request.Headers.TryGetValue("X-Test-Subject", out var subject) ||
+            string.IsNullOrWhiteSpace(subject))
+            return Task.FromResult(AuthenticateResult.NoResult());
+
+        var claims = new List<Claim>
+        {
+            new(ServerAppAuthenticationSchemes.ExternalIssuerClaim, "https://human.example/"),
+            new(ServerAppAuthenticationSchemes.ExternalSubjectClaim, subject.ToString())
+        };
+        if (Request.Headers.TryGetValue("X-Test-Scope", out var scopes))
+            claims.Add(new Claim("scope", scopes.ToString()));
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, Scheme.Name));
+        var ticket = new AuthenticationTicket(principal, Scheme.Name);
+        return Task.FromResult(AuthenticateResult.Success(ticket));
+    }
 }
