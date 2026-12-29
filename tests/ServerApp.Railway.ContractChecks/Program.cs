@@ -392,6 +392,33 @@ try
         endpointPrincipal, endpointOwner, endpointRegistry, endpointSettings);
     Require(((IStatusCodeHttpResult)ownerRetry).StatusCode == StatusCodes.Status200OK,
         "An exact owner retry did not return the original accepted observation.");
+
+    var readOnlyOwner = await RailwayHostEndpoints.ReadObservationsAsync(
+        endpointStart.SessionId, -1, 1, readOnlyPrincipal, endpointOwner,
+        endpointRegistry, endpointSettings);
+    Require(((IStatusCodeHttpResult)readOnlyOwner).StatusCode == StatusCodes.Status200OK,
+        "The owner with read scope could not read railway observations.");
+    var readPayload = (RailwayObservationPage)((Microsoft.AspNetCore.Http.HttpResults.Ok<RailwayObservationPage>)readOnlyOwner).Value!;
+    Require(readPayload.Observations.Count == 1 &&
+        readPayload.Observations[0].StepIndex == 1 &&
+        readPayload.NextAfterStepIndex == 1 && !readPayload.HasMore,
+        "Read-only observation page did not return the expected stable cursor and Physics evidence.");
+
+    var wrongOwnerRead = await RailwayHostEndpoints.ReadObservationsAsync(
+        endpointStart.SessionId, -1, 1, readOnlyPrincipal, Guid.NewGuid(),
+        endpointRegistry, endpointSettings);
+    Require(wrongOwnerRead is Microsoft.AspNetCore.Http.HttpResults.ForbidHttpResult,
+        "A different Profiles identity was allowed to read the railway session.");
+
+    var invalidCursorRead = await RailwayHostEndpoints.ReadObservationsAsync(
+        endpointStart.SessionId, -2, 1, readOnlyPrincipal, endpointOwner,
+        endpointRegistry, endpointSettings);
+    Require(((IStatusCodeHttpResult)invalidCursorRead).StatusCode == StatusCodes.Status400BadRequest,
+        "An invalid railway observation cursor was not rejected.");
+
+    var afterRead = await endpointRegistry.ReadObservationsAsync(endpointStart.SessionId, -1, 8);
+    Require(afterRead.Count == 1 && afterRead[0].StepIndex == 1,
+        "Read-only polling changed or duplicated authoritative Physics state.");
 }
 finally
 {
