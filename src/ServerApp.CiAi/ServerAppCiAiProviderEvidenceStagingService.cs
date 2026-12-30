@@ -4,6 +4,25 @@ using TheSingularityWorkshop.Execution;
 namespace ServerApp.CiAi;
 
 /// <summary>
+/// Immutable host-owned trust baseline applied to every persisted dispatch before provider
+/// access. A dispatch cannot silently select a different protected workflow revision.
+/// </summary>
+public sealed record ServerAppCiAiProviderTrustPolicy(
+    string Repository,
+    string ApprovedProtectedRef,
+    string ApprovedProtectedRevisionSha)
+{
+    public void ValidateDispatch(string repository, string trustedWorkflowRef, string trustedWorkflowSha)
+    {
+        if (!string.Equals(repository, Repository, StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(trustedWorkflowRef, ApprovedProtectedRef, StringComparison.Ordinal) ||
+            !string.Equals(trustedWorkflowSha, ApprovedProtectedRevisionSha, StringComparison.OrdinalIgnoreCase))
+            throw new UnauthorizedAccessException(
+                "Persisted dispatch trust baseline does not match the immutable host-approved repository and protected workflow revision.");
+    }
+}
+
+/// <summary>
 /// Independently retrieved workflow bytes for the run revision and the host-approved
 /// protected revision. The reader must bind each byte response to the exact supplied SHA.
 /// </summary>
@@ -60,6 +79,7 @@ public sealed class ServerAppCiAiProviderEvidenceStagingService
     private readonly JsonlServerAppCiAiEvidenceAdmissionLedger _admissions;
     private readonly CiWorkflowObserverProfile _profile;
     private readonly TimeProvider _timeProvider;
+    private readonly ServerAppCiAiProviderTrustPolicy? _trustPolicy;
 
     public ServerAppCiAiProviderEvidenceStagingService(
         JsonlCiAiRequestTaskMappingJournal mappings,
@@ -67,7 +87,8 @@ public sealed class ServerAppCiAiProviderEvidenceStagingService
         IServerAppCiAiWorkflowDefinitionReader workflowReader,
         JsonlServerAppCiAiEvidenceAdmissionLedger admissions,
         CiWorkflowObserverProfile profile,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        ServerAppCiAiProviderTrustPolicy? trustPolicy = null)
     {
         _mappings = mappings ?? throw new ArgumentNullException(nameof(mappings));
         _provider = provider ?? throw new ArgumentNullException(nameof(provider));
@@ -75,6 +96,7 @@ public sealed class ServerAppCiAiProviderEvidenceStagingService
         _admissions = admissions ?? throw new ArgumentNullException(nameof(admissions));
         _profile = profile ?? throw new ArgumentNullException(nameof(profile));
         _timeProvider = timeProvider ?? TimeProvider.System;
+        _trustPolicy = trustPolicy;
     }
 
     /// <summary>
@@ -92,6 +114,8 @@ public sealed class ServerAppCiAiProviderEvidenceStagingService
         var resolvedAt = _timeProvider.GetUtcNow();
         var dispatch = _mappings.GetActionable(requestId, resolvedAt);
         var mapping = dispatch.Mapping.Validate();
+        _trustPolicy?.ValidateDispatch(
+            mapping.Repository, mapping.TrustedWorkflowRef, mapping.TrustedWorkflowSha);
         var binding = dispatch.RunBinding
             ?? throw new InvalidOperationException("Provider evidence requires a persisted exact-run binding.");
         binding.ValidateAgainst(mapping);
