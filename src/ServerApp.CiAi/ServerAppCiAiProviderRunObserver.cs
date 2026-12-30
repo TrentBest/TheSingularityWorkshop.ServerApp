@@ -92,7 +92,24 @@ public sealed record ServerAppCiAiProviderRunObservation(
 /// The profile is supplied by host policy, while run identity is resolved from durable
 /// dispatch state. Truncated discovery and ambiguous run attempts fail closed.
 /// </summary>
-public sealed class ServerAppCiAiProviderRunObserver
+public interface IServerAppCiAiProviderRunObserver
+{
+    Task<ServerAppCiAiProviderRunObservation> ObserveAsync(
+        ServerAppCiAiProviderRunRequest request,
+        CancellationToken cancellationToken = default);
+
+    Task<ServerAppCiAiProviderArtifactArchives> DownloadObservedArtifactsAsync(
+        ServerAppCiAiProviderRunRequest request,
+        ServerAppCiAiProviderRunObservation observation,
+        CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// ServerApp-owned composition around the pinned CiAi read-only GitHub collectors.
+/// The profile is supplied by host policy, while run identity is resolved from durable
+/// dispatch state. Truncated discovery and ambiguous run attempts fail closed.
+/// </summary>
+public sealed class ServerAppCiAiProviderRunObserver : IServerAppCiAiProviderRunObserver
 {
     private readonly HttpClient _httpClient;
     private readonly IServerAppCiAiGitHubCredentialProvider _credentials;
