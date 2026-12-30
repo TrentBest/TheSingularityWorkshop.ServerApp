@@ -594,6 +594,7 @@ public static class ServerAppCiAiProviderEvidenceCompositionContractChecks
             {
                 unauthorized = true;
             }
+            var readerCallsAfterUnauthorizedDecision = workflowReader.Calls;
 
             var (human, settings) = await CreateHumanIdentityAsync(
                 directory, "approved-human", includeDecisionScope: true);
