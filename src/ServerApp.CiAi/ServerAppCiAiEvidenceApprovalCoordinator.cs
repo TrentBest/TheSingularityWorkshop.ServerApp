@@ -194,7 +194,7 @@ public sealed class ServerAppCiAiEvidenceApprovalCoordinator
             expectedRequiredChecks: _requiredChecks);
         JsonlServerAppCiAiEvidenceApprovalLedger.ValidatePacketBinding(
             untrustedPacket, mapping, binding, admission);
-        if (!string.Equals(untrustedPacket.ToJson(includeWorkflowTrustDecision: false),
+        if (!string.Equals(untrustedPacket.ToJson(indented: false),
                 admission.PacketJson, StringComparison.Ordinal))
             throw new InvalidDataException("Durable admission bytes are not the canonical V1 packet representation.");
 
