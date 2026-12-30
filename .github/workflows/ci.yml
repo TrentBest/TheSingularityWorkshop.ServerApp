@@ -25,7 +25,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: TrentBest/TheSingularityWorkshop.CiAi
-          ref: 0682429918406a67e577e647b4eaed39c41a8042
+          ref: 58e009c8ae024b14fd9ee52f1e3ff93f2aacc64b
           path: _deps/FSM_Execution/ci-ai
           submodules: recursive
       - name: Checkout FSM_API source for Execution workflow project (pinned)
@@ -80,7 +80,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: TrentBest/TheSingularityWorkshop.CiAi
-          ref: 0682429918406a67e577e647b4eaed39c41a8042
+          ref: 58e009c8ae024b14fd9ee52f1e3ff93f2aacc64b
           path: _deps/CiAi
           submodules: recursive
       - name: Checkout Physics source for railway adapter (pinned)
