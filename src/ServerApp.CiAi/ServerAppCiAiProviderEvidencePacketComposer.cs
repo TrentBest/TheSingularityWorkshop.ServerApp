@@ -52,7 +52,9 @@ public static class ServerAppCiAiProviderEvidencePacketComposer
             !string.Equals(observation.Run.Run.HeadSha, request.ProviderHeadSha, StringComparison.OrdinalIgnoreCase) ||
             !string.Equals(observation.Run.WorkflowPath, request.WorkflowPath, StringComparison.Ordinal) ||
             !string.Equals(observation.Run.Event, request.EventName, StringComparison.Ordinal) ||
-            !string.Equals(observation.Run.WorkflowRef, request.WorkflowRef, StringComparison.Ordinal))
+            !string.Equals(observation.Run.WorkflowRef, request.WorkflowRef, StringComparison.Ordinal) ||
+            ((observation.Run.Event is "workflow_dispatch" or "push") &&
+                !string.Equals(observation.Run.EventRef, request.EventRef, StringComparison.Ordinal)))
             throw new UnauthorizedAccessException("Evidence composition inputs do not match the host-bound run request and observer profile.");
 
         ValidateObservedArtifact(
