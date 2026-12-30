@@ -63,6 +63,32 @@ public static class ServerAppCiAiHostOptionsContractChecks
             ["ServerApp:CiAi:EvidenceAdmissionLedgerPath"] = "/var/lib/serverapp/shared.jsonl",
             ["ServerApp:CiAi:EvidenceApprovalLedgerPath"] = "/var/lib/serverapp/shared.jsonl"
         });
+        ExpectInvalid(new Dictionary<string, string?>
+        {
+            ["ServerApp:CiAi:Provider:Repository"] = "TrentBest/..",
+            ["ServerApp:CiAi:Provider:ApprovedProtectedRef"] = "refs/heads/development",
+            ["ServerApp:CiAi:Provider:ApprovedProtectedRevisionSha"] = new string('a', 40),
+            ["ServerApp:CiAi:EvidenceAdmissionLedgerPath"] = "/var/lib/serverapp/admissions.jsonl",
+            ["ServerApp:CiAi:EvidenceApprovalLedgerPath"] = "/var/lib/serverapp/approvals.jsonl"
+        });
+        foreach (var invalidRef in new[]
+        {
+            "refs/heads/development.lock",
+            "refs/heads/feature?",
+            "refs/heads/feature/@{candidate}",
+            "refs/heads/trailing/",
+            "refs/heads/.hidden"
+        })
+        {
+            ExpectInvalid(new Dictionary<string, string?>
+            {
+                ["ServerApp:CiAi:Provider:Repository"] = "TrentBest/ServerApp",
+                ["ServerApp:CiAi:Provider:ApprovedProtectedRef"] = invalidRef,
+                ["ServerApp:CiAi:Provider:ApprovedProtectedRevisionSha"] = new string('a', 40),
+                ["ServerApp:CiAi:EvidenceAdmissionLedgerPath"] = "/var/lib/serverapp/admissions.jsonl",
+                ["ServerApp:CiAi:EvidenceApprovalLedgerPath"] = "/var/lib/serverapp/approvals.jsonl"
+            });
+        }
         return Task.CompletedTask;
     }
 
