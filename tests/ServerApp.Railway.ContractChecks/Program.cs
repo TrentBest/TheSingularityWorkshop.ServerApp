@@ -619,7 +619,7 @@ await using (var routeApp = routeBuilder.Build())
              "HTTP observation polling mutated the durable command/observation journal.");
 
          var commandRoute = "/api/railway/sessions/http-command-session/commands";
-         using var anonymousCommand = await PostHttpAsync(client, commandRoute, "alice", null,
+         using var anonymousCommand = await PostHttpAsync(client, commandRoute, "", null,
              new RailwayControllerCommandRequest(1, "http-command-1", 0.2d, 0d, 1));
          Require(anonymousCommand.StatusCode == System.Net.HttpStatusCode.Unauthorized,
              "The mapped test command route did not challenge an anonymous request.");
