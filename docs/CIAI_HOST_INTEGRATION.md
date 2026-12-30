@@ -1,6 +1,6 @@
 # CiAi host integration boundary
 
-**Status:** ServerApp CI emits exact run/attempt-bound CiAi provenance and TRX artifacts. With complete explicit host policy, the executable host conditionally registers the repository-bound read-only provider observer, immutable workflow reader, staging service, and durable admission/approval ledgers. Human approval coordinator, FSM_Execution acceptor, review/decision/apply routes, and task transition remain disabled.
+**Status:** ServerApp CI emits exact run/attempt-bound CiAi provenance and TRX artifacts. Complete provider policy conditionally registers repository-bound read-only observation and staging. A separate all-or-none execution policy can additionally register the pinned FSM_Execution acceptance adapter and human approval coordinator. Neither composition maps review/decision/apply routes or transitions a task during startup.
 **Owner:** ServerApp for host authentication, durable mapping, provider staging, and human-approval gate; CiAi for evidence production; FSM_Execution for task lifecycle; Profiles for provider-neutral identity mapping.
 
 ## Producer artifact contract gate
@@ -20,22 +20,26 @@ The producer artifact gate is now satisfied for this development workflow. The h
 
 The bounded immutable-revision reader is implemented as `GitHubApiServerAppCiAiWorkflowDefinitionReader`. It fetches workflow bytes by exact commit SHA, verifies the returned path, bounded size, strict UTF-8 content, and Git blob SHA-1, and rejects redirects. Its HTTP client is configured with automatic redirects disabled.
 
-`ServerAppCiAiHostOptions` is an optional all-or-none configuration contract for the exact public ServerApp repository, approved protected workflow ref/SHA, and distinct evidence-admission/evidence-approval journal paths. Absence disables the provider staging registration; partial or unsafe configuration fails host startup. The profile is repository-bound to `TrentBest/TheSingularityWorkshop.ServerApp`.
+`ServerAppCiAiHostOptions` is an optional all-or-none configuration contract for the exact public ServerApp repository, approved protected workflow ref/SHA, and distinct evidence-admission/evidence-approval journal paths. Absence disables provider staging; partial or unsafe configuration fails host startup. The profile is repository-bound to `TrentBest/TheSingularityWorkshop.ServerApp`.
 
-When the complete policy is present, `Program.cs` conditionally calls `AddServerAppCiAiProviderStaging`. That registration composes:
+When the complete provider policy is present, `Program.cs` conditionally calls `AddServerAppCiAiProviderStaging`. That registration composes the exact development observer profile, a tokenless anonymous GitHub read provider restricted to the public ServerApp repository, the provider run observer, bounded artifact transport, the immutable-revision workflow reader, durable admission/approval ledgers, and a `ServerAppCiAiProviderTrustPolicy`. The trust policy checks the persisted dispatch repository, protected ref, and full protected revision SHA before provider access. Cross-repository reads are rejected; no credential is retrieved, created, or stored.
 
-- The exact `ServerAppCiAiObserverProfiles.Development` observer profile.
-- A tokenless, anonymous GitHub read provider restricted to the configured public ServerApp repository; cross-repository requests are rejected. It does not retrieve, create, or store credentials.
-- The provider run observer and bounded artifact transport.
-- The immutable-revision workflow reader, using a no-redirect HTTP client.
-- The durable evidence-admission and evidence-approval JSONL ledgers.
-- A `ServerAppCiAiProviderTrustPolicy` injected into staging. It checks the persisted dispatch repository, protected ref, and full protected revision SHA against the immutable host configuration before any provider access.
+A second optional all-or-none configuration group controls FSM_Execution acceptance. It requires all four values together:
 
-This is deliberately a read-only staging composition, not approval activation. No human approval coordinator, FSM_Execution evidence acceptor, task coordinator, or review/decision/apply route is registered or mapped. The approval ledger is only a durable storage primitive at this stage. The producer notice receiver remains a pending receipt boundary and cannot itself create a staged evidence admission.
+- `ServerApp:CiAi:Execution:TaskStorePath`
+- `ServerApp:CiAi:Execution:RepairAttemptJournalPath`
+- `ServerApp:CiAi:Execution:PacketReceiptStorePath`
+- `ServerApp:CiAi:Execution:MaximumDurationSeconds` (integer 1–86400)
 
-Contract coverage verifies disabled-by-absence, all-or-none configuration, unsafe repository/ref and path rejection, trust-baseline substitution rejection, full DI resolution of the staging service and both ledgers, anonymous repository scoping, and the absence of approval/Execution services. Exact-source ServerApp CI [#52708402456](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52708402456) passed all 51 workflow steps on [`9b941204`](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/commit/9b9412041857ad3c3433f403e9686068c79ca2ea). Its TRX artifact `18222859706` was inspected: 36 individual results, 36 executed, 36 passed, and zero failed or incomplete outcomes; it includes the read-only host-registration contract check.
+The three paths must be absolute and distinct from each other and from the mapping, notice, admission, and approval journals. Execution configuration is rejected unless provider staging is also fully configured. With the complete group present, `AddServerAppCiAiExecutionAcceptance` conditionally registers the pinned `JsonlWorkTaskStore`, `JsonlWorkTaskRepairAttemptJournal`, `JsonlCiAiWorkflowEvidencePacketReceiptStore`, `PersistentWorkTaskCoordinator`, `ExecutionCiAiWorkflowEvidenceAcceptanceService`, `ServerAppCiAiExecutionEvidenceAcceptor`, and `ServerAppCiAiEvidenceApprovalCoordinator`. The approval coordinator also receives the immutable host trust policy and revalidates the configured repository/ref/SHA during review, decision, and apply—not just during staging.
 
-The host still requires its separately configured human/producer OIDC authorities, audiences, scopes, producer identity, approver ProfileIds, repository allowlist, and Profiles identity-binding storage at startup. No issuer, subject, approver identity, token, or protected-workflow revision is invented. No packet has been accepted into FSM_Execution and no task has been transitioned.
+This is composition only. No review/decision/apply HTTP route is registered or mapped, no provider dispatch is initiated, and no approval/apply method is called during startup. The contract test resolves the real coordinator and pinned FSM_Execution adapter against an empty task journal, then verifies that no task was created or transitioned. Without the execution configuration group, the approval coordinator and acceptor remain unregistered. The host still requires its separately configured human/producer OIDC authorities, audiences, scopes, producer identity, approver ProfileIds, repository allowlist, and Profiles identity-binding storage at startup; no issuer, subject, approver identity, token, protected revision, or storage path is invented.
+
+The full host-composition probe exposed a runtime type-load mismatch when FSM_COS defaulted to frozen NuGet FSM_API 1.0.13, while the pinned Execution lifecycle requires the nested `FsmApi.Create` surface. Rather than changing the frozen package, `ServerApp.ExecutionHost.csproj` now requests `WorkshopUseRepositorySources=true` for FSM_COS, and every CI `dotnet build`/`dotnet run` command restores/builds with the same property. This selects the already-pinned FSM_API, FSM_UserIO, and MicroBundleDomain repository sources and avoids mixing the stale package binary with the Execution source graph.
+
+Exact-source ServerApp CI [#52711730561](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52711730561) passed all 51 workflow steps on [`eb78d536`](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/commit/eb78d5364bc3c8a252034ee8398e07c90fb16dbb). The CiAi TRX artifact `18224212048` was downloaded and inspected: 40 individual results, 40 executed, 40 passed, zero failed or incomplete outcomes. It includes the complete owner Execution policy composition check. Provenance artifact `18224256758` was also published for the exact run/attempt.
+
+The current `development` head `1f0afd8ac0b9276737b7fda8de45a56cb8b75590` is one Sith evidence-refresh commit beyond that validated source head; comparison shows only `assets/sith-policy.json` changed. Sith Policy remains non-compliant because seven refs exist rather than exactly `development` and `master`; no branch was deleted or rewritten. No packet has been accepted into FSM_Execution and no task has been transitioned.
 
 ## Current verified checkpoint — 2026-12-30
 
