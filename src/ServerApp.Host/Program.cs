@@ -10,6 +10,8 @@ using TheSingularityWorkshop.Execution;
 var builder = WebApplication.CreateBuilder(args);
 var hostOptions = ServerAppHostOptions.FromConfiguration(builder.Configuration);
 var ciAiHostOptions = ServerAppCiAiHostOptions.FromConfiguration(builder.Configuration, hostOptions);
+var ciAiExecutionHostOptions = ServerAppCiAiExecutionHostOptions.FromConfiguration(
+    builder.Configuration, hostOptions, ciAiHostOptions);
 
 // Validate the complete identity policy before binding a socket. No provider defaults,
 // test issuer, client secret, or public listener is invented by the host.
@@ -29,6 +31,8 @@ builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 builder.Services.AddSingleton<ServerAppCiAiArtifactNoticeReceiver>();
 if (ciAiHostOptions is not null)
     builder.Services.AddServerAppCiAiProviderStaging(ciAiHostOptions);
+if (ciAiExecutionHostOptions is not null)
+    builder.Services.AddServerAppCiAiExecutionAcceptance(ciAiExecutionHostOptions);
 
 var app = builder.Build();
 app.UseAuthentication();
