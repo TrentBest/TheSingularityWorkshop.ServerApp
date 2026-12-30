@@ -94,9 +94,9 @@ public sealed class ServerAppCiAiEvidenceApprovalCoordinator
         ServerAppOidcSettings settings,
         CancellationToken cancellationToken = default)
     {
-        var review = await LoadReviewAsync(requestId, cancellationToken).ConfigureAwait(false);
-        RequireHumanRead(human, review.Dispatch.Mapping.Repository, settings);
-        return review;
+        var dispatch = ResolveDispatch(requestId);
+        RequireHumanRead(human, dispatch.Mapping.Repository, settings);
+        return await LoadReviewAsync(requestId, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<ServerAppCiAiEvidenceApprovalResult> RecordDecisionAsync(
@@ -108,8 +108,9 @@ public sealed class ServerAppCiAiEvidenceApprovalCoordinator
         string? reason = null,
         CancellationToken cancellationToken = default)
     {
+        var dispatch = ResolveDispatch(requestId);
+        RequireHumanDecision(human, dispatch.Mapping.Repository, settings);
         var review = await LoadReviewAsync(requestId, cancellationToken).ConfigureAwait(false);
-        RequireHumanDecision(human, review.Dispatch.Mapping.Repository, settings);
         if (!FixedTimeSha256Equals(expectedPacketSha256, review.Admission.PacketSha256))
             throw new UnauthorizedAccessException("Human decision does not name the exact staged packet digest.");
         if (decision == ServerAppCiAiEvidenceApprovalDecision.Approved &&
@@ -137,9 +138,10 @@ public sealed class ServerAppCiAiEvidenceApprovalCoordinator
         ServerAppOidcSettings settings,
         CancellationToken cancellationToken = default)
     {
+        var dispatch = ResolveDispatch(requestId);
+        RequireHumanDecision(human, dispatch.Mapping.Repository, settings);
         var review = await LoadReviewAsync(requestId, cancellationToken).ConfigureAwait(false);
         var mapping = review.Dispatch.Mapping;
-        RequireHumanDecision(human, mapping.Repository, settings);
         if (!FixedTimeSha256Equals(expectedPacketSha256, review.Admission.PacketSha256))
             throw new UnauthorizedAccessException("Apply request does not name the exact staged packet digest.");
 
@@ -162,6 +164,11 @@ public sealed class ServerAppCiAiEvidenceApprovalCoordinator
             now);
     }
 
+    private CiAiRequestTaskMappingSnapshot ResolveDispatch(string requestId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(requestId);
+        return _mappings.GetActionable(requestId, _timeProvider.GetUtcNow());
+    }
     private async Task<ServerAppCiAiEvidenceReviewItem> LoadReviewAsync(
         string requestId,
         CancellationToken cancellationToken)
@@ -254,6 +261,8 @@ public sealed class ServerAppCiAiEvidenceApprovalCoordinator
         string repository,
         ServerAppOidcSettings settings)
     {
+        ArgumentNullException.ThrowIfNull(human);
+        ArgumentNullException.ThrowIfNull(settings);
         if (!ServerAppOidcHumanAuthorizationPolicy.CanRead(human, repository, settings))
             throw new UnauthorizedAccessException("Human evidence review requires the configured read scope, ProfileId, and repository allowlist.");
     }
