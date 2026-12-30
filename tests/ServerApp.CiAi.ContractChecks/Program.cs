@@ -23,6 +23,8 @@ using TheSingularityWorkshop.Execution;
 var tests = new (string Name, Func<Task> Run)[]
 {
     ("provider observer rejects malformed exact-run identity before credential access", ServerAppCiAiProviderObservationContractChecks.RejectsMalformedIdentityBeforeCredentialAccess),
+    ("provider evidence staging resolves the exact durable dispatch and is replay-safe", ServerAppCiAiProviderEvidenceCompositionContractChecks.StagesProviderEvidenceFromExactPersistedRun),
+    ("unbound dispatch is rejected before provider access", ServerAppCiAiProviderEvidenceCompositionContractChecks.RejectsUnboundDispatchBeforeProviderAccess),
     ("CiAi provenance and protected workflow compose into an exact V1 packet", ServerAppCiAiProviderEvidenceCompositionContractChecks.ComposesTrustedV1Packet),
     ("durable evidence admission is idempotent and replay-safe", ServerAppCiAiProviderEvidenceCompositionContractChecks.DurableAdmissionIsIdempotentAndReplaySafe),
     ("protected workflow content mismatch remains untrusted", ServerAppCiAiProviderEvidenceCompositionContractChecks.WorkflowContentMismatchRemainsUntrusted),
