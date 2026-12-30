@@ -71,6 +71,10 @@ public static class ServerAppCiAiHostServiceCollectionExtensions
                 options.EvidenceApprovalLedgerPath,
                 options.ObserverProfile,
                 serviceProvider.GetRequiredService<TimeProvider>()));
+        services.AddSingleton(new ServerAppCiAiProviderTrustPolicy(
+            options.Repository,
+            options.ApprovedProtectedRef,
+            options.ApprovedProtectedRevisionSha));
         services.TryAddSingleton<ServerAppCiAiProviderEvidenceStagingService>();
 
         return services;
