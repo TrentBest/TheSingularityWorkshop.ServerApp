@@ -78,6 +78,9 @@ public static class ServerAppCiAiHostServiceCollectionExtensions
             options.ApprovedProtectedRevisionSha));
         services.TryAddSingleton<ServerAppCiAiProviderEvidenceStagingService>();
 
+        return services;
+    }
+
     /// <summary>
     /// Adds the pinned FSM_Execution evidence-acceptance adapter and human approval coordinator
     /// only when the owner explicitly configures all durable task/repair/receipt stores. This
@@ -89,6 +92,8 @@ public static class ServerAppCiAiHostServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(options);
+        if (options.MaximumDuration <= TimeSpan.Zero || options.MaximumDuration > TimeSpan.FromHours(24))
+            throw new ArgumentOutOfRangeException(nameof(options), "Execution maximum duration must be positive and at most 24 hours.");
         if (!services.Any(descriptor => descriptor.ServiceType == typeof(ServerAppCiAiProviderEvidenceStagingService)))
             throw new InvalidOperationException("CiAi Execution acceptance requires the provider staging composition.");
 
@@ -109,8 +114,6 @@ public static class ServerAppCiAiHostServiceCollectionExtensions
         services.TryAddSingleton<IServerAppCiAiExecutionEvidenceAcceptor, ServerAppCiAiExecutionEvidenceAcceptor>();
         services.TryAddSingleton<ServerAppCiAiEvidenceApprovalCoordinator>();
 
-        return services;
-    }
         return services;
     }
 }
