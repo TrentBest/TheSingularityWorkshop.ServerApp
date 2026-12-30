@@ -26,6 +26,8 @@ var tests = new (string Name, Func<Task> Run)[]
     ("provider evidence staging resolves the exact durable dispatch and is replay-safe", ServerAppCiAiProviderEvidenceCompositionContractChecks.StagesProviderEvidenceFromExactPersistedRun),
     ("unbound dispatch is rejected before provider access", ServerAppCiAiProviderEvidenceCompositionContractChecks.RejectsUnboundDispatchBeforeProviderAccess),
     ("workflow bytes bound to a different immutable revision are rejected", ServerAppCiAiProviderEvidenceCompositionContractChecks.RejectsWorkflowBytesBoundToWrongRevision),
+    ("human approval ledger binds the exact packet and survives replay", ServerAppCiAiProviderEvidenceCompositionContractChecks.HumanApprovalLedgerBindsExactPacketAndReplays),
+    ("untrusted workflow evidence cannot receive human approval", ServerAppCiAiProviderEvidenceCompositionContractChecks.RejectsHumanApprovalWithoutTrustedWorkflowDecision),
     ("CiAi provenance and protected workflow compose into an exact V1 packet", ServerAppCiAiProviderEvidenceCompositionContractChecks.ComposesTrustedV1Packet),
     ("durable evidence admission is idempotent and replay-safe", ServerAppCiAiProviderEvidenceCompositionContractChecks.DurableAdmissionIsIdempotentAndReplaySafe),
     ("protected workflow content mismatch remains untrusted", ServerAppCiAiProviderEvidenceCompositionContractChecks.WorkflowContentMismatchRemainsUntrusted),
