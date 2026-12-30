@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using ServerApp.CiAi;
 using ServerApp.Host;
 using TheSingularityWorkshop.CiAi;
+using TheSingularityWorkshop.Execution;
 
 public static class ServerAppCiAiHostCompositionContractChecks
 {
