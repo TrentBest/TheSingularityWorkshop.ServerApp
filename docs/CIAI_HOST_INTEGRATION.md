@@ -16,6 +16,14 @@ Exact-source ServerApp CI [#52706713046](https://github.com/TrentBest/TheSingula
 
 The producer artifact gate is now satisfied for this development workflow. The host staging/approval pipeline remains deliberately unregistered until host-owned configuration supplies the exact repository/profile, approved protected workflow revision, durable ledger paths, read-only GitHub credential provider, and immutable workflow-definition reader. No credentials, protected revision, provider profile policy, or public ingress are invented.
 
+## Fail-closed host policy configuration
+
+The bounded immutable-revision reader is implemented as `GitHubApiServerAppCiAiWorkflowDefinitionReader` and has contract coverage for exact commit-SHA reads, Git blob SHA verification, redirect rejection, unsafe paths, and size limits. `ServerAppCiAiObserverProfiles.Development` now matches the observed producer artifacts and required job.
+
+The next host-side slice adds `ServerAppCiAiHostOptions`, an optional all-or-none configuration contract for the repository, approved protected workflow ref/SHA, and distinct evidence-admission/evidence-approval journal paths. It binds only the verified development observer profile. Contract checks cover disabled-by-absence, complete configuration, partial configuration, invalid repository/ref, and journal-path collisions.
+
+This options contract is deliberately not registered into the executable host yet. It does not create a GitHub credential provider, instantiate provider/staging/approval services, map human review/decision/apply routes, or construct the FSM_Execution acceptance adapter. Those remain separate activation gates requiring a configured read-only credential source, a reviewed protected-workflow revision, durable task-store/repair-journal bootstrap and ownership, and human OIDC policy. No packet acceptance or task transition is implied.
+
 ## Current verified checkpoint — 2026-12-30
 
 Exact-source ServerApp CI [#1826](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52652889689) passed on [6ef2d55f](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/commit/6ef2d55f080260cfbebf8a6be8ba79ab3e80c16c): all 48 steps, all 27 CiAi notice contract checks, and the Execution host contract suite. The run includes the immutable event-ref checks, dispatch-bound provider staging, exact-digest approval ledger, and the new OIDC-gated approval coordinator. The subsequent [a430f56f](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/commit/a430f56ff11e73952acb0da249d9288f5c8004a4) commit only refreshed Sith-policy evidence.
