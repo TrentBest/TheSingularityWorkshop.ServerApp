@@ -8,6 +8,12 @@ namespace ServerApp.CiAi;
 /// protected revision. The reader must bind each byte response to the exact supplied SHA.
 /// </summary>
 public sealed record ServerAppCiAiWorkflowDefinitionBytes(
+    string Repository,
+    string WorkflowPath,
+    string RunWorkflowRef,
+    string RunWorkflowSha,
+    string ApprovedProtectedRef,
+    string ApprovedProtectedRevisionSha,
     ReadOnlyMemory<byte> AtRunRevision,
     ReadOnlyMemory<byte> AtApprovedRevision);
 
@@ -106,8 +112,10 @@ public sealed class ServerAppCiAiProviderEvidenceStagingService
 
         var observation = await _provider.ObserveAsync(providerRequest, cancellationToken)
             .ConfigureAwait(false);
-        if (observation.ObservedAt == default || observation.ObservedAt > _timeProvider.GetUtcNow())
-            throw new InvalidDataException("Provider observation timestamp is missing or lies in the future.");
+        var observedAt = _timeProvider.GetUtcNow();
+        if (observation.ObservedAt == default || observation.ObservedAt > observedAt ||
+            observation.ObservedAt < binding.BoundAt)
+            throw new InvalidDataException("Provider observation timestamp is missing, predates the exact run binding, or lies in the future.");
 
         var archives = await _provider.DownloadObservedArtifactsAsync(
             providerRequest, observation, cancellationToken).ConfigureAwait(false);
@@ -120,6 +128,14 @@ public sealed class ServerAppCiAiProviderEvidenceStagingService
             mapping.TrustedWorkflowRef,
             mapping.TrustedWorkflowSha,
             cancellationToken).ConfigureAwait(false);
+
+        if (!string.Equals(workflowBytes.Repository, mapping.Repository, StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(workflowBytes.WorkflowPath, mapping.WorkflowPath, StringComparison.Ordinal) ||
+            !string.Equals(workflowBytes.RunWorkflowRef, binding.WorkflowRef, StringComparison.Ordinal) ||
+            !string.Equals(workflowBytes.RunWorkflowSha, binding.WorkflowSha, StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(workflowBytes.ApprovedProtectedRef, mapping.TrustedWorkflowRef, StringComparison.Ordinal) ||
+            !string.Equals(workflowBytes.ApprovedProtectedRevisionSha, mapping.TrustedWorkflowSha, StringComparison.OrdinalIgnoreCase))
+            throw new UnauthorizedAccessException("Workflow reader returned bytes that are not bound to the exact requested repository, path, run revision, and approved protected revision.");
 
         if (workflowBytes.AtRunRevision.IsEmpty || workflowBytes.AtApprovedRevision.IsEmpty)
             throw new InvalidDataException("Both independently fetched protected-workflow definitions are required.");
@@ -143,6 +159,8 @@ public sealed class ServerAppCiAiProviderEvidenceStagingService
 
         // Re-resolve after network I/O so an expired/cancelled dispatch cannot be staged.
         var admittedAt = _timeProvider.GetUtcNow();
+        if (admittedAt < observation.ObservedAt)
+            throw new InvalidDataException("Admission time precedes the provider observation.");
         var currentDispatch = _mappings.GetActionable(requestId, admittedAt);
         if (currentDispatch != dispatch)
             throw new UnauthorizedAccessException("Persisted dispatch identity changed while provider evidence was being collected.");
