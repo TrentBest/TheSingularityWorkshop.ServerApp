@@ -158,58 +158,58 @@ jobs:
           dotnet-version: 10.0.x
       - name: Build core and CLI
         run: |
-          dotnet build src/ServerApp.Cli/ServerApp.Cli.csproj --configuration Release
+          dotnet build src/ServerApp.Cli/ServerApp.Cli.csproj --configuration Release -p:WorkshopUseRepositorySources=true
       - name: Build Economy host integration
         run: |
-          dotnet build src/ServerApp.Economy/ServerApp.Economy.csproj --configuration Release
+          dotnet build src/ServerApp.Economy/ServerApp.Economy.csproj --configuration Release -p:WorkshopUseRepositorySources=true
       - name: Build DataWarehouse integration
         run: |
-          dotnet build src/ServerApp.DataWarehouse/ServerApp.DataWarehouse.csproj --configuration Release
+          dotnet build src/ServerApp.DataWarehouse/ServerApp.DataWarehouse.csproj --configuration Release -p:WorkshopUseRepositorySources=true
       - name: Build machine report utility
         run: |
-          dotnet build src/ServerApp.MachineReport/ServerApp.MachineReport.csproj --configuration Release
+          dotnet build src/ServerApp.MachineReport/ServerApp.MachineReport.csproj --configuration Release -p:WorkshopUseRepositorySources=true
       - name: Build Execution host integration
         run: |
           dotnet build src/ServerApp.ExecutionHost/ServerApp.ExecutionHost.csproj --configuration Release -p:WorkshopUseRepositorySources=true
       - name: Run core contract checks
         run: |
-          dotnet run --project tests/ServerApp.ContractChecks/ServerApp.ContractChecks.csproj --configuration Release
+          dotnet run --project tests/ServerApp.ContractChecks/ServerApp.ContractChecks.csproj --configuration Release -p:WorkshopUseRepositorySources=true
       - name: Run DataWarehouse integration contract checks
         run: |
-          dotnet run --project tests/ServerApp.DataWarehouse.ContractChecks/ServerApp.DataWarehouse.ContractChecks.csproj --configuration Release
+          dotnet run --project tests/ServerApp.DataWarehouse.ContractChecks/ServerApp.DataWarehouse.ContractChecks.csproj --configuration Release -p:WorkshopUseRepositorySources=true
       - name: Build database-free file store
         run: |
-          dotnet build src/ServerApp.FileStore/ServerApp.FileStore.csproj --configuration Release
+          dotnet build src/ServerApp.FileStore/ServerApp.FileStore.csproj --configuration Release -p:WorkshopUseRepositorySources=true
       - name: Run file-store durability contract checks
         run: |
-          dotnet run --project tests/ServerApp.FileStore.ContractChecks/ServerApp.FileStore.ContractChecks.csproj --configuration Release
+          dotnet run --project tests/ServerApp.FileStore.ContractChecks/ServerApp.FileStore.ContractChecks.csproj --configuration Release -p:WorkshopUseRepositorySources=true
       - name: Build host authentication integration
         run: |
-          dotnet build src/ServerApp.Authentication/ServerApp.Authentication.csproj --configuration Release
+          dotnet build src/ServerApp.Authentication/ServerApp.Authentication.csproj --configuration Release -p:WorkshopUseRepositorySources=true
       - name: Run host authentication contract checks
         run: |
-          dotnet run --project tests/ServerApp.Authentication.ContractChecks/ServerApp.Authentication.ContractChecks.csproj --configuration Release
+          dotnet run --project tests/ServerApp.Authentication.ContractChecks/ServerApp.Authentication.ContractChecks.csproj --configuration Release -p:WorkshopUseRepositorySources=true
       - name: Build CiAi host integration
         run: |
-          dotnet build src/ServerApp.CiAi/ServerApp.CiAi.csproj --configuration Release
+          dotnet build src/ServerApp.CiAi/ServerApp.CiAi.csproj --configuration Release -p:WorkshopUseRepositorySources=true
       - name: Build Physics-backed railway adapter
         run: |
-          dotnet build src/ServerApp.Railway/ServerApp.Railway.csproj --configuration Release
+          dotnet build src/ServerApp.Railway/ServerApp.Railway.csproj --configuration Release -p:WorkshopUseRepositorySources=true
       - name: Run railway Physics adapter contract checks
         run: |
-          dotnet run --project tests/ServerApp.Railway.ContractChecks/ServerApp.Railway.ContractChecks.csproj --configuration Release
+          dotnet run --project tests/ServerApp.Railway.ContractChecks/ServerApp.Railway.ContractChecks.csproj --configuration Release -p:WorkshopUseRepositorySources=true
       - name: Build ServerApp loopback host
         run: |
-          dotnet build src/ServerApp.Host/ServerApp.Host.csproj --configuration Release
+          dotnet build src/ServerApp.Host/ServerApp.Host.csproj --configuration Release -p:WorkshopUseRepositorySources=true
       - name: Run OpenClaw destination registry contract checks
         run: |
-          dotnet run --project tests/ServerApp.OpenClaw.ContractChecks/ServerApp.OpenClaw.ContractChecks.csproj --configuration Release
+          dotnet run --project tests/ServerApp.OpenClaw.ContractChecks/ServerApp.OpenClaw.ContractChecks.csproj --configuration Release -p:WorkshopUseRepositorySources=true
       - name: Run CiAi notice contract checks
         env:
           SERVERAPP_TRX_OUTPUT: ${{ runner.temp }}/serverapp-ci-evidence/results.trx
         run: |
           mkdir -p "$(dirname "$SERVERAPP_TRX_OUTPUT")"
-          dotnet run --project tests/ServerApp.CiAi.ContractChecks/ServerApp.CiAi.ContractChecks.csproj --configuration Release
+          dotnet run --project tests/ServerApp.CiAi.ContractChecks/ServerApp.CiAi.ContractChecks.csproj --configuration Release -p:WorkshopUseRepositorySources=true
       - name: Upload exact CiAi contract test results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
