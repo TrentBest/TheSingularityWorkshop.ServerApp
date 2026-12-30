@@ -161,6 +161,8 @@ public sealed class ServerAppCiAiProviderRunObserver : IServerAppCiAiProviderRun
             !string.Equals(run.WorkflowPath, request.WorkflowPath, StringComparison.Ordinal) ||
             !string.Equals(run.Event, request.EventName, StringComparison.Ordinal) ||
             !string.Equals(run.WorkflowRef, request.WorkflowRef, StringComparison.Ordinal) ||
+            ((run.Event is "workflow_dispatch" or "push") &&
+                !string.Equals(run.EventRef, request.EventRef, StringComparison.Ordinal)) ||
             (run.Event == "pull_request" && !run.PullRequestIdentitiesComplete))
             throw new UnauthorizedAccessException("Observed provider run does not match the host-bound repository, head, event, workflow, and ref identity.");
 
@@ -213,7 +215,9 @@ public sealed class ServerAppCiAiProviderRunObserver : IServerAppCiAiProviderRun
             !string.Equals(observation.Run.Run.HeadSha, request.ProviderHeadSha, StringComparison.OrdinalIgnoreCase) ||
             !string.Equals(observation.Run.WorkflowPath, request.WorkflowPath, StringComparison.Ordinal) ||
             !string.Equals(observation.Run.Event, request.EventName, StringComparison.Ordinal) ||
-            !string.Equals(observation.Run.WorkflowRef, request.WorkflowRef, StringComparison.Ordinal))
+            !string.Equals(observation.Run.WorkflowRef, request.WorkflowRef, StringComparison.Ordinal) ||
+            ((observation.Run.Event is "workflow_dispatch" or "push") &&
+                !string.Equals(observation.Run.EventRef, request.EventRef, StringComparison.Ordinal)))
             throw new UnauthorizedAccessException("Artifact observation does not match the host-bound run request and observer profile.");
 
         ValidateArtifact(observation.ProvenanceArtifact,
