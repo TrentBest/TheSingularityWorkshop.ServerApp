@@ -36,18 +36,18 @@ jobs:
             head: { ref: .pull_request.head.ref, sha: .pull_request.head.sha },
             base: { ref: .pull_request.base.ref, sha: .pull_request.base.sha }
           } else null end' "$GITHUB_EVENT_PATH")"
-          jq -n \\
-            --arg repository "$REPOSITORY" \\
-            --argjson runId "$RUN_ID" \\
-            --argjson runAttempt "$RUN_ATTEMPT" \\
-            --arg workflowRef "$WORKFLOW_REF" \\
-            --arg workflowSha "$WORKFLOW_SHA" \\
-            --arg eventName "$EVENT_NAME" \\
-            --arg eventRef "$EVENT_REF" \\
-            --arg eventSha "$EVENT_SHA" \\
-            --arg checkoutRef "$CHECKOUT_REF" \\
-            --arg checkoutSha "$checkout_sha" \\
-            --argjson pullRequest "$pull_request" \\
+          jq -n \
+            --arg repository "$REPOSITORY" \
+            --argjson runId "$RUN_ID" \
+            --argjson runAttempt "$RUN_ATTEMPT" \
+            --arg workflowRef "$WORKFLOW_REF" \
+            --arg workflowSha "$WORKFLOW_SHA" \
+            --arg eventName "$EVENT_NAME" \
+            --arg eventRef "$EVENT_REF" \
+            --arg eventSha "$EVENT_SHA" \
+            --arg checkoutRef "$CHECKOUT_REF" \
+            --arg checkoutSha "$checkout_sha" \
+            --argjson pullRequest "$pull_request" \
             '{
               schema: "ciai.workflow-provenance.v1",
               repository: $repository,
