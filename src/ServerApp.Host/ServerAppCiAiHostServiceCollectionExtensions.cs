@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using ServerApp.CiAi;
+using TheSingularityWorkshop.Execution;
 
 namespace ServerApp.Host;
 
@@ -77,6 +78,39 @@ public static class ServerAppCiAiHostServiceCollectionExtensions
             options.ApprovedProtectedRevisionSha));
         services.TryAddSingleton<ServerAppCiAiProviderEvidenceStagingService>();
 
+    /// <summary>
+    /// Adds the pinned FSM_Execution evidence-acceptance adapter and human approval coordinator
+    /// only when the owner explicitly configures all durable task/repair/receipt stores. This
+    /// registers no HTTP route and performs no task transition during composition.
+    /// </summary>
+    public static IServiceCollection AddServerAppCiAiExecutionAcceptance(
+        this IServiceCollection services,
+        ServerAppCiAiExecutionHostOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(options);
+        if (!services.Any(descriptor => descriptor.ServiceType == typeof(ServerAppCiAiProviderEvidenceStagingService)))
+            throw new InvalidOperationException("CiAi Execution acceptance requires the provider staging composition.");
+
+        services.AddSingleton(options);
+        services.TryAddSingleton(_ => new JsonlWorkTaskStore(options.TaskStorePath));
+        services.TryAddSingleton(_ => new JsonlWorkTaskRepairAttemptJournal(options.RepairAttemptJournalPath));
+        services.TryAddSingleton(serviceProvider =>
+            new PersistentWorkTaskCoordinator(
+                serviceProvider.GetRequiredService<JsonlWorkTaskStore>(),
+                serviceProvider.GetRequiredService<JsonlWorkTaskRepairAttemptJournal>()));
+        services.TryAddSingleton(_ => new JsonlCiAiWorkflowEvidencePacketReceiptStore(options.PacketReceiptStorePath));
+        services.TryAddSingleton(serviceProvider =>
+            new ExecutionCiAiWorkflowEvidenceAcceptanceService(
+                serviceProvider.GetRequiredService<JsonlCiAiWorkflowEvidencePacketReceiptStore>(),
+                serviceProvider.GetRequiredService<JsonlWorkTaskRepairAttemptJournal>(),
+                serviceProvider.GetRequiredService<PersistentWorkTaskCoordinator>(),
+                options.MaximumDuration));
+        services.TryAddSingleton<IServerAppCiAiExecutionEvidenceAcceptor, ServerAppCiAiExecutionEvidenceAcceptor>();
+        services.TryAddSingleton<ServerAppCiAiEvidenceApprovalCoordinator>();
+
+        return services;
+    }
         return services;
     }
 }
