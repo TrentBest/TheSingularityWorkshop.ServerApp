@@ -700,6 +700,8 @@ public static class ServerAppCiAiProviderEvidenceCompositionContractChecks
                 : AuthenticateResult.NoResult());
         public Task ChallengeAsync(HttpContext context, string? scheme, AuthenticationProperties? properties) => Task.CompletedTask;
         public Task ForbidAsync(HttpContext context, string? scheme, AuthenticationProperties? properties) => Task.CompletedTask;
+        public Task SignInAsync(HttpContext context, string? scheme, ClaimsPrincipal principal, AuthenticationProperties? properties) => Task.CompletedTask;
+        public Task SignOutAsync(HttpContext context, string? scheme, AuthenticationProperties? properties) => Task.CompletedTask;
     }
 
     private sealed class FakeExecutionEvidenceAcceptor : IServerAppCiAiExecutionEvidenceAcceptor
