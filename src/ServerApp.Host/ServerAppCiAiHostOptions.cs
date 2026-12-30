@@ -66,7 +66,11 @@ public sealed record ServerAppCiAiHostOptions(
     private static void ValidateRepository(string value)
     {
         var parts = value.Split('/');
-        if (parts.Length != 2 || parts.Any(part => part.Length is 0 or > 100 ||
+        if (parts.Length != 2 || parts.Any(part =>
+            part.Length is 0 or > 100 ||
+            part is "." or ".." ||
+            part[0] == '.' ||
+            part.EndsWith(".git", StringComparison.OrdinalIgnoreCase) ||
             part.Any(character => !char.IsAsciiLetterOrDigit(character) && character is not '.' and not '-' and not '_')))
             throw new InvalidOperationException("CiAi provider repository must use canonical owner/name identity.");
     }
@@ -74,10 +78,18 @@ public sealed record ServerAppCiAiHostOptions(
     private static void ValidateProtectedRef(string value)
     {
         if (!value.StartsWith("refs/heads/", StringComparison.Ordinal) || value.Length > 512 ||
-            value.Contains('\\') || value.Contains("..", StringComparison.Ordinal) ||
+            value.EndsWith('/') || value.EndsWith('.') ||
+            value.Contains("..", StringComparison.Ordinal) ||
             value.Contains("//", StringComparison.Ordinal) ||
-            value.Any(character => char.IsControl(character) || char.IsWhiteSpace(character)))
-            throw new InvalidOperationException("Approved protected workflow ref must be a safe fully qualified branch ref.");
+            value.Contains("@{", StringComparison.Ordinal) ||
+            value.Any(character =>
+                char.IsControl(character) || char.IsWhiteSpace(character) ||
+                character is '~' or '^' or ':' or '?' or '*' or '[' or '\\') ||
+            value.Split('/').Any(segment =>
+                segment.Length == 0 ||
+                segment[0] == '.' ||
+                segment.EndsWith(".lock", StringComparison.OrdinalIgnoreCase)))
+            throw new InvalidOperationException("Approved protected workflow ref must satisfy Git's safe fully qualified branch-ref rules.");
     }
 
     private static string ValidateAbsolutePath(string value, string label)
