@@ -113,6 +113,18 @@ public sealed class JsonlServerAppCiAiEvidenceAdmissionLedger
         }
     }
 
+    public ServerAppCiAiEvidenceAdmissionReceipt? Get(string repository, long runId, int runAttempt)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(repository);
+        if (runId <= 0) throw new ArgumentOutOfRangeException(nameof(runId));
+        if (runAttempt <= 0) throw new ArgumentOutOfRangeException(nameof(runAttempt));
+        lock (_gate)
+        {
+            using var journalLock = AcquireInterprocessLock();
+            Replay();
+            return _receipts.GetValueOrDefault((repository.ToLowerInvariant(), runId, runAttempt));
+        }
+    }
     private void Append(ServerAppCiAiEvidenceAdmissionReceipt receipt)
     {
         var json = JsonSerializer.Serialize(receipt, JsonOptions);
