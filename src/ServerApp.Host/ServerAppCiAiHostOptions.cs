@@ -37,6 +37,8 @@ public sealed record ServerAppCiAiHostOptions(
                 "CiAi provider staging configuration is partial; repository, protected workflow ref/SHA, and both evidence ledger paths must be supplied together.");
 
         ValidateRepository(repository!);
+        if (!string.Equals(repository, ServerAppCiAiObserverProfiles.Repository, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("The ServerApp development observer profile is bound only to its owning public repository.");
         ValidateProtectedRef(protectedRef!);
         if (protectedSha!.Length != 40 || !protectedSha.All(Uri.IsHexDigit))
             throw new InvalidOperationException("Approved protected workflow revision must be a full 40-character hexadecimal commit SHA.");
