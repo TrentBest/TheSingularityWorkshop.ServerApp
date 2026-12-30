@@ -237,6 +237,39 @@ public static class ServerAppCiAiProviderEvidenceCompositionContractChecks
         }
     }
 
+    public static async Task RejectsWorkflowBytesBoundToWrongRevision()
+    {
+        using var fixture = await TestFixture.CreateAsync(workflowDispatch: true);
+        var directory = Path.Combine(Path.GetTempPath(), "serverapp-provider-workflow-revision-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var (mappings, _) = CreateBoundDispatch(fixture, directory, bindRun: true);
+            var observer = new FakeProviderObserver(fixture.Observation, fixture.Archives);
+            var workflowReader = new FakeWorkflowDefinitionReader(fixture.WorkflowBytes, mismatchRunSha: true);
+            var ledger = new JsonlServerAppCiAiEvidenceAdmissionLedger(
+                Path.Combine(directory, "admissions.jsonl"));
+            var staging = new ServerAppCiAiProviderEvidenceStagingService(
+                mappings, observer, workflowReader, ledger, fixture.Profile);
+
+            var rejected = false;
+            try
+            {
+                await staging.StageAsync("stage-request");
+            }
+            catch (UnauthorizedAccessException)
+            {
+                rejected = true;
+            }
+
+            if (!rejected || workflowReader.Calls != 1 || ledger.GetAll().Count != 0)
+                throw new InvalidOperationException("Workflow bytes returned for a different immutable SHA were admitted.");
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
     public static async Task RejectsUnboundDispatchBeforeProviderAccess()
     {
         using var fixture = await TestFixture.CreateAsync(workflowDispatch: true);
@@ -359,7 +392,12 @@ public static class ServerAppCiAiProviderEvidenceCompositionContractChecks
     private sealed class FakeWorkflowDefinitionReader : IServerAppCiAiWorkflowDefinitionReader
     {
         private readonly byte[] _bytes;
-        public FakeWorkflowDefinitionReader(byte[] bytes) => _bytes = bytes;
+        private readonly bool _mismatchRunSha;
+        public FakeWorkflowDefinitionReader(byte[] bytes, bool mismatchRunSha = false)
+        {
+            _bytes = bytes;
+            _mismatchRunSha = mismatchRunSha;
+        }
         public int Calls { get; private set; }
 
         public Task<ServerAppCiAiWorkflowDefinitionBytes> ReadAsync(
@@ -377,7 +415,10 @@ public static class ServerAppCiAiProviderEvidenceCompositionContractChecks
                 string.IsNullOrWhiteSpace(approvedProtectedRef) ||
                 string.IsNullOrWhiteSpace(approvedProtectedRevisionSha))
                 throw new InvalidOperationException("Workflow reader received incomplete immutable identity.");
-            return Task.FromResult(new ServerAppCiAiWorkflowDefinitionBytes(_bytes, _bytes));
+            return Task.FromResult(new ServerAppCiAiWorkflowDefinitionBytes(
+                repository, workflowPath, runWorkflowRef,
+                _mismatchRunSha ? new string('f', 40) : runWorkflowSha,
+                approvedProtectedRef, approvedProtectedRevisionSha, _bytes, _bytes));
         }
     }
 
