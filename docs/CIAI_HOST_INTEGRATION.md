@@ -2,7 +2,12 @@
 
 **Status:** Source-implemented provider observation, bounded artifact retrieval, V1 provenance parsing, protected-workflow evaluation, profile-bound TRX verification, canonical V1 packet composition, durable evidence-admission ledger, dispatch-bound staging, and a durable exact-digest human-decision ledger with contract coverage. Producer ingress remains a provisional receipt only. Staging and approval are not registered in the executable host; governed FSM_Execution transition remains incomplete.
 **Owner:** ServerApp for host authentication, durable mapping, provider staging, and human-approval gate; CiAi for evidence production; FSM_Execution for task lifecycle; Profiles for provider-neutral identity mapping.
-**Owner:** ServerApp for host authentication, durable mapping, provider staging, and human-approval gate; CiAi for evidence production; FSM_Execution for task lifecycle; Profiles for provider-neutral identity mapping.
+
+## Producer artifact contract gate
+
+The current `.github/workflows/ci.yml` has one `build-and-contract-checks` job. It builds the host and runs executable contract-check projects, but it does not upload a workflow-evidence provenance archive or a profile-bound TRX archive. The custom contract-check executables print PASS/FAIL summaries and return an exit code; that is not itself a TRX producer contract.
+
+Consequently, the provider observer/composer cannot be activated against a real ServerApp CI run by inventing artifact names or treating console output as test evidence. Before selecting a production `CiWorkflowObserverProfile`, CiAi's canonical provenance producer must be invoked for the exact workflow run, the test suite must emit a genuine TRX report, and both files must be uploaded under immutable, run/attempt-specific artifact names. Then add contract coverage that inspects a real successful workflow artifact pair and rejects missing, expired, wrong-run, wrong-attempt, or mismatched-candidate inputs. Until that producer-side change is made and verified, keep the host staging/approval pipeline unregistered and loopback-only.
 
 ## Current verified checkpoint — 2026-12-30
 
