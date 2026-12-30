@@ -29,6 +29,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("workflow bytes bound to a different immutable revision are rejected", ServerAppCiAiProviderEvidenceCompositionContractChecks.RejectsWorkflowBytesBoundToWrongRevision),
     ("human approval ledger binds the exact packet and survives replay", ServerAppCiAiProviderEvidenceCompositionContractChecks.HumanApprovalLedgerBindsExactPacketAndReplays),
     ("untrusted workflow evidence cannot receive human approval", ServerAppCiAiProviderEvidenceCompositionContractChecks.RejectsHumanApprovalWithoutTrustedWorkflowDecision),
+    ("human OIDC scopes gate exact-digest evidence application", ServerAppCiAiProviderEvidenceCompositionContractChecks.ApprovalCoordinatorRequiresHumanScopesAndAppliesOnlyApprovedDigest),
     ("CiAi provenance and protected workflow compose into an exact V1 packet", ServerAppCiAiProviderEvidenceCompositionContractChecks.ComposesTrustedV1Packet),
     ("durable evidence admission is idempotent and replay-safe", ServerAppCiAiProviderEvidenceCompositionContractChecks.DurableAdmissionIsIdempotentAndReplaySafe),
     ("protected workflow content mismatch remains untrusted", ServerAppCiAiProviderEvidenceCompositionContractChecks.WorkflowContentMismatchRemainsUntrusted),
