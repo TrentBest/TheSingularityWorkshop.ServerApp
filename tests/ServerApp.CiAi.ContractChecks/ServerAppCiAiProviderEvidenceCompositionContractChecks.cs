@@ -237,6 +237,105 @@ public static class ServerAppCiAiProviderEvidenceCompositionContractChecks
         }
     }
 
+    public static async Task HumanApprovalLedgerBindsExactPacketAndReplays()
+    {
+        using var fixture = await TestFixture.CreateAsync(workflowDispatch: true);
+        var directory = Path.Combine(Path.GetTempPath(), "serverapp-evidence-approval-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var (mappings, _) = CreateBoundDispatch(fixture, directory, bindRun: true);
+            var observer = new FakeProviderObserver(fixture.Observation, fixture.Archives);
+            var workflowReader = new FakeWorkflowDefinitionReader(fixture.WorkflowBytes);
+            var admissionLedger = new JsonlServerAppCiAiEvidenceAdmissionLedger(
+                Path.Combine(directory, "admissions.jsonl"));
+            var staging = new ServerAppCiAiProviderEvidenceStagingService(
+                mappings, observer, workflowReader, admissionLedger, fixture.Profile);
+            var staged = await staging.StageAsync("stage-request");
+
+            var approvalPath = Path.Combine(directory, "approvals.jsonl");
+            var approvals = new JsonlServerAppCiAiEvidenceApprovalLedger(approvalPath, fixture.Profile);
+            var approver = Guid.NewGuid();
+            var first = approvals.RecordDecision(
+                staged.Dispatch, staged.Admission.Receipt, staged.Composition.WorkflowTrustDecision,
+                approver, ServerAppCiAiEvidenceApprovalDecision.Approved, "Reviewed the exact packet digest.");
+            var retry = approvals.RecordDecision(
+                staged.Dispatch, staged.Admission.Receipt, staged.Composition.WorkflowTrustDecision,
+                approver, ServerAppCiAiEvidenceApprovalDecision.Approved, "Reviewed the exact packet digest.");
+            var changedDecision = approvals.RecordDecision(
+                staged.Dispatch, staged.Admission.Receipt, staged.Composition.WorkflowTrustDecision,
+                approver, ServerAppCiAiEvidenceApprovalDecision.Rejected, "Changed decision.");
+
+            var restarted = new JsonlServerAppCiAiEvidenceApprovalLedger(approvalPath, fixture.Profile);
+            var replayed = restarted.GetByRequestId("stage-request");
+            var changedTask = staged.Dispatch with
+            {
+                Mapping = staged.Dispatch.Mapping with { TaskId = "different-task" }
+            };
+            var changedIdentity = restarted.RecordDecision(
+                changedTask, staged.Admission.Receipt, staged.Composition.WorkflowTrustDecision,
+                approver, ServerAppCiAiEvidenceApprovalDecision.Approved, "Reviewed the exact packet digest.");
+
+            if (first.Disposition != ServerAppCiAiEvidenceApprovalDisposition.Recorded ||
+                retry.Disposition != ServerAppCiAiEvidenceApprovalDisposition.Duplicate ||
+                changedDecision.Disposition != ServerAppCiAiEvidenceApprovalDisposition.Conflict ||
+                changedIdentity.Disposition != ServerAppCiAiEvidenceApprovalDisposition.Conflict ||
+                replayed is null || replayed != first.Receipt ||
+                restarted.GetAll().Count != 1 ||
+                replayed.PacketSha256 != staged.Admission.Receipt.PacketSha256 ||
+                replayed.ApproverProfileId != approver ||
+                replayed.Decision != ServerAppCiAiEvidenceApprovalDecision.Approved)
+                throw new InvalidOperationException("Human approval was not durably bound to the exact packet, dispatch, task, and approver identity.");
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    public static async Task RejectsHumanApprovalWithoutTrustedWorkflowDecision()
+    {
+        using var fixture = await TestFixture.CreateAsync(workflowDispatch: true);
+        var directory = Path.Combine(Path.GetTempPath(), "serverapp-evidence-untrusted-approval-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var (mappings, _) = CreateBoundDispatch(fixture, directory, bindRun: true);
+            var observer = new FakeProviderObserver(fixture.Observation, fixture.Archives);
+            var workflowReader = new FakeWorkflowDefinitionReader(fixture.WorkflowBytes);
+            var admissionLedger = new JsonlServerAppCiAiEvidenceAdmissionLedger(
+                Path.Combine(directory, "admissions.jsonl"));
+            var staging = new ServerAppCiAiProviderEvidenceStagingService(
+                mappings, observer, workflowReader, admissionLedger, fixture.Profile);
+            var staged = await staging.StageAsync("stage-request");
+            var untrusted = ServerAppCiAiProviderEvidencePacketComposer.Compose(
+                fixture.Request, fixture.Observation, fixture.Archives, fixture.Profile,
+                fixture.EventSha, fixture.CheckoutRef, fixture.CheckoutSha, fixture.WorkflowSha,
+                "refs/heads/development", fixture.WorkflowSha, fixture.WorkflowBytes,
+                Encoding.UTF8.GetBytes("different protected workflow bytes"));
+            var approvals = new JsonlServerAppCiAiEvidenceApprovalLedger(
+                Path.Combine(directory, "approvals.jsonl"), fixture.Profile);
+
+            var rejected = false;
+            try
+            {
+                approvals.RecordDecision(
+                    staged.Dispatch, staged.Admission.Receipt, untrusted.WorkflowTrustDecision,
+                    Guid.NewGuid(), ServerAppCiAiEvidenceApprovalDecision.Approved);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                rejected = true;
+            }
+
+            if (!rejected || approvals.GetAll().Count != 0)
+                throw new InvalidOperationException("Untrusted protected-workflow evidence received a durable human approval.");
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
     public static async Task RejectsWorkflowBytesBoundToWrongRevision()
     {
         using var fixture = await TestFixture.CreateAsync(workflowDispatch: true);
