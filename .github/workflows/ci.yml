@@ -19,7 +19,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: TrentBest/TheSingularityWorkshop.FSM_Execution
-          ref: 12209c84dc9432b7585ba82bb199808dcca658b3
+          ref: 0934e90b3426f5a40a83314326f31555f32d3146
           path: _deps/FSM_Execution
       - name: Checkout FSM_API source for Execution workflow project (pinned)
         uses: actions/checkout@v4
