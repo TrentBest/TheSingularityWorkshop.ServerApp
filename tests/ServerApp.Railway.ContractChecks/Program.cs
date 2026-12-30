@@ -706,7 +706,7 @@ await using (var routeApp = routeBuilder.Build())
 static async Task<HttpResponseMessage> GetHttpAsync(HttpClient client, string path, string subject, string? scopes)
 {
     using var request = new HttpRequestMessage(HttpMethod.Get, path);
-    request.Headers.Add("X-Test-Subject", subject);
+    if (!string.IsNullOrWhiteSpace(subject)) request.Headers.Add("X-Test-Subject", subject);
     if (scopes is not null) request.Headers.Add("X-Test-Scope", scopes);
     return await client.SendAsync(request);
 }
