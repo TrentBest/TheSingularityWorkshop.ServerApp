@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.Json;
 using ServerApp.CiAi;
 using TheSingularityWorkshop.CiAi;
+using TheSingularityWorkshop.Execution;
 
 public static class ServerAppCiAiProviderEvidenceCompositionContractChecks
 {
@@ -196,6 +197,190 @@ public static class ServerAppCiAiProviderEvidenceCompositionContractChecks
         }
     }
 
+    public static async Task StagesProviderEvidenceFromExactPersistedRun()
+    {
+        using var fixture = await TestFixture.CreateAsync(workflowDispatch: true);
+        var directory = Path.Combine(Path.GetTempPath(), "serverapp-provider-stage-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var (mappings, mapping) = CreateBoundDispatch(fixture, directory, bindRun: true);
+            var observer = new FakeProviderObserver(fixture.Observation, fixture.Archives);
+            var workflowReader = new FakeWorkflowDefinitionReader(fixture.WorkflowBytes);
+            var ledger = new JsonlServerAppCiAiEvidenceAdmissionLedger(
+                Path.Combine(directory, "admissions.jsonl"));
+            var staging = new ServerAppCiAiProviderEvidenceStagingService(
+                mappings, observer, workflowReader, ledger, fixture.Profile);
+
+            var first = await staging.StageAsync(mapping.RequestId);
+            var retry = await staging.StageAsync(mapping.RequestId);
+
+            if (first.Admission.Disposition != ServerAppCiAiEvidenceAdmissionDisposition.Accepted ||
+                retry.Admission.Disposition != ServerAppCiAiEvidenceAdmissionDisposition.Duplicate ||
+                first.Admission.Receipt.PacketSha256 != retry.Admission.Receipt.PacketSha256 ||
+                first.Dispatch.Mapping != mapping ||
+                first.ProviderRequest.RunId != fixture.Request.RunId ||
+                first.ProviderRequest.RunAttempt != fixture.Request.RunAttempt ||
+                first.ProviderRequest.ProviderHeadSha != mapping.CandidateSha ||
+                first.ProviderRequest.EventRef != mapping.CandidateRef ||
+                first.ProviderRequest.WorkflowRef != mapping.TrustedWorkflowRef ||
+                !first.Composition.WorkflowTrustDecision.IsTrusted ||
+                observer.ObserveCalls != 2 ||
+                observer.DownloadCalls != 2 ||
+                workflowReader.Calls != 2 ||
+                ledger.GetAll().Count != 1)
+                throw new InvalidOperationException("Provider evidence staging did not preserve the exact persisted dispatch/run binding or replay-safe packet admission.");
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    public static async Task RejectsUnboundDispatchBeforeProviderAccess()
+    {
+        using var fixture = await TestFixture.CreateAsync(workflowDispatch: true);
+        var directory = Path.Combine(Path.GetTempPath(), "serverapp-provider-unbound-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var (mappings, _) = CreateBoundDispatch(fixture, directory, bindRun: false);
+            var observer = new FakeProviderObserver(fixture.Observation, fixture.Archives);
+            var workflowReader = new FakeWorkflowDefinitionReader(fixture.WorkflowBytes);
+            var ledger = new JsonlServerAppCiAiEvidenceAdmissionLedger(
+                Path.Combine(directory, "admissions.jsonl"));
+            var staging = new ServerAppCiAiProviderEvidenceStagingService(
+                mappings, observer, workflowReader, ledger, fixture.Profile);
+
+            var rejected = false;
+            try
+            {
+                await staging.StageAsync("stage-request");
+            }
+            catch (InvalidOperationException)
+            {
+                rejected = true;
+            }
+
+            if (!rejected || observer.ObserveCalls != 0 || observer.DownloadCalls != 0 ||
+                workflowReader.Calls != 0 || ledger.GetAll().Count != 0)
+                throw new InvalidOperationException("An unbound dispatch reached provider or artifact processing.");
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    private static (JsonlCiAiRequestTaskMappingJournal Journal, CiAiRequestTaskMapping Mapping)
+        CreateBoundDispatch(TestFixture fixture, string directory, bool bindRun)
+    {
+        var createdAt = DateTimeOffset.UtcNow.AddMinutes(-5);
+        var mapping = new CiAiRequestTaskMapping(
+            CiAiRequestTaskMapping.CurrentSchemaVersion,
+            "stage-request",
+            "stage-operation",
+            "stage-idempotency",
+            "stage-task",
+            "stage-correlation",
+            fixture.Request.Repository,
+            "refs/heads/feature/candidate",
+            fixture.Request.ProviderHeadSha,
+            fixture.Request.WorkflowPath,
+            "refs/heads/development",
+            fixture.WorkflowSha,
+            fixture.Profile.RequiredJobName,
+            "Resolve candidate",
+            "Verify candidate",
+            "github-actions",
+            "https://github.com/",
+            "https://serverapp.example.test/api/v1/integrations/ciai/artifact-ready",
+            "serverapp-receiver",
+            createdAt,
+            createdAt.AddHours(2)).Validate();
+        var journal = new JsonlCiAiRequestTaskMappingJournal(
+            Path.Combine(directory, "mappings.jsonl"));
+        if (journal.CreateDispatchIntent(mapping) != CiAiRequestMappingAppendOutcome.Appended)
+            throw new InvalidOperationException("Test dispatch intent was not persisted.");
+        if (bindRun)
+        {
+            var binding = new CiAiDispatchRunBinding(
+                fixture.Request.RunId,
+                fixture.Request.RunAttempt,
+                fixture.Request.Repository,
+                fixture.Request.WorkflowPath,
+                mapping.TrustedWorkflowRef,
+                mapping.TrustedWorkflowSha,
+                mapping.CandidateRef,
+                mapping.CandidateSha,
+                "workflow_dispatch",
+                createdAt.AddSeconds(1));
+            if (journal.BindRun(mapping.RequestId, binding, createdAt.AddSeconds(2)) !=
+                CiAiRequestMappingAppendOutcome.Appended)
+                throw new InvalidOperationException("Test provider run was not bound to the dispatch.");
+        }
+        return (journal, mapping);
+    }
+
+    private sealed class FakeProviderObserver : IServerAppCiAiProviderRunObserver
+    {
+        private readonly ServerAppCiAiProviderRunObservation _observation;
+        private readonly ServerAppCiAiProviderArtifactArchives _archives;
+
+        public FakeProviderObserver(
+            ServerAppCiAiProviderRunObservation observation,
+            ServerAppCiAiProviderArtifactArchives archives)
+        {
+            _observation = observation;
+            _archives = archives;
+        }
+
+        public int ObserveCalls { get; private set; }
+        public int DownloadCalls { get; private set; }
+
+        public Task<ServerAppCiAiProviderRunObservation> ObserveAsync(
+            ServerAppCiAiProviderRunRequest request,
+            CancellationToken cancellationToken = default)
+        {
+            ObserveCalls++;
+            return Task.FromResult(_observation);
+        }
+
+        public Task<ServerAppCiAiProviderArtifactArchives> DownloadObservedArtifactsAsync(
+            ServerAppCiAiProviderRunRequest request,
+            ServerAppCiAiProviderRunObservation observation,
+            CancellationToken cancellationToken = default)
+        {
+            DownloadCalls++;
+            return Task.FromResult(_archives);
+        }
+    }
+
+    private sealed class FakeWorkflowDefinitionReader : IServerAppCiAiWorkflowDefinitionReader
+    {
+        private readonly byte[] _bytes;
+        public FakeWorkflowDefinitionReader(byte[] bytes) => _bytes = bytes;
+        public int Calls { get; private set; }
+
+        public Task<ServerAppCiAiWorkflowDefinitionBytes> ReadAsync(
+            string repository,
+            string workflowPath,
+            string runWorkflowRef,
+            string runWorkflowSha,
+            string approvedProtectedRef,
+            string approvedProtectedRevisionSha,
+            CancellationToken cancellationToken = default)
+        {
+            Calls++;
+            if (string.IsNullOrWhiteSpace(repository) || string.IsNullOrWhiteSpace(workflowPath) ||
+                string.IsNullOrWhiteSpace(runWorkflowRef) || string.IsNullOrWhiteSpace(runWorkflowSha) ||
+                string.IsNullOrWhiteSpace(approvedProtectedRef) ||
+                string.IsNullOrWhiteSpace(approvedProtectedRevisionSha))
+                throw new InvalidOperationException("Workflow reader received incomplete immutable identity.");
+            return Task.FromResult(new ServerAppCiAiWorkflowDefinitionBytes(_bytes, _bytes));
+        }
+    }
+
     private sealed class TestFixture : IDisposable
     {
         private TestFixture(
@@ -240,6 +425,7 @@ public static class ServerAppCiAiProviderEvidenceCompositionContractChecks
 
         public static async Task<TestFixture> CreateAsync(
             bool pullRequest = false,
+            bool workflowDispatch = false,
             bool malformedProvenanceArchive = false,
             bool failedTestResults = false)
         {
@@ -262,8 +448,8 @@ public static class ServerAppCiAiProviderEvidenceCompositionContractChecks
             var workflowSha = new string('b', 40);
             var baseSha = new string('c', 40);
             var mergeSha = new string('d', 40);
-            var eventName = pullRequest ? "pull_request" : "push";
-            var eventRef = pullRequest ? "refs/pull/7/merge" : "refs/heads/development";
+            var eventName = pullRequest ? "pull_request" : workflowDispatch ? "workflow_dispatch" : "push";
+            var eventRef = pullRequest ? "refs/pull/7/merge" : workflowDispatch ? "refs/heads/feature/candidate" : "refs/heads/development";
             var eventSha = pullRequest ? mergeSha : providerHeadSha;
             var checkoutRef = eventRef;
             var checkoutSha = eventSha;
