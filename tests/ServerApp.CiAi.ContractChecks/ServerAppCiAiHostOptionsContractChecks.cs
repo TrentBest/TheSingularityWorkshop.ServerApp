@@ -1,0 +1,94 @@
+using Microsoft.Extensions.Configuration;
+using ServerApp.Host;
+
+public static class ServerAppCiAiHostOptionsContractChecks
+{
+    public static Task AbsentConfigurationKeepsProviderStagingDisabled()
+    {
+        var options = ServerAppCiAiHostOptions.FromConfiguration(
+            new ConfigurationBuilder().Build(), HostOptions());
+        if (options is not null)
+            throw new InvalidOperationException("Absent provider policy unexpectedly enabled staging configuration.");
+        return Task.CompletedTask;
+    }
+
+    public static Task CompleteConfigurationBindsTheVerifiedDevelopmentProfile()
+    {
+        var configuration = Configuration(new Dictionary<string, string?>
+        {
+            ["ServerApp:CiAi:Provider:Repository"] = "TrentBest/TheSingularityWorkshop.ServerApp",
+            ["ServerApp:CiAi:Provider:ApprovedProtectedRef"] = "refs/heads/development",
+            ["ServerApp:CiAi:Provider:ApprovedProtectedRevisionSha"] = new string('a', 40),
+            ["ServerApp:CiAi:EvidenceAdmissionLedgerPath"] = "/var/lib/serverapp/ciai-admissions.jsonl",
+            ["ServerApp:CiAi:EvidenceApprovalLedgerPath"] = "/var/lib/serverapp/ciai-approvals.jsonl"
+        });
+        var options = ServerAppCiAiHostOptions.FromConfiguration(configuration, HostOptions());
+        if (options is null ||
+            options.Repository != "TrentBest/TheSingularityWorkshop.ServerApp" ||
+            options.ApprovedProtectedRef != "refs/heads/development" ||
+            options.ApprovedProtectedRevisionSha != new string('a', 40) ||
+            options.ObserverProfile.Id != "serverapp-development-v1" ||
+            options.ObserverProfile.RequiredJobKey != "build-and-contract-checks")
+            throw new InvalidOperationException("Complete host policy did not bind the exact verified development observer profile.");
+        return Task.CompletedTask;
+    }
+
+    public static Task PartialAndUnsafeConfigurationFailsClosed()
+    {
+        ExpectInvalid(new Dictionary<string, string?>
+        {
+            ["ServerApp:CiAi:Provider:Repository"] = "TrentBest/TheSingularityWorkshop.ServerApp"
+        });
+        ExpectInvalid(new Dictionary<string, string?>
+        {
+            ["ServerApp:CiAi:Provider:Repository"] = "TrentBest/../ServerApp",
+            ["ServerApp:CiAi:Provider:ApprovedProtectedRef"] = "refs/heads/development",
+            ["ServerApp:CiAi:Provider:ApprovedProtectedRevisionSha"] = new string('a', 40),
+            ["ServerApp:CiAi:EvidenceAdmissionLedgerPath"] = "/var/lib/serverapp/admissions.jsonl",
+            ["ServerApp:CiAi:EvidenceApprovalLedgerPath"] = "/var/lib/serverapp/approvals.jsonl"
+        });
+        ExpectInvalid(new Dictionary<string, string?>
+        {
+            ["ServerApp:CiAi:Provider:Repository"] = "TrentBest/ServerApp",
+            ["ServerApp:CiAi:Provider:ApprovedProtectedRef"] = "refs/tags/v1",
+            ["ServerApp:CiAi:Provider:ApprovedProtectedRevisionSha"] = new string('a', 40),
+            ["ServerApp:CiAi:EvidenceAdmissionLedgerPath"] = "/var/lib/serverapp/admissions.jsonl",
+            ["ServerApp:CiAi:EvidenceApprovalLedgerPath"] = "/var/lib/serverapp/approvals.jsonl"
+        });
+        ExpectInvalid(new Dictionary<string, string?>
+        {
+            ["ServerApp:CiAi:Provider:Repository"] = "TrentBest/ServerApp",
+            ["ServerApp:CiAi:Provider:ApprovedProtectedRef"] = "refs/heads/development",
+            ["ServerApp:CiAi:Provider:ApprovedProtectedRevisionSha"] = new string('a', 40),
+            ["ServerApp:CiAi:EvidenceAdmissionLedgerPath"] = "/var/lib/serverapp/shared.jsonl",
+            ["ServerApp:CiAi:EvidenceApprovalLedgerPath"] = "/var/lib/serverapp/shared.jsonl"
+        });
+        return Task.CompletedTask;
+    }
+
+    private static void ExpectInvalid(IReadOnlyDictionary<string, string?> values)
+    {
+        var rejected = false;
+        try
+        {
+            _ = ServerAppCiAiHostOptions.FromConfiguration(Configuration(values), HostOptions());
+        }
+        catch (InvalidOperationException)
+        {
+            rejected = true;
+        }
+        if (!rejected)
+            throw new InvalidOperationException("Invalid CiAi host policy configuration was accepted.");
+    }
+
+    private static IConfiguration Configuration(IReadOnlyDictionary<string, string?> values) =>
+        new ConfigurationBuilder().AddInMemoryCollection(values).Build();
+
+    private static ServerAppHostOptions HostOptions() => new(
+        "127.0.0.1", 5080,
+        "/var/lib/serverapp/mappings.jsonl",
+        "/var/lib/serverapp/notices.jsonl",
+        "test-receiver",
+        1024 * 1024,
+        TimeSpan.FromSeconds(30));
+}
