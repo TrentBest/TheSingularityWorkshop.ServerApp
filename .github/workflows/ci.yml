@@ -21,6 +21,13 @@ jobs:
           repository: TrentBest/TheSingularityWorkshop.FSM_Execution
           ref: 0934e90b3426f5a40a83314326f31555f32d3146
           path: _deps/FSM_Execution
+      - name: Checkout CiAi source for Execution workflow project (pinned)
+        uses: actions/checkout@v4
+        with:
+          repository: TrentBest/TheSingularityWorkshop.CiAi
+          ref: 0682429918406a67e577e647b4eaed39c41a8042
+          path: _deps/FSM_Execution/ci-ai
+          submodules: recursive
       - name: Checkout FSM_API source for Execution workflow project (pinned)
         uses: actions/checkout@v4
         with:
