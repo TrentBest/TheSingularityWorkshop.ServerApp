@@ -8,6 +8,8 @@ namespace ServerApp.CiAi;
 /// </summary>
 public static class ServerAppCiAiObserverProfiles
 {
+    public const string Repository = "TrentBest/TheSingularityWorkshop.ServerApp";
+
     public static CiWorkflowObserverProfile Development { get; } = new(
         "serverapp-development-v1",
         ".github/workflows/ci.yml",
