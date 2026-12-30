@@ -29,6 +29,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("workflow bytes bound to a different immutable revision are rejected", ServerAppCiAiProviderEvidenceCompositionContractChecks.RejectsWorkflowBytesBoundToWrongRevision),
     ("human approval ledger binds the exact packet and survives replay", ServerAppCiAiProviderEvidenceCompositionContractChecks.HumanApprovalLedgerBindsExactPacketAndReplays),
     ("untrusted workflow evidence cannot receive human approval", ServerAppCiAiProviderEvidenceCompositionContractChecks.RejectsHumanApprovalWithoutTrustedWorkflowDecision),
+    ("approved evidence is revalidated against current workflow trust before apply", ServerAppCiAiProviderEvidenceCompositionContractChecks.PreviouslyApprovedEvidenceIsRejectedAfterWorkflowTrustChanges),
     ("human OIDC scopes gate exact-digest evidence application", ServerAppCiAiProviderEvidenceCompositionContractChecks.ApprovalCoordinatorRequiresHumanScopesAndAppliesOnlyApprovedDigest),
     ("GitHub workflow reader verifies exact immutable revisions and Git blob SHA", GitHubApiServerAppCiAiWorkflowDefinitionReaderContractChecks.ReadsExactImmutableWorkflowDefinitionsAndVerifiesBlobSha),
     ("GitHub workflow reader rejects wrong blob SHA and redirects", GitHubApiServerAppCiAiWorkflowDefinitionReaderContractChecks.RejectsWrongGitBlobShaAndRedirects),
