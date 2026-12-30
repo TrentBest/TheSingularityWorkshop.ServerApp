@@ -222,8 +222,10 @@ public static class GitHubApiServerAppCiAiWorkflowDefinitionReaderContractChecks
             {
                 Content = new StringContent(json, Encoding.UTF8, "application/json")
             };
-            if (_redirectUri is not null)
-                response.RequestMessage = new HttpRequestMessage(HttpMethod.Get, _redirectUri);
+            // HttpClient responses carry the request that produced them. Model that
+            // explicitly so the reader can distinguish an ordinary response from a redirect.
+            response.RequestMessage = new HttpRequestMessage(
+                HttpMethod.Get, _redirectUri ?? uri);
             return Task.FromResult(response);
         }
     }
