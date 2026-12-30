@@ -64,6 +64,7 @@ public sealed class ServerAppCiAiEvidenceApprovalCoordinator
     private readonly IServerAppCiAiExecutionEvidenceAcceptor _acceptor;
     private readonly CiWorkflowObserverProfile _profile;
     private readonly TimeProvider _timeProvider;
+    private readonly ServerAppCiAiProviderTrustPolicy? _trustPolicy;
     private readonly CiWorkflowRequiredCheckBinding[] _requiredChecks;
 
     public ServerAppCiAiEvidenceApprovalCoordinator(
@@ -73,7 +74,8 @@ public sealed class ServerAppCiAiEvidenceApprovalCoordinator
         IServerAppCiAiWorkflowDefinitionReader workflowReader,
         IServerAppCiAiExecutionEvidenceAcceptor acceptor,
         CiWorkflowObserverProfile profile,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        ServerAppCiAiProviderTrustPolicy? trustPolicy = null)
     {
         _mappings = mappings ?? throw new ArgumentNullException(nameof(mappings));
         _admissions = admissions ?? throw new ArgumentNullException(nameof(admissions));
@@ -82,6 +84,7 @@ public sealed class ServerAppCiAiEvidenceApprovalCoordinator
         _acceptor = acceptor ?? throw new ArgumentNullException(nameof(acceptor));
         _profile = profile ?? throw new ArgumentNullException(nameof(profile));
         _timeProvider = timeProvider ?? TimeProvider.System;
+        _trustPolicy = trustPolicy;
         _requiredChecks =
         [
             new CiWorkflowRequiredCheckBinding(_profile.RequiredJobKey, _profile.RequiredJobName)
@@ -167,7 +170,12 @@ public sealed class ServerAppCiAiEvidenceApprovalCoordinator
     private CiAiRequestTaskMappingSnapshot ResolveDispatch(string requestId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(requestId);
-        return _mappings.GetActionable(requestId, _timeProvider.GetUtcNow());
+        var dispatch = _mappings.GetActionable(requestId, _timeProvider.GetUtcNow());
+        _trustPolicy?.ValidateDispatch(
+            dispatch.Mapping.Repository,
+            dispatch.Mapping.TrustedWorkflowRef,
+            dispatch.Mapping.TrustedWorkflowSha);
+        return dispatch;
     }
     private async Task<ServerAppCiAiEvidenceReviewItem> LoadReviewAsync(
         string requestId,
@@ -177,6 +185,8 @@ public sealed class ServerAppCiAiEvidenceApprovalCoordinator
         var now = _timeProvider.GetUtcNow();
         var dispatch = _mappings.GetActionable(requestId, now);
         var mapping = dispatch.Mapping.Validate();
+        _trustPolicy?.ValidateDispatch(
+            mapping.Repository, mapping.TrustedWorkflowRef, mapping.TrustedWorkflowSha);
         var binding = dispatch.RunBinding
             ?? throw new InvalidOperationException("Evidence review requires an exact persisted provider run binding.");
         binding.ValidateAgainst(mapping);
