@@ -61,6 +61,51 @@ public static class ServerAppCiAiHostCompositionContractChecks
             throw new InvalidOperationException("Read-only staging registration activated human approval or FSM_Execution acceptance.");
     }
 
+    public static async Task RegistersExecutionAcceptanceOnlyWithCompleteOwnerPolicy()
+    {
+        using var directory = new TemporaryDirectory();
+        var providerOptions = new ServerAppCiAiHostOptions(
+            ServerAppCiAiObserverProfiles.Repository,
+            "refs/heads/master",
+            new string('a', 40),
+            Path.Combine(directory.Path, "admissions.jsonl"),
+            Path.Combine(directory.Path, "approvals.jsonl"),
+            ServerAppCiAiObserverProfiles.Development);
+        var executionOptions = new ServerAppCiAiExecutionHostOptions(
+            Path.Combine(directory.Path, "tasks.jsonl"),
+            Path.Combine(directory.Path, "repair-attempts.jsonl"),
+            Path.Combine(directory.Path, "packet-receipts.jsonl"),
+            TimeSpan.FromHours(1));
+        var host = new ServerAppHostOptions(
+            "127.0.0.1", 5080,
+            Path.Combine(directory.Path, "mappings.jsonl"),
+            Path.Combine(directory.Path, "notices.jsonl"),
+            "serverapp-test-receiver",
+            1024 * 1024,
+            TimeSpan.FromSeconds(30));
+
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<TimeProvider>(TimeProvider.System);
+        services.AddSingleton(new JsonlCiAiRequestTaskMappingJournal(host.RequestTaskMappingJournalPath));
+        services.AddServerAppCiAiProviderStaging(providerOptions);
+        services.AddServerAppCiAiExecutionAcceptance(executionOptions);
+        using var provider = services.BuildServiceProvider(new ServiceProviderOptions
+        {
+            ValidateOnBuild = true,
+            ValidateScopes = true
+        });
+
+        _ = provider.GetRequiredService<ServerAppCiAiEvidenceApprovalCoordinator>();
+        _ = provider.GetRequiredService<IServerAppCiAiExecutionEvidenceAcceptor>();
+        var tasks = provider.GetRequiredService<JsonlWorkTaskStore>();
+        if (tasks.GetAll().Count != 0)
+            throw new InvalidOperationException("Host composition unexpectedly created or transitioned an Execution task.");
+        var trust = provider.GetRequiredService<ServerAppCiAiProviderTrustPolicy>();
+        trust.ValidateDispatch(providerOptions.Repository,
+            providerOptions.ApprovedProtectedRef, providerOptions.ApprovedProtectedRevisionSha);
+    }
+
     private sealed class TemporaryDirectory : IDisposable
     {
         public TemporaryDirectory()
