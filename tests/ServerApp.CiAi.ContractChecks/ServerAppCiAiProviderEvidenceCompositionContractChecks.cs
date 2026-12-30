@@ -331,6 +331,54 @@ public static class ServerAppCiAiProviderEvidenceCompositionContractChecks
         }
     }
 
+    public static async Task PreviouslyApprovedEvidenceIsRejectedAfterWorkflowTrustChanges()
+    {
+        using var fixture = await TestFixture.CreateAsync(workflowDispatch: true);
+        var directory = Path.Combine(Path.GetTempPath(), "serverapp-evidence-approval-policy-change-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var (mappings, _) = CreateBoundDispatch(fixture, directory, bindRun: true);
+            var workflowReader = new FakeWorkflowDefinitionReader(fixture.WorkflowBytes);
+            var admissionLedger = new JsonlServerAppCiAiEvidenceAdmissionLedger(
+                Path.Combine(directory, "admissions.jsonl"));
+            var staging = new ServerAppCiAiProviderEvidenceStagingService(
+                mappings, new FakeProviderObserver(fixture.Observation, fixture.Archives),
+                workflowReader, admissionLedger, fixture.Profile);
+            var staged = await staging.StageAsync("stage-request");
+            var approvals = new JsonlServerAppCiAiEvidenceApprovalLedger(
+                Path.Combine(directory, "approvals.jsonl"), fixture.Profile);
+            var acceptor = new FakeExecutionEvidenceAcceptor();
+            var coordinator = new ServerAppCiAiEvidenceApprovalCoordinator(
+                mappings, admissionLedger, approvals, workflowReader, acceptor, fixture.Profile);
+            var (human, settings) = await CreateHumanIdentityAsync(
+                directory, "policy-change-approver", includeDecisionScope: true);
+
+            _ = await coordinator.RecordDecisionAsync(
+                "stage-request", staged.Admission.Receipt.PacketSha256, human, settings,
+                ServerAppCiAiEvidenceApprovalDecision.Approved, "Reviewed trusted workflow revision.");
+
+            workflowReader.SetApprovedBytes(Encoding.UTF8.GetBytes("changed approved protected workflow bytes"));
+            var rejected = false;
+            try
+            {
+                await coordinator.ApplyApprovedAsync(
+                    "stage-request", staged.Admission.Receipt.PacketSha256, human, settings);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                rejected = true;
+            }
+
+            if (!rejected || acceptor.Calls != 0)
+                throw new InvalidOperationException("An earlier approval remained actionable after current protected-workflow trust changed.");
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     public static async Task RejectsHumanApprovalWithoutTrustedWorkflowDecision()
     {
         using var fixture = await TestFixture.CreateAsync(workflowDispatch: true);
@@ -529,13 +577,17 @@ public static class ServerAppCiAiProviderEvidenceCompositionContractChecks
     private sealed class FakeWorkflowDefinitionReader : IServerAppCiAiWorkflowDefinitionReader
     {
         private readonly byte[] _bytes;
+        private byte[] _approvedBytes;
         private readonly bool _mismatchRunSha;
         public FakeWorkflowDefinitionReader(byte[] bytes, bool mismatchRunSha = false)
         {
             _bytes = bytes;
+            _approvedBytes = bytes;
             _mismatchRunSha = mismatchRunSha;
         }
         public int Calls { get; private set; }
+        public void SetApprovedBytes(byte[] bytes) =>
+            _approvedBytes = bytes ?? throw new ArgumentNullException(nameof(bytes));
 
         public Task<ServerAppCiAiWorkflowDefinitionBytes> ReadAsync(
             string repository,
@@ -555,7 +607,7 @@ public static class ServerAppCiAiProviderEvidenceCompositionContractChecks
             return Task.FromResult(new ServerAppCiAiWorkflowDefinitionBytes(
                 repository, workflowPath, runWorkflowRef,
                 _mismatchRunSha ? new string('f', 40) : runWorkflowSha,
-                approvedProtectedRef, approvedProtectedRevisionSha, _bytes, _bytes));
+                approvedProtectedRef, approvedProtectedRevisionSha, _bytes, _approvedBytes));
         }
     }
 
