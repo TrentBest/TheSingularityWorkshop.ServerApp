@@ -84,7 +84,7 @@ public sealed class GitHubApiCiAiWorkflowDefinitionReader : IServerAppCiAiWorkfl
 
         // The Contents API is expected to return JSON directly. Refuse redirects so a credential
         // or response cannot silently cross an origin or change the requested resource.
-        if (response.RequestMessage?.RequestUri != requestUri || response.StatusCode is >= System.Net.HttpStatusCode.MultipleChoices and < System.Net.HttpStatusCode.BadRequest)
+        if (response.RequestMessage?.RequestUri != requestUri || ((int)response.StatusCode >= 300 && (int)response.StatusCode < 400))
             throw new InvalidDataException("GitHub workflow content retrieval redirected away from the exact API request.");
         response.EnsureSuccessStatusCode();
 
