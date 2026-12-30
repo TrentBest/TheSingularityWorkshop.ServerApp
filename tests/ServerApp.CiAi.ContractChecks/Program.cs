@@ -26,6 +26,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("absent provider policy keeps host staging disabled", ServerAppCiAiHostOptionsContractChecks.AbsentConfigurationKeepsProviderStagingDisabled),
     ("complete provider policy binds the verified development profile", ServerAppCiAiHostOptionsContractChecks.CompleteConfigurationBindsTheVerifiedDevelopmentProfile),
     ("partial and unsafe provider policy fails closed", ServerAppCiAiHostOptionsContractChecks.PartialAndUnsafeConfigurationFailsClosed),
+    ("explicit provider policy registers read-only staging without approval or execution", ServerAppCiAiHostCompositionContractChecks.RegistersOnlyReadOnlyStagingWhenPolicyIsExplicit),
     ("provider observer rejects malformed exact-run identity before credential access", ServerAppCiAiProviderObservationContractChecks.RejectsMalformedIdentityBeforeCredentialAccess),
     ("provider event ref must match the persisted dispatch candidate", ServerAppCiAiProviderEvidenceCompositionContractChecks.RejectsMismatchedProviderEventRef),
     ("provider evidence staging resolves the exact durable dispatch and is replay-safe", ServerAppCiAiProviderEvidenceCompositionContractChecks.StagesProviderEvidenceFromExactPersistedRun),
