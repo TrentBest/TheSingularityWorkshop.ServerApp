@@ -1,6 +1,6 @@
 # CiAi host integration boundary
 
-**Status:** Source-implemented provider observation, bounded artifact retrieval, V1 provenance parsing, protected-workflow evaluation, profile-bound TRX verification, canonical V1 packet composition, durable evidence-admission ledger, dispatch-bound staging, and a durable exact-digest human-decision ledger with contract coverage. ServerApp CI now emits the exact run/attempt-bound provenance and TRX artifact pair, and the pair has been inspected from a successful exact-source run. The executable host still does not register provider observation, staging, or approval; governed FSM_Execution transition remains incomplete.
+**Status:** ServerApp CI emits exact run/attempt-bound CiAi provenance and TRX artifacts. With complete explicit host policy, the executable host conditionally registers the repository-bound read-only provider observer, immutable workflow reader, staging service, and durable admission/approval ledgers. Human approval coordinator, FSM_Execution acceptor, review/decision/apply routes, and task transition remain disabled.
 **Owner:** ServerApp for host authentication, durable mapping, provider staging, and human-approval gate; CiAi for evidence production; FSM_Execution for task lifecycle; Profiles for provider-neutral identity mapping.
 
 ## Producer artifact contract gate
@@ -18,11 +18,24 @@ The producer artifact gate is now satisfied for this development workflow. The h
 
 ## Fail-closed host policy configuration
 
-The bounded immutable-revision reader is implemented as `GitHubApiServerAppCiAiWorkflowDefinitionReader` and has contract coverage for exact commit-SHA reads, Git blob SHA verification, redirect rejection, unsafe paths, and size limits. `ServerAppCiAiObserverProfiles.Development` now matches the observed producer artifacts and required job.
+The bounded immutable-revision reader is implemented as `GitHubApiServerAppCiAiWorkflowDefinitionReader`. It fetches workflow bytes by exact commit SHA, verifies the returned path, bounded size, strict UTF-8 content, and Git blob SHA-1, and rejects redirects. Its HTTP client is configured with automatic redirects disabled.
 
-The next host-side slice adds `ServerAppCiAiHostOptions`, an optional all-or-none configuration contract for the repository, approved protected workflow ref/SHA, and distinct evidence-admission/evidence-approval journal paths. It binds only the verified development observer profile. Contract checks cover disabled-by-absence, complete configuration, partial configuration, invalid repository/ref, and journal-path collisions.
+`ServerAppCiAiHostOptions` is an optional all-or-none configuration contract for the exact public ServerApp repository, approved protected workflow ref/SHA, and distinct evidence-admission/evidence-approval journal paths. Absence disables the provider staging registration; partial or unsafe configuration fails host startup. The profile is repository-bound to `TrentBest/TheSingularityWorkshop.ServerApp`.
 
-This options contract is deliberately not registered into the executable host yet. It does not create a GitHub credential provider, instantiate provider/staging/approval services, map human review/decision/apply routes, or construct the FSM_Execution acceptance adapter. Those remain separate activation gates requiring a configured read-only credential source, a reviewed protected-workflow revision, durable task-store/repair-journal bootstrap and ownership, and human OIDC policy. No packet acceptance or task transition is implied.
+When the complete policy is present, `Program.cs` conditionally calls `AddServerAppCiAiProviderStaging`. That registration composes:
+
+- The exact `ServerAppCiAiObserverProfiles.Development` observer profile.
+- A tokenless, anonymous GitHub read provider restricted to the configured public ServerApp repository; cross-repository requests are rejected. It does not retrieve, create, or store credentials.
+- The provider run observer and bounded artifact transport.
+- The immutable-revision workflow reader, using a no-redirect HTTP client.
+- The durable evidence-admission and evidence-approval JSONL ledgers.
+- A `ServerAppCiAiProviderTrustPolicy` injected into staging. It checks the persisted dispatch repository, protected ref, and full protected revision SHA against the immutable host configuration before any provider access.
+
+This is deliberately a read-only staging composition, not approval activation. No human approval coordinator, FSM_Execution evidence acceptor, task coordinator, or review/decision/apply route is registered or mapped. The approval ledger is only a durable storage primitive at this stage. The producer notice receiver remains a pending receipt boundary and cannot itself create a staged evidence admission.
+
+Contract coverage verifies disabled-by-absence, all-or-none configuration, unsafe repository/ref and path rejection, trust-baseline substitution rejection, full DI resolution of the staging service and both ledgers, anonymous repository scoping, and the absence of approval/Execution services. Exact-source ServerApp CI [#52708402456](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/actions/runs/52708402456) passed all 51 workflow steps on [`9b941204`](https://github.com/TrentBest/TheSingularityWorkshop.ServerApp/commit/9b9412041857ad3c3433f403e9686068c79ca2ea). Its TRX artifact `18222859706` was inspected: 36 individual results, 36 executed, 36 passed, and zero failed or incomplete outcomes; it includes the read-only host-registration contract check.
+
+The host still requires its separately configured human/producer OIDC authorities, audiences, scopes, producer identity, approver ProfileIds, repository allowlist, and Profiles identity-binding storage at startup. No issuer, subject, approver identity, token, or protected-workflow revision is invented. No packet has been accepted into FSM_Execution and no task has been transitioned.
 
 ## Current verified checkpoint — 2026-12-30
 
