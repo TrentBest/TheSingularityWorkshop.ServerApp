@@ -62,6 +62,37 @@ public static class ServerAppCiAiProviderEvidenceCompositionContractChecks
             throw new InvalidOperationException("A workflow-content mismatch was treated as trusted evidence.");
     }
 
+    public static async Task RejectsMismatchedProviderEventRef()
+    {
+        using var fixture = await TestFixture.CreateAsync(workflowDispatch: true);
+        var mismatchedRun = fixture.Observation.Run with { EventRef = "refs/heads/attacker-controlled" };
+        var mismatchedObservation = fixture.Observation with { Run = mismatchedRun };
+        var rejected = false;
+        try
+        {
+            ServerAppCiAiProviderEvidencePacketComposer.Compose(
+                fixture.Request,
+                mismatchedObservation,
+                fixture.Archives,
+                fixture.Profile,
+                fixture.EventSha,
+                fixture.CheckoutRef,
+                fixture.CheckoutSha,
+                fixture.WorkflowSha,
+                "refs/heads/master",
+                new string('e', 40),
+                fixture.WorkflowBytes,
+                fixture.WorkflowBytes);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            rejected = true;
+        }
+
+        if (!rejected)
+            throw new InvalidOperationException("Provider event ref differing from the durable dispatch candidate was accepted.");
+    }
+
     public static async Task RejectsMismatchedPullRequestIdentity()
     {
         using var fixture = await TestFixture.CreateAsync(pullRequest: true);
@@ -686,6 +717,7 @@ public static class ServerAppCiAiProviderEvidenceCompositionContractChecks
                 pullRequest ? new[] { 7 } : Array.Empty<int>())
             {
                 WorkflowRef = workflowRef,
+                EventRef = eventRef,
                 PullRequestIdentities = pullRequest && pullRequestObservation is not null
                     ? new[] { pullRequestObservation }
                     : Array.Empty<CiProviderPullRequestObservation>()
