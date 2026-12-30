@@ -132,9 +132,10 @@ public sealed class JsonlServerAppCiAiEvidenceApprovalLedger
             expectedRequiredChecks: requiredChecks);
 
         ValidatePacketBinding(packet, mapping, binding, admission);
-        if (!trustDecision.IsTrusted || !trustDecision.IsFor(packet.Provenance) ||
+        if (!trustDecision.IsFor(packet.Provenance) ||
             !string.Equals(trustDecision.ApprovedProtectedRef, mapping.TrustedWorkflowRef, StringComparison.Ordinal) ||
-            !string.Equals(trustDecision.ApprovedProtectedRevisionSha, mapping.TrustedWorkflowSha, StringComparison.OrdinalIgnoreCase))
+            !string.Equals(trustDecision.ApprovedProtectedRevisionSha, mapping.TrustedWorkflowSha, StringComparison.OrdinalIgnoreCase) ||
+            (decision == ServerAppCiAiEvidenceApprovalDecision.Approved && !trustDecision.IsTrusted))
             throw new UnauthorizedAccessException("Human approval requires a trusted workflow decision for this exact staged packet and protected revision.");
 
         var receipt = new ServerAppCiAiEvidenceApprovalReceipt(
@@ -198,7 +199,7 @@ public sealed class JsonlServerAppCiAiEvidenceApprovalLedger
         }
     }
 
-    private static void ValidatePacketBinding(
+    internal static void ValidatePacketBinding(
         CiWorkflowEvidencePacket packet,
         CiAiRequestTaskMapping mapping,
         CiAiDispatchRunBinding binding,
