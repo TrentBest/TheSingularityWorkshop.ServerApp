@@ -56,19 +56,23 @@ var tests = new (string Name, Func<Task> Run)[]
 };
 
 var failures = new List<string>();
+var trxResults = new List<ServerAppCiAiTrxCheckResult>();
 foreach (var test in tests)
 {
     try
     {
         await test.Run();
+        trxResults.Add(new ServerAppCiAiTrxCheckResult(test.Name, true, null));
         Console.WriteLine($"PASS {test.Name}");
     }
     catch (Exception exception)
     {
         failures.Add($"{test.Name}: {exception}");
+        trxResults.Add(new ServerAppCiAiTrxCheckResult(test.Name, false, exception.Message));
         Console.WriteLine($"FAIL {test.Name}: {exception.Message}");
     }
 }
+ServerAppCiAiTrxResultWriter.WriteFromEnvironment(trxResults);
 if (failures.Count > 0)
 {
     Console.Error.WriteLine($"{failures.Count} CiAi notice contract check(s) failed.");
