@@ -4,6 +4,13 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using ServerApp.Authentication;
+using ServerApp.FileStore;
+using TheSingularityWorkshop.Profiles;
 using ServerApp.CiAi;
 using TheSingularityWorkshop.CiAi;
 using TheSingularityWorkshop.Execution;
@@ -552,6 +559,171 @@ public static class ServerAppCiAiProviderEvidenceCompositionContractChecks
         }
     }
 
+    public static async Task ApprovalCoordinatorRequiresHumanScopesAndAppliesOnlyApprovedDigest()
+    {
+        using var fixture = await TestFixture.CreateAsync(workflowDispatch: true);
+        var directory = Path.Combine(Path.GetTempPath(), "serverapp-evidence-approval-coordinator-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var (mappings, _) = CreateBoundDispatch(fixture, directory, bindRun: true);
+            var observer = new FakeProviderObserver(fixture.Observation, fixture.Archives);
+            var workflowReader = new FakeWorkflowDefinitionReader(fixture.WorkflowBytes);
+            var admissionLedger = new JsonlServerAppCiAiEvidenceAdmissionLedger(
+                Path.Combine(directory, "admissions.jsonl"));
+            var staging = new ServerAppCiAiProviderEvidenceStagingService(
+                mappings, observer, workflowReader, admissionLedger, fixture.Profile);
+            var staged = await staging.StageAsync("stage-request");
+            var approvalLedger = new JsonlServerAppCiAiEvidenceApprovalLedger(
+                Path.Combine(directory, "approvals.jsonl"), fixture.Profile);
+            var acceptor = new FakeExecutionEvidenceAcceptor();
+            var coordinator = new ServerAppCiAiEvidenceApprovalCoordinator(
+                mappings, admissionLedger, approvalLedger, workflowReader, acceptor, fixture.Profile);
+
+            var (readOnlyHuman, readOnlySettings) = await CreateHumanIdentityAsync(
+                directory, "read-only-human", includeDecisionScope: false);
+            var readerCallsBeforeUnauthorizedDecision = workflowReader.Calls;
+            var unauthorized = false;
+            try
+            {
+                await coordinator.RecordDecisionAsync(
+                    "stage-request", staged.Admission.Receipt.PacketSha256, readOnlyHuman, readOnlySettings,
+                    ServerAppCiAiEvidenceApprovalDecision.Approved);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                unauthorized = true;
+            }
+
+            var (human, settings) = await CreateHumanIdentityAsync(
+                directory, "approved-human", includeDecisionScope: true);
+            var review = await coordinator.GetReviewAsync("stage-request", human, settings);
+            var noApprovalApply = false;
+            try
+            {
+                await coordinator.ApplyApprovedAsync(
+                    "stage-request", staged.Admission.Receipt.PacketSha256, human, settings);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                noApprovalApply = true;
+            }
+
+            var wrongDigestRejected = false;
+            try
+            {
+                await coordinator.RecordDecisionAsync(
+                    "stage-request", new string('f', 64), human, settings,
+                    ServerAppCiAiEvidenceApprovalDecision.Approved);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                wrongDigestRejected = true;
+            }
+
+            var decision = await coordinator.RecordDecisionAsync(
+                "stage-request", staged.Admission.Receipt.PacketSha256, human, settings,
+                ServerAppCiAiEvidenceApprovalDecision.Approved, "Reviewed exact provider evidence.");
+            var retry = await coordinator.RecordDecisionAsync(
+                "stage-request", staged.Admission.Receipt.PacketSha256, human, settings,
+                ServerAppCiAiEvidenceApprovalDecision.Approved, "Reviewed exact provider evidence.");
+            var callsBeforeApply = acceptor.Calls;
+            var applied = await coordinator.ApplyApprovedAsync(
+                "stage-request", staged.Admission.Receipt.PacketSha256, human, settings);
+
+            if (!unauthorized || !noApprovalApply || !wrongDigestRejected ||
+                workflowReader.Calls == readerCallsBeforeUnauthorizedDecision ||
+                !review.WorkflowTrustDecision.IsTrusted ||
+                decision.Disposition != ServerAppCiAiEvidenceApprovalDisposition.Recorded ||
+                retry.Disposition != ServerAppCiAiEvidenceApprovalDisposition.Duplicate ||
+                callsBeforeApply != 0 || acceptor.Calls != 1 ||
+                applied != CiAiWorkflowEvidenceAcceptanceOutcome.Accepted ||
+                acceptor.PacketSha256 != staged.Admission.Receipt.PacketSha256 ||
+                acceptor.Dispatch?.Mapping.TaskId != staged.Dispatch.Mapping.TaskId ||
+                !acceptor.TrustDecisionTrusted || acceptor.RequiredCheckCount != 1)
+                throw new InvalidOperationException("Human OIDC scopes, exact-digest approval, or the post-approval Execution gate did not behave correctly.");
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    private static async Task<(ServerAppOidcHumanIdentity Identity, ServerAppOidcSettings Settings)>
+        CreateHumanIdentityAsync(string root, string suffix, bool includeDecisionScope)
+    {
+        var profileDirectory = Path.Combine(root, suffix + "-profiles");
+        Directory.CreateDirectory(profileDirectory);
+        var profileId = ProfileId.New();
+        var store = new FileProfileExternalIdentityBindingStore(profileDirectory);
+        await store.TryAddAsync(new ProfileExternalIdentityBinding(
+            profileId, new ExternalIdentityReference("https://human.example/", suffix + "-subject")));
+        var settings = new ServerAppOidcSettings(
+            new ServerAppOidcAuthority("https://human.example/", "serverapp-human"),
+            new ServerAppOidcAuthority("https://producer.example/", "serverapp-producer"),
+            "serverapp:approvals:read",
+            "serverapp:approvals:decide",
+            "https://producer.example/",
+            "ciai-service-principal",
+            "TrentBest/CiAi",
+            "repository",
+            "ciai:artifact:write",
+            "serverapp-ci-ai",
+            new HashSet<ProfileId> { profileId },
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "TrentBest/ServerApp" },
+            profileDirectory);
+        var scopes = includeDecisionScope
+            ? settings.HumanReadScope + " " + settings.HumanDecideScope
+            : settings.HumanReadScope;
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(ServerAppAuthenticationSchemes.ExternalIssuerClaim, "https://human.example/"),
+            new Claim(ServerAppAuthenticationSchemes.ExternalSubjectClaim, suffix + "-subject"),
+            new Claim("scope", scopes)
+        ], ServerAppAuthenticationSchemes.Human));
+        var services = new ServiceCollection();
+        services.AddSingleton<IAuthenticationService>(new ContractAuthenticationService(principal));
+        var context = new DefaultHttpContext { RequestServices = services.BuildServiceProvider() };
+        var identity = await new ServerAppOidcHumanProfileResolver(store, settings).ResolveAsync(context)
+            ?? throw new InvalidOperationException("Test human principal did not resolve through the Profiles binding store.");
+        return (identity, settings);
+    }
+
+    private sealed class ContractAuthenticationService : IAuthenticationService
+    {
+        private readonly ClaimsPrincipal _principal;
+        public ContractAuthenticationService(ClaimsPrincipal principal) => _principal = principal;
+        public Task<AuthenticateResult> AuthenticateAsync(HttpContext context, string? scheme) =>
+            Task.FromResult(scheme == ServerAppAuthenticationSchemes.Human
+                ? AuthenticateResult.Success(new AuthenticationTicket(_principal, ServerAppAuthenticationSchemes.Human))
+                : AuthenticateResult.NoResult());
+        public Task ChallengeAsync(HttpContext context, string? scheme, AuthenticationProperties? properties) => Task.CompletedTask;
+        public Task ForbidAsync(HttpContext context, string? scheme, AuthenticationProperties? properties) => Task.CompletedTask;
+    }
+
+    private sealed class FakeExecutionEvidenceAcceptor : IServerAppCiAiExecutionEvidenceAcceptor
+    {
+        public int Calls { get; private set; }
+        public string? PacketSha256 { get; private set; }
+        public CiAiRequestTaskMappingSnapshot? Dispatch { get; private set; }
+        public bool TrustDecisionTrusted { get; private set; }
+        public int RequiredCheckCount { get; private set; }
+
+        public CiAiWorkflowEvidenceAcceptanceOutcome Accept(
+            CiAiRequestTaskMappingSnapshot dispatch,
+            ReadOnlyMemory<byte> packetBytes,
+            CiWorkflowDefinitionTrustDecision trustDecision,
+            IEnumerable<CiWorkflowRequiredCheckBinding> expectedRequiredChecks,
+            DateTimeOffset now)
+        {
+            Calls++;
+            Dispatch = dispatch;
+            PacketSha256 = Convert.ToHexString(SHA256.HashData(packetBytes.Span)).ToLowerInvariant();
+            TrustDecisionTrusted = trustDecision.IsTrusted;
+            RequiredCheckCount = expectedRequiredChecks.Count();
+            return CiAiWorkflowEvidenceAcceptanceOutcome.Accepted;
+        }
+    }
     private sealed class TestFixture : IDisposable
     {
         private TestFixture(
