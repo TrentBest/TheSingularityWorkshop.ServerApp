@@ -722,7 +722,7 @@ static async Task<HttpResponseMessage> PostHttpAsync(
     {
         Content = JsonContent.Create(payload)
     };
-    request.Headers.Add("X-Test-Subject", subject);
+    if (!string.IsNullOrWhiteSpace(subject)) request.Headers.Add("X-Test-Subject", subject);
     if (scopes is not null) request.Headers.Add("X-Test-Scope", scopes);
     return await client.SendAsync(request);
 }
