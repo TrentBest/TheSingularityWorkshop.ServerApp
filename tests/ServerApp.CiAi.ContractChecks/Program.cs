@@ -22,6 +22,7 @@ using TheSingularityWorkshop.Execution;
 
 var tests = new (string Name, Func<Task> Run)[]
 {
+    ("ServerApp observer profile matches the exact CI producer artifact contract", ServerAppObserverProfileMatchesProducer),
     ("provider observer rejects malformed exact-run identity before credential access", ServerAppCiAiProviderObservationContractChecks.RejectsMalformedIdentityBeforeCredentialAccess),
     ("provider event ref must match the persisted dispatch candidate", ServerAppCiAiProviderEvidenceCompositionContractChecks.RejectsMismatchedProviderEventRef),
     ("provider evidence staging resolves the exact durable dispatch and is replay-safe", ServerAppCiAiProviderEvidenceCompositionContractChecks.StagesProviderEvidenceFromExactPersistedRun),
@@ -83,6 +84,22 @@ else
     Console.WriteLine($"All {tests.Length} CiAi notice contract checks passed.");
 }
 
+
+static Task ServerAppObserverProfileMatchesProducer()
+{
+    var profile = ServerAppCiAiObserverProfiles.Development;
+    Assert(profile.Id == "serverapp-development-v1" &&
+        profile.WorkflowPath == ".github/workflows/ci.yml" &&
+        profile.ProvenanceArtifactName(42, 3) == "serverapp-workflow-provenance-42-3" &&
+        profile.TestArtifactName(42, 3) == "serverapp-test-results-42-3" &&
+        profile.ProvenanceEntryName == "workflow-provenance.json" &&
+        profile.TrxEntryName == "results.trx" &&
+        profile.TestProviderLabel == "ServerApp CiAi contract checks" &&
+        profile.RequiredJobKey == "build-and-contract-checks" &&
+        profile.RequiredJobName == "build-and-contract-checks",
+        "ServerApp observer profile drifted from the exact workflow producer artifact/job contract.");
+    return Task.CompletedTask;
+}
 
 static Task NoticeCapabilityIsV1()
 {
