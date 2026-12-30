@@ -9,6 +9,10 @@
   <ItemGroup>
     <ProjectReference Include="../ServerApp.Core/ServerApp.Core.csproj" />
     <ProjectReference Include="../../_deps/FSM_Execution/src/Execution.Workflow/Execution.Workflow.csproj" />
-    <ProjectReference Include="../../_deps/FSM_COS/src/FSM_COS/FSM_COS.csproj" />
+    <!-- Keep FSM_COS on the same pinned repository sources as Execution.Workflow.
+         Its default package mode can load the frozen FSM_API 1.0.13 binary, which predates
+         the nested FsmApi.Create surface required by the pinned Execution lifecycle. -->
+    <ProjectReference Include="../../_deps/FSM_COS/src/FSM_COS/FSM_COS.csproj"
+                      AdditionalProperties="WorkshopUseRepositorySources=true" />
   </ItemGroup>
 </Project>
