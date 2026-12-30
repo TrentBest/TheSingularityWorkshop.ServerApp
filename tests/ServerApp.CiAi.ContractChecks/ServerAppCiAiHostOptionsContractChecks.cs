@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Configuration;
+using ServerApp.CiAi;
 using ServerApp.Host;
 
 public static class ServerAppCiAiHostOptionsContractChecks
@@ -30,6 +31,30 @@ public static class ServerAppCiAiHostOptionsContractChecks
             options.ObserverProfile.Id != "serverapp-development-v1" ||
             options.ObserverProfile.RequiredJobKey != "build-and-contract-checks")
             throw new InvalidOperationException("Complete host policy did not bind the exact verified development observer profile.");
+
+        var trustPolicy = new ServerAppCiAiProviderTrustPolicy(
+            options.Repository, options.ApprovedProtectedRef, options.ApprovedProtectedRevisionSha);
+        trustPolicy.ValidateDispatch(
+            options.Repository, options.ApprovedProtectedRef, options.ApprovedProtectedRevisionSha);
+        foreach (var substitution in new[]
+        {
+            (Repository: options.Repository, Ref: options.ApprovedProtectedRef, Sha: new string('b', 40)),
+            (Repository: options.Repository, Ref: "refs/heads/attacker", Sha: options.ApprovedProtectedRevisionSha),
+            (Repository: "attacker/ServerApp", Ref: options.ApprovedProtectedRef, Sha: options.ApprovedProtectedRevisionSha)
+        })
+        {
+            var rejected = false;
+            try
+            {
+                trustPolicy.ValidateDispatch(substitution.Repository, substitution.Ref, substitution.Sha);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                rejected = true;
+            }
+            if (!rejected)
+                throw new InvalidOperationException("Persisted dispatch substituted the immutable host-approved trust baseline.");
+        }
         return Task.CompletedTask;
     }
 
