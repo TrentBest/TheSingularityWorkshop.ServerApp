@@ -275,6 +275,45 @@ public static class ServerAppCiAiProviderEvidenceCompositionContractChecks
         }
     }
 
+    public static async Task RejectsHostTrustBaselineMismatchBeforeProviderAccess()
+    {
+        using var fixture = await TestFixture.CreateAsync(workflowDispatch: true);
+        var directory = Path.Combine(Path.GetTempPath(), "serverapp-provider-trust-baseline-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var (mappings, mapping) = CreateBoundDispatch(fixture, directory, bindRun: true);
+            var observer = new FakeProviderObserver(fixture.Observation, fixture.Archives);
+            var workflowReader = new FakeWorkflowDefinitionReader(fixture.WorkflowBytes);
+            var ledger = new JsonlServerAppCiAiEvidenceAdmissionLedger(
+                Path.Combine(directory, "admissions.jsonl"));
+            var policy = new ServerAppCiAiProviderTrustPolicy(
+                mapping.Repository, mapping.TrustedWorkflowRef, new string('f', 40));
+            var staging = new ServerAppCiAiProviderEvidenceStagingService(
+                mappings, observer, workflowReader, ledger, fixture.Profile,
+                trustPolicy: policy);
+
+            var rejected = false;
+            try
+            {
+                await staging.StageAsync(mapping.RequestId);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                rejected = true;
+            }
+
+            if (!rejected || observer.ObserveCalls != 0 || observer.DownloadCalls != 0 ||
+                workflowReader.Calls != 0 || ledger.GetAll().Count != 0)
+                throw new InvalidOperationException(
+                    "A dispatch outside the immutable host trust baseline reached provider access or evidence admission.");
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     public static async Task HumanApprovalLedgerBindsExactPacketAndReplays()
     {
         using var fixture = await TestFixture.CreateAsync(workflowDispatch: true);
