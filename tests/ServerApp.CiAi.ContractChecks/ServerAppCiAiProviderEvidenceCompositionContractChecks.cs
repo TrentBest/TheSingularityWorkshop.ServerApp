@@ -248,7 +248,8 @@ public static class ServerAppCiAiProviderEvidenceCompositionContractChecks
             var ledger = new JsonlServerAppCiAiEvidenceAdmissionLedger(
                 Path.Combine(directory, "admissions.jsonl"));
             var staging = new ServerAppCiAiProviderEvidenceStagingService(
-                mappings, observer, workflowReader, ledger, fixture.Profile);
+                mappings, observer, workflowReader, ledger, fixture.Profile,
+                trustPolicy: CreateTrustPolicy(fixture.Mapping));
 
             var first = await staging.StageAsync(mapping.RequestId);
             var retry = await staging.StageAsync(mapping.RequestId);
@@ -327,7 +328,8 @@ public static class ServerAppCiAiProviderEvidenceCompositionContractChecks
             var admissionLedger = new JsonlServerAppCiAiEvidenceAdmissionLedger(
                 Path.Combine(directory, "admissions.jsonl"));
             var staging = new ServerAppCiAiProviderEvidenceStagingService(
-                mappings, observer, workflowReader, admissionLedger, fixture.Profile);
+                mappings, observer, workflowReader, admissionLedger, fixture.Profile,
+                trustPolicy: CreateTrustPolicy(fixture.Mapping));
             var staged = await staging.StageAsync("stage-request");
 
             var approvalPath = Path.Combine(directory, "approvals.jsonl");
@@ -383,7 +385,8 @@ public static class ServerAppCiAiProviderEvidenceCompositionContractChecks
                 Path.Combine(directory, "admissions.jsonl"));
             var staging = new ServerAppCiAiProviderEvidenceStagingService(
                 mappings, new FakeProviderObserver(fixture.Observation, fixture.Archives),
-                workflowReader, admissionLedger, fixture.Profile);
+                workflowReader, admissionLedger, fixture.Profile,
+                trustPolicy: CreateTrustPolicy(fixture.Mapping));
             var staged = await staging.StageAsync("stage-request");
             var approvals = new JsonlServerAppCiAiEvidenceApprovalLedger(
                 Path.Combine(directory, "approvals.jsonl"), fixture.Profile);
@@ -431,7 +434,8 @@ public static class ServerAppCiAiProviderEvidenceCompositionContractChecks
             var admissionLedger = new JsonlServerAppCiAiEvidenceAdmissionLedger(
                 Path.Combine(directory, "admissions.jsonl"));
             var staging = new ServerAppCiAiProviderEvidenceStagingService(
-                mappings, observer, workflowReader, admissionLedger, fixture.Profile);
+                mappings, observer, workflowReader, admissionLedger, fixture.Profile,
+                trustPolicy: CreateTrustPolicy(fixture.Mapping));
             var staged = await staging.StageAsync("stage-request");
             var untrusted = ServerAppCiAiProviderEvidencePacketComposer.Compose(
                 fixture.Request, fixture.Observation, fixture.Archives, fixture.Profile,
@@ -474,7 +478,8 @@ public static class ServerAppCiAiProviderEvidenceCompositionContractChecks
             var ledger = new JsonlServerAppCiAiEvidenceAdmissionLedger(
                 Path.Combine(directory, "admissions.jsonl"));
             var staging = new ServerAppCiAiProviderEvidenceStagingService(
-                mappings, observer, workflowReader, ledger, fixture.Profile);
+                mappings, observer, workflowReader, ledger, fixture.Profile,
+                trustPolicy: CreateTrustPolicy(fixture.Mapping));
 
             var rejected = false;
             try
@@ -507,7 +512,8 @@ public static class ServerAppCiAiProviderEvidenceCompositionContractChecks
             var ledger = new JsonlServerAppCiAiEvidenceAdmissionLedger(
                 Path.Combine(directory, "admissions.jsonl"));
             var staging = new ServerAppCiAiProviderEvidenceStagingService(
-                mappings, observer, workflowReader, ledger, fixture.Profile);
+                mappings, observer, workflowReader, ledger, fixture.Profile,
+                trustPolicy: CreateTrustPolicy(fixture.Mapping));
 
             var rejected = false;
             try
@@ -663,7 +669,8 @@ public static class ServerAppCiAiProviderEvidenceCompositionContractChecks
             var admissionLedger = new JsonlServerAppCiAiEvidenceAdmissionLedger(
                 Path.Combine(directory, "admissions.jsonl"));
             var staging = new ServerAppCiAiProviderEvidenceStagingService(
-                mappings, observer, workflowReader, admissionLedger, fixture.Profile);
+                mappings, observer, workflowReader, admissionLedger, fixture.Profile,
+                trustPolicy: CreateTrustPolicy(fixture.Mapping));
             var staged = await staging.StageAsync("stage-request");
             var approvalLedger = new JsonlServerAppCiAiEvidenceApprovalLedger(
                 Path.Combine(directory, "approvals.jsonl"), fixture.Profile);
@@ -1102,4 +1109,7 @@ public static class ServerAppCiAiProviderEvidenceCompositionContractChecks
             }
         }
     }
+    private static ServerAppCiAiProviderTrustPolicy CreateTrustPolicy(CiAiRequestTaskMapping mapping) =>
+        new(mapping.Repository, mapping.TrustedWorkflowRef, mapping.TrustedWorkflowSha);
+
 }
