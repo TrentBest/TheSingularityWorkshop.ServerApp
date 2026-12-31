@@ -62,7 +62,8 @@ var tests = new (string Name, Func<Task> Run)[]
     ("credential-bearing retrieval query is rejected before exact-body persistence", RejectsCredentialBearingUrl),
     ("oversized and expired artifacts are rejected before receipt persistence", RejectsOversizedAndExpiredArtifacts),
     ("unbound dispatch intent cannot receive an artifact notice", RejectsUnboundDispatch),
-    ("duplicate JSON properties are rejected before receipt persistence", RejectsDuplicateProperties)
+    ("duplicate JSON properties are rejected before receipt persistence", RejectsDuplicateProperties),
+    ("notice verification journal persists exact receipt identity and replay-safe outcomes", ServerAppCiAiNoticeVerificationJournalContractChecks.JournalPersistsExactReceiptIdentityAndTerminalOutcomes)
 };
 
 var failures = new List<string>();
