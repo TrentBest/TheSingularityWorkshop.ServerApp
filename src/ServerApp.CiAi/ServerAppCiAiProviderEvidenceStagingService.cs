@@ -79,7 +79,7 @@ public sealed class ServerAppCiAiProviderEvidenceStagingService
     private readonly JsonlServerAppCiAiEvidenceAdmissionLedger _admissions;
     private readonly CiWorkflowObserverProfile _profile;
     private readonly TimeProvider _timeProvider;
-    private readonly ServerAppCiAiProviderTrustPolicy? _trustPolicy;
+    private readonly ServerAppCiAiProviderTrustPolicy _trustPolicy;
 
     public ServerAppCiAiProviderEvidenceStagingService(
         JsonlCiAiRequestTaskMappingJournal mappings,
@@ -87,16 +87,16 @@ public sealed class ServerAppCiAiProviderEvidenceStagingService
         IServerAppCiAiWorkflowDefinitionReader workflowReader,
         JsonlServerAppCiAiEvidenceAdmissionLedger admissions,
         CiWorkflowObserverProfile profile,
-        TimeProvider? timeProvider = null,
-        ServerAppCiAiProviderTrustPolicy? trustPolicy = null)
+        ServerAppCiAiProviderTrustPolicy trustPolicy,
+        TimeProvider? timeProvider = null)
     {
         _mappings = mappings ?? throw new ArgumentNullException(nameof(mappings));
         _provider = provider ?? throw new ArgumentNullException(nameof(provider));
         _workflowReader = workflowReader ?? throw new ArgumentNullException(nameof(workflowReader));
         _admissions = admissions ?? throw new ArgumentNullException(nameof(admissions));
         _profile = profile ?? throw new ArgumentNullException(nameof(profile));
+        _trustPolicy = trustPolicy ?? throw new ArgumentNullException(nameof(trustPolicy));
         _timeProvider = timeProvider ?? TimeProvider.System;
-        _trustPolicy = trustPolicy;
     }
 
     /// <summary>
@@ -114,7 +114,7 @@ public sealed class ServerAppCiAiProviderEvidenceStagingService
         var resolvedAt = _timeProvider.GetUtcNow();
         var dispatch = _mappings.GetActionable(requestId, resolvedAt);
         var mapping = dispatch.Mapping.Validate();
-        _trustPolicy?.ValidateDispatch(
+        _trustPolicy.ValidateDispatch(
             mapping.Repository, mapping.TrustedWorkflowRef, mapping.TrustedWorkflowSha);
         var binding = dispatch.RunBinding
             ?? throw new InvalidOperationException("Provider evidence requires a persisted exact-run binding.");
