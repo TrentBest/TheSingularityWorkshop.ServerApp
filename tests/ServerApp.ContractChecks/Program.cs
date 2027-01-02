@@ -147,6 +147,14 @@ static Task CanonicalExecutionStreamRejectsInvalidOrderingAndDuplicates()
         Guid.Parse("95000000-0000-0000-0000-000000000007"), "other-run", "scheduler-a",
         CanonicalExecutionInput.CurrentSchemaVersion, 2, 5, 42, "state-a", "input")),
         "The stream accepted an input from another run.");
+    MustReject(() => stream.Accept(new CanonicalExecutionInput(
+        Guid.Parse("95000000-0000-0000-0000-000000000008"), "run-a", "other-scheduler",
+        CanonicalExecutionInput.CurrentSchemaVersion, 2, 5, 42, "state-a", "input")),
+        "The stream accepted an input from another scheduler.");
+    MustReject(() => stream.Accept(new CanonicalExecutionInput(
+        Guid.Parse("95000000-0000-0000-0000-000000000009"), "run-a", "scheduler-a",
+        CanonicalExecutionInput.CurrentSchemaVersion, 1, 5, 42, "state-a", "different-input")),
+        "The stream accepted a second input ID for an occupied sequence.");
     return Task.CompletedTask;
 }
 
