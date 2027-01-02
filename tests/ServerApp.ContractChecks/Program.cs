@@ -119,6 +119,9 @@ static Task CanonicalExecutionStreamAcceptsOrderedInputsAndRetries()
     Assert(stream.Accept(second) == CanonicalExecutionInputDisposition.Accepted &&
            stream.LastSequence == 2 && stream.LastTick == 4 && stream.AcceptedCount == 2,
         "The next ordered input did not advance the stream exactly once.");
+    Assert(stream.Accept(first) == CanonicalExecutionInputDisposition.Duplicate &&
+           stream.LastSequence == 2 && stream.LastTick == 4 && stream.AcceptedCount == 2,
+        "A retry of an earlier accepted input was not idempotent after the stream advanced.");
     return Task.CompletedTask;
 }
 
@@ -168,12 +171,16 @@ static Task CanonicalExecutionInputRejectsInvalidBounds()
     }
     catch (ArgumentOutOfRangeException) { }
 
+    _ = new CanonicalExecutionInput(Guid.NewGuid(), "run-a", "scheduler-a",
+        CanonicalExecutionInput.CurrentSchemaVersion, 1, 0, 42, "state-a",
+        new string('é', CanonicalExecutionInput.MaximumPayloadBytes / 2));
+
     try
     {
         _ = new CanonicalExecutionInput(Guid.NewGuid(), "run-a", "scheduler-a",
             CanonicalExecutionInput.CurrentSchemaVersion, 1, 0, 42, "state-a",
-            new string('x', CanonicalExecutionInput.MaximumPayloadBytes + 1));
-        throw new InvalidOperationException("An oversized payload was accepted.");
+            new string('é', (CanonicalExecutionInput.MaximumPayloadBytes / 2) + 1));
+        throw new InvalidOperationException("A UTF-8 payload exceeding 64 KiB was accepted.");
     }
     catch (ArgumentOutOfRangeException) { }
     return Task.CompletedTask;
