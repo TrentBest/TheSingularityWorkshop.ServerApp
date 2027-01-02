@@ -151,6 +151,7 @@ The diagnostic adapter and composed role adapters are in-process fixtures; the c
 ## 🟪 07 — Documentation and next steps
 
 - [ServerApp Domain Charter](docs/SERVERAPP_DOMAIN_CHARTER.md) — host responsibilities, cross-repository handoffs, capability maturity, and evidence matrix.
+- [Security Gauntlet and SURPS](docs/SECURITY_GAUNTLET_AND_SURPS.md) — authorized adversarial scenarios, bounded-security properties, evidence requirements, and the immersive security-experience roadmap.
 - [ServerApp Experience Brief](docs/SERVERAPP_EXPERIENCE_BRIEF.md) — draft StoryBuilder coordination brief; owner review and visual acceptance are pending.
 - [OpenClaw Capability Host Contract](docs/OPENCLAW_CAPABILITY_HOST_CONTRACT.md) — historical proposal only; explicitly backburnered and not an active integration target.
 - [Architecture](docs/ARCHITECTURE.md) — system boundaries, server roles, provisioning model, and proof sequence.
