@@ -5,6 +5,7 @@
 
 - [Fleet Observatory](https://trentbest.github.io/TheSingularityWorkshop.ServerApp/) — static evidence and architecture surface; not a live fleet dashboard.
 - [ServerApp Domain Charter](docs/SERVERAPP_DOMAIN_CHARTER.md) — domain ownership, cross-repository boundaries, maturity vocabulary, and current capability/evidence matrix.
+- [Security Gauntlet and SURPS](docs/SECURITY_GAUNTLET_AND_SURPS.md) — authorized adversarial test programme, mathematical resource bounds, evidence rules, and the visitor-facing SURPS series.
 - [ServerApp Experience Brief](docs/SERVERAPP_EXPERIENCE_BRIEF.md) — draft StoryBuilder Pages narrative and evidence brief; owner review pending.
 - [README](README.md) — project orientation and current maturity.
 - [Railway Simulation Session](docs/RAILWAY_SIMULATION_SESSION.md) — pinned Physics adapter, fixed-step session contract, durable command/observation journal, and current replay/transport gaps.
