@@ -65,7 +65,11 @@ public sealed class JsonlServerAppCiAiNoticeVerificationJournal
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(admissionId);
             if (current.State == ServerAppCiAiNoticeVerificationState.Verified)
+            {
+                if (!string.Equals(current.AdmissionId, admissionId, StringComparison.Ordinal))
+                    throw new InvalidOperationException("A verified receipt cannot be rebound to a different evidence admission.");
                 return current;
+            }
             if (current.State is ServerAppCiAiNoticeVerificationState.Rejected)
                 throw new InvalidOperationException("Rejected notice verification cannot become verified.");
             return current with
@@ -152,8 +156,9 @@ public sealed class JsonlServerAppCiAiNoticeVerificationJournal
             if (_current.TryGetValue(record.ReceiptId, out var previous))
             {
                 if (!string.Equals(previous.PayloadSha256, record.PayloadSha256, StringComparison.Ordinal) ||
-                    record.UpdatedAt < previous.UpdatedAt || record.AttemptCount < previous.AttemptCount)
-                    throw new InvalidDataException("Verification journal replay detected a conflicting or regressing transition.");
+                    record.UpdatedAt < previous.UpdatedAt || record.AttemptCount < previous.AttemptCount ||
+                    !IsAllowedTransition(previous, record))
+                    throw new InvalidDataException("Verification journal replay detected a conflicting, regressing, or illegal transition.");
             }
             else if (record.State != ServerAppCiAiNoticeVerificationState.Pending || record.AttemptCount != 0)
             {
@@ -175,9 +180,31 @@ public sealed class JsonlServerAppCiAiNoticeVerificationJournal
         _current[record.ReceiptId] = record;
     }
 
+    private static bool IsAllowedTransition(
+        ServerAppCiAiNoticeVerificationRecord previous,
+        ServerAppCiAiNoticeVerificationRecord next)
+    {
+        if (previous.State is ServerAppCiAiNoticeVerificationState.Verified or ServerAppCiAiNoticeVerificationState.Rejected)
+            return previous == next;
+
+        return next.State switch
+        {
+            ServerAppCiAiNoticeVerificationState.Pending => false,
+            ServerAppCiAiNoticeVerificationState.RetryableFailure =>
+                next.AttemptCount == previous.AttemptCount + 1,
+            ServerAppCiAiNoticeVerificationState.Verified =>
+                next.AttemptCount == previous.AttemptCount &&
+                !string.IsNullOrWhiteSpace(next.AdmissionId),
+            ServerAppCiAiNoticeVerificationState.Rejected =>
+                next.AttemptCount == previous.AttemptCount,
+            _ => false
+        };
+    }
+
     private static void ValidateReceipt(CiAiArtifactNoticeReceipt receipt)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(receipt.ReceiptId);
+        ArgumentNullException.ThrowIfNull(receipt.PayloadUtf8);
         ValidateDigest(receipt.PayloadSha256);
         var digest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(receipt.PayloadUtf8)))
             .ToLowerInvariant();
@@ -201,7 +228,7 @@ public sealed class JsonlServerAppCiAiNoticeVerificationJournal
 
     private static void ValidateDigest(string digest)
     {
-        if (digest.Length != 64 || !digest.All(Uri.IsHexDigit) || digest != digest.ToLowerInvariant())
+        if (string.IsNullOrEmpty(digest) || digest.Length != 64 || !digest.All(Uri.IsHexDigit) || digest != digest.ToLowerInvariant())
             throw new InvalidDataException("Verification digest must be a lowercase SHA-256 value.");
     }
 
