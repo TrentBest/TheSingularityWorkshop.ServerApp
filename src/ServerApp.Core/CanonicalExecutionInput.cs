@@ -100,6 +100,7 @@ public sealed class CanonicalExecutionInputStream
 {
     private readonly string _runId;
     private readonly string _schedulerId;
+    private readonly object _gate = new();
     private readonly Dictionary<Guid, string> _digestsById = new();
     private readonly Dictionary<long, Guid> _idsBySequence = new();
     private long _lastSequence;
@@ -115,9 +116,20 @@ public sealed class CanonicalExecutionInputStream
             throw new ArgumentOutOfRangeException(nameof(runId), "Stream identifiers are limited to 128 characters.");
     }
 
-    public long LastSequence => _lastSequence;
-    public long LastTick => _lastTick;
-    public int AcceptedCount => _digestsById.Count;
+    public long LastSequence
+    {
+        get { lock (_gate) return _lastSequence; }
+    }
+
+    public long LastTick
+    {
+        get { lock (_gate) return _lastTick; }
+    }
+
+    public int AcceptedCount
+    {
+        get { lock (_gate) return _digestsById.Count; }
+    }
 
     public CanonicalExecutionInputDisposition Accept(CanonicalExecutionInput input)
     {
@@ -128,24 +140,27 @@ public sealed class CanonicalExecutionInputStream
             throw new InvalidOperationException("The input belongs to a different scheduler.");
         var digest = input.ComputeDigest();
 
-        if (_digestsById.TryGetValue(input.InputId, out var existingDigest))
+        lock (_gate)
         {
-            if (StringComparer.Ordinal.Equals(existingDigest, digest))
-                return CanonicalExecutionInputDisposition.Duplicate;
-            throw new InvalidOperationException("An input ID was reused with different content.");
+            if (_digestsById.TryGetValue(input.InputId, out var existingDigest))
+            {
+                if (StringComparer.Ordinal.Equals(existingDigest, digest))
+                    return CanonicalExecutionInputDisposition.Duplicate;
+                throw new InvalidOperationException("An input ID was reused with different content.");
+            }
+
+            if (_idsBySequence.ContainsKey(input.Sequence))
+                throw new InvalidOperationException("A sequence number was reused by a different input.");
+            if (input.Sequence != checked(_lastSequence + 1))
+                throw new InvalidOperationException("The input sequence contains a gap or is out of order.");
+            if (_lastSequence > 0 && input.Tick < _lastTick)
+                throw new InvalidOperationException("Execution ticks cannot move backwards.");
+
+            _digestsById.Add(input.InputId, digest);
+            _idsBySequence.Add(input.Sequence, input.InputId);
+            _lastSequence = input.Sequence;
+            _lastTick = input.Tick;
+            return CanonicalExecutionInputDisposition.Accepted;
         }
-
-        if (_idsBySequence.ContainsKey(input.Sequence))
-            throw new InvalidOperationException("A sequence number was reused by a different input.");
-        if (input.Sequence != checked(_lastSequence + 1))
-            throw new InvalidOperationException("The input sequence contains a gap or is out of order.");
-        if (_lastSequence > 0 && input.Tick < _lastTick)
-            throw new InvalidOperationException("Execution ticks cannot move backwards.");
-
-        _digestsById.Add(input.InputId, digest);
-        _idsBySequence.Add(input.Sequence, input.InputId);
-        _lastSequence = input.Sequence;
-        _lastTick = input.Tick;
-        return CanonicalExecutionInputDisposition.Accepted;
     }
 }
