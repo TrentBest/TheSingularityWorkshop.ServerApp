@@ -29,3 +29,5 @@
 
 - [Hosted Market-Economy Simulation](docs/HOSTED_MARKET_ECONOMY_SIMULATION.md) — Economy-owned ledger events routed through ServerApp's deterministic simulation fabric.
 - [Autonomous Swarm Simulation](docs/AUTONOMOUS_SWARM_SIMULATION.md) — bounded virtual-agent coordination, task acknowledgements, resource accounting, deterministic replay, and safety boundaries.
+
+- [CiAi notice-verification binary record format](docs/NOTICE_VERIFICATION_BINARY_FORMAT.md)
