@@ -94,7 +94,7 @@ public static class ServerAppCiAiNoticeVerificationRecordBinaryCodec
         if (string.IsNullOrWhiteSpace(record.ReceiptId) ||
             StrictUtf8.GetByteCount(record.ReceiptId) is 0 or > MaximumReceiptIdBytes)
             throw new InvalidDataException("Receipt identity is empty or exceeds its binary field limit.");
-        if (record.PayloadSha256.Length != 64 ||
+        if (string.IsNullOrEmpty(record.PayloadSha256) || record.PayloadSha256.Length != 64 ||
             !record.PayloadSha256.All(Uri.IsHexDigit) ||
             record.PayloadSha256 != record.PayloadSha256.ToLowerInvariant())
             throw new InvalidDataException("Payload digest must be a lowercase SHA-256 value.");
