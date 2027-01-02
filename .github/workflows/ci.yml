@@ -78,6 +78,12 @@ jobs:
           path: artifacts/workflow-provenance/workflow-provenance.json
           if-no-files-found: error
           retention-days: 30
+      - name: Checkout FSM_Serialization source (pinned)
+        uses: actions/checkout@v4
+        with:
+          repository: TrentBest/TheSingularityWorkshop.FSM_Serialization
+          ref: b3e37f811cd3edb817913fdca1aa9ea10542b3aa
+          path: _deps/FSM_Serialization
       - name: Checkout FSM_Execution workflow source (pinned)
         uses: actions/checkout@v4
         with:
