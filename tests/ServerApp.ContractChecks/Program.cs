@@ -54,6 +54,10 @@ var checks = new (string Name, Func<Task> Run)[]
     ("simulation fabric isolates participant handler failures", SimulationFabricIsolatesHandlerFailures),
     ("simulation fabric rejects virtual-time regression", SimulationFabricRejectsTimeRegression),
     ("simulation fabric normalizes participant identifiers and message types", SimulationFabricNormalizesIdentifiers),
+    ("canonical execution input has a stable digest", CanonicalExecutionInputHasStableDigest),
+    ("canonical execution stream accepts ordered inputs and identical retries", CanonicalExecutionStreamAcceptsOrderedInputsAndRetries),
+    ("canonical execution stream rejects gaps, regressions, and changed duplicates", CanonicalExecutionStreamRejectsInvalidOrderingAndDuplicates),
+    ("canonical execution input rejects unsupported schema and oversized payload", CanonicalExecutionInputRejectsInvalidBounds),
     ("hosted market economy routes all ledger events through institution participants", HostedMarketEconomyRoutesEvents),
     ("hosted market economy delivery is deterministic across runs", HostedMarketEconomyIsDeterministic),
     ("Bunnies collectible registration requires host authorization", HostedBunniesCollectibleRequiresHostAuthorization),
@@ -90,6 +94,87 @@ foreach (var check in checks)
 Console.WriteLine($"{checks.Length - failures.Count}/{checks.Length} contract checks passed.");
 return failures.Count == 0 ? 0 : 1;
 
+
+
+static Task CanonicalExecutionInputHasStableDigest()
+{
+    var input = CreateCanonicalInput(Guid.Parse("95000000-0000-0000-0000-000000000001"), 1, 4);
+    var equivalent = CreateCanonicalInput(Guid.Parse("95000000-0000-0000-0000-000000000001"), 1, 4);
+    Assert(input.ComputeDigest().Length == 64 &&
+           input.ComputeDigest() == equivalent.ComputeDigest() &&
+           input.ComputeDigest() == input.ComputeDigest().ToLowerInvariant(),
+        "Equivalent canonical records did not produce the same lowercase SHA-256 digest.");
+    return Task.CompletedTask;
+}
+
+static Task CanonicalExecutionStreamAcceptsOrderedInputsAndRetries()
+{
+    var stream = new CanonicalExecutionInputStream("run-a", "scheduler-a");
+    var first = CreateCanonicalInput(Guid.Parse("95000000-0000-0000-0000-000000000002"), 1, 4);
+    var second = CreateCanonicalInput(Guid.Parse("95000000-0000-0000-0000-000000000003"), 2, 4);
+    Assert(stream.Accept(first) == CanonicalExecutionInputDisposition.Accepted,
+        "The first canonical input was not accepted.");
+    Assert(stream.Accept(first) == CanonicalExecutionInputDisposition.Duplicate,
+        "An identical retry was not recognized as a duplicate.");
+    Assert(stream.Accept(second) == CanonicalExecutionInputDisposition.Accepted &&
+           stream.LastSequence == 2 && stream.LastTick == 4 && stream.AcceptedCount == 2,
+        "The next ordered input did not advance the stream exactly once.");
+    return Task.CompletedTask;
+}
+
+static Task CanonicalExecutionStreamRejectsInvalidOrderingAndDuplicates()
+{
+    static void MustReject(Action action, string message)
+    {
+        try { action(); }
+        catch (InvalidOperationException) { return; }
+        throw new InvalidOperationException(message);
+    }
+
+    var stream = new CanonicalExecutionInputStream("run-a", "scheduler-a");
+    var first = CreateCanonicalInput(Guid.Parse("95000000-0000-0000-0000-000000000004"), 1, 5);
+    stream.Accept(first);
+    MustReject(() => stream.Accept(CreateCanonicalInput(
+        Guid.Parse("95000000-0000-0000-0000-000000000005"), 3, 5)),
+        "The stream accepted a sequence gap.");
+    MustReject(() => stream.Accept(CreateCanonicalInput(
+        Guid.Parse("95000000-0000-0000-0000-000000000006"), 2, 4)),
+        "The stream accepted a tick regression.");
+    MustReject(() => stream.Accept(CreateCanonicalInput(
+        first.InputId, 1, 5, payload: "changed")),
+        "The stream accepted changed content under an existing input ID.");
+    MustReject(() => stream.Accept(new CanonicalExecutionInput(
+        Guid.Parse("95000000-0000-0000-0000-000000000007"), "other-run", "scheduler-a",
+        CanonicalExecutionInput.CurrentSchemaVersion, 2, 5, 42, "state-a", "input")),
+        "The stream accepted an input from another run.");
+    return Task.CompletedTask;
+}
+
+static Task CanonicalExecutionInputRejectsInvalidBounds()
+{
+    try
+    {
+        _ = new CanonicalExecutionInput(Guid.NewGuid(), "run-a", "scheduler-a",
+            CanonicalExecutionInput.CurrentSchemaVersion + 1, 1, 0, 42, "state-a", "input");
+        throw new InvalidOperationException("An unsupported schema version was accepted.");
+    }
+    catch (ArgumentOutOfRangeException) { }
+
+    try
+    {
+        _ = new CanonicalExecutionInput(Guid.NewGuid(), "run-a", "scheduler-a",
+            CanonicalExecutionInput.CurrentSchemaVersion, 1, 0, 42, "state-a",
+            new string('x', CanonicalExecutionInput.MaximumPayloadBytes + 1));
+        throw new InvalidOperationException("An oversized payload was accepted.");
+    }
+    catch (ArgumentOutOfRangeException) { }
+    return Task.CompletedTask;
+}
+
+static CanonicalExecutionInput CreateCanonicalInput(
+    Guid id, long sequence, long tick, string payload = "input") =>
+    new(id, "run-a", "scheduler-a", CanonicalExecutionInput.CurrentSchemaVersion,
+        sequence, tick, 42, "state-a", payload);
 
 static async Task MatchAdmissionResolvesEligibleBuilds()
 {
