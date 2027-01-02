@@ -56,6 +56,7 @@ var checks = new (string Name, Func<Task> Run)[]
     ("simulation fabric normalizes participant identifiers and message types", SimulationFabricNormalizesIdentifiers),
     ("canonical execution input has a stable digest", CanonicalExecutionInputHasStableDigest),
     ("canonical execution stream accepts ordered inputs and identical retries", CanonicalExecutionStreamAcceptsOrderedInputsAndRetries),
+    ("canonical execution stream serializes concurrent identical retries", CanonicalExecutionStreamSerializesConcurrentRetries),
     ("canonical execution stream rejects gaps, regressions, and changed duplicates", CanonicalExecutionStreamRejectsInvalidOrderingAndDuplicates),
     ("canonical execution input rejects unsupported schema and oversized payload", CanonicalExecutionInputRejectsInvalidBounds),
     ("hosted market economy routes all ledger events through institution participants", HostedMarketEconomyRoutesEvents),
@@ -122,6 +123,25 @@ static Task CanonicalExecutionStreamAcceptsOrderedInputsAndRetries()
     Assert(stream.Accept(first) == CanonicalExecutionInputDisposition.Duplicate &&
            stream.LastSequence == 2 && stream.LastTick == 4 && stream.AcceptedCount == 2,
         "A retry of an earlier accepted input was not idempotent after the stream advanced.");
+    return Task.CompletedTask;
+}
+
+static Task CanonicalExecutionStreamSerializesConcurrentRetries()
+{
+    var stream = new CanonicalExecutionInputStream("run-a", "scheduler-a");
+    var input = CreateCanonicalInput(
+        Guid.Parse("95000000-0000-0000-0000-000000000010"), 1, 7);
+    var outcomes = new CanonicalExecutionInputDisposition[64];
+
+    Parallel.For(0, outcomes.Length, index =>
+    {
+        outcomes[index] = stream.Accept(input);
+    });
+
+    Assert(outcomes.Count(value => value == CanonicalExecutionInputDisposition.Accepted) == 1 &&
+           outcomes.Count(value => value == CanonicalExecutionInputDisposition.Duplicate) == 63 &&
+           stream.LastSequence == 1 && stream.LastTick == 7 && stream.AcceptedCount == 1,
+        "Concurrent identical retries were not serialized into one acceptance and 63 duplicates.");
     return Task.CompletedTask;
 }
 
