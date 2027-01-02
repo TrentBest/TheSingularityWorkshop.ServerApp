@@ -39,6 +39,10 @@ public static class ServerAppCiAiNoticeVerificationJournalContractChecks
             var finalReplay = new JsonlServerAppCiAiNoticeVerificationJournal(path);
             Assert(finalReplay.GetAll().Single().State == ServerAppCiAiNoticeVerificationState.Verified,
                 "Verified state did not survive journal replay.");
+            Assert(finalReplay.MarkVerified("receipt-1", digest, "admission-1", acceptedAt.AddSeconds(4)).AdmissionId == "admission-1",
+                "Exact verified replay changed the admission identity.");
+            AssertThrows<InvalidOperationException>(() =>
+                finalReplay.MarkVerified("receipt-1", digest, "admission-substitute", acceptedAt.AddSeconds(4)));
             AssertThrows<InvalidOperationException>(() =>
                 finalReplay.MarkRejected("receipt-1", digest, "late rejection", acceptedAt.AddSeconds(4)));
             return Task.CompletedTask;
