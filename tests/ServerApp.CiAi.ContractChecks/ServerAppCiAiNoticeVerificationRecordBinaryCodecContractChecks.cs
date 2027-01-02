@@ -17,7 +17,10 @@ public static class ServerAppCiAiNoticeVerificationRecordBinaryCodecContractChec
         Assert(bytes.SequenceEqual(ServerAppCiAiNoticeVerificationRecordBinaryCodec.Encode(record)),
             "Equivalent records did not produce deterministic bytes.");
 
-        for (var length = 0; length < bytes.Length; length++)
+        AssertThrows<InvalidDataException>(
+            () => ServerAppCiAiNoticeVerificationRecordBinaryCodec.Decode(ReadOnlySpan<byte>.Empty),
+            "An empty binary record was not rejected.");
+        for (var length = 1; length < bytes.Length; length++)
             AssertThrows<EndOfStreamException>(
                 () => ServerAppCiAiNoticeVerificationRecordBinaryCodec.Decode(bytes.AsSpan(0, length)),
                 "Truncated binary record was not rejected.");
