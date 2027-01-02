@@ -168,9 +168,10 @@ public static class ServerAppCiAiNoticeVerificationRecordBinaryCodec
             return;
         }
 
-        var bytes = StrictUtf8.GetBytes(value);
-        if (bytes.Length == 0 || bytes.Length > maximumBytes || bytes.Length >= ushort.MaxValue)
+        var byteCount = StrictUtf8.GetByteCount(value);
+        if (byteCount == 0 || byteCount > maximumBytes || byteCount >= ushort.MaxValue)
             throw new InvalidDataException("Binary string is empty or exceeds its field limit.");
+        var bytes = StrictUtf8.GetBytes(value);
         WriteUInt16(stream, checked((ushort)bytes.Length));
         stream.Write(bytes);
     }
